@@ -1,0 +1,4 @@
+auth = "Authentication and access control."
+deployment = "Building and releasing software."
+setup = "Installing or configuring tools."
+testing = "Testing software and systems."
