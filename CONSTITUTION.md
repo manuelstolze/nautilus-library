@@ -1,0 +1,54 @@
+<!--
+Sync Impact Report
+
+1.0.0 (2026-11-12)
+- Version: unversioned → 1.0.0
+- Changed rules: added rules I to IV. They move existing rules here from README.md and
+  CONTRIBUTING.md without changing their meaning.
+- Affected guidance: README.md, CONTRIBUTING.md.
+- Open follow-up: none.
+-->
+
+# nautilus-library Constitution
+
+Version 1.0.0
+
+These are the mandatory rules for the Library. They bind every change to this repository and every agent that runs its skills. Other guidance in this repository links to these rules instead of repeating them. Conventions, such as branch names, commit messages, and checks, are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Rules
+
+### I. Only the owner approves
+
+Agents write drafts, but never approve them. They ask the owner to approve them before the session ends.
+
+Small fixes to approved entries do not need a new approval: typos, wording that keeps the meaning, formatting, and broken links. The commit message in `data/` names the fix. A change in meaning sets the entry back to `draft`. Entries are archived, never deleted.
+
+### II. Entries live only in `data/`
+
+Entries and topic tags live in `data/`, its own local Git repository without a remote, which the Library ignores. They are committed there, never in the Library.
+
+### III. The Library knows no other module
+
+The Library keeps only its own data. It calls no other module and reads no other module's files. It refers to systems, repositories, and externals by ID and checks only the form of those IDs (nautilus-bridge ADR 0002).
+
+### IV. The Library stays within its responsibilities
+
+The Library is responsible for:
+
+- Storing, finding, and updating knowledge entries.
+- Recording each entry's approval and review date.
+- Linking entries to the systems, repositories, and externals they concern.
+
+The Library is not responsible for:
+
+- Running investigations. That belongs in `nautilus-sonar`; the Library stores the results.
+- The list of systems and repositories. That belongs in `nautilus-charts`.
+- Architecture decisions. They live in each repository's own `docs/adr/`.
+
+Work that belongs to another module goes to that module.
+
+## Governance
+
+- This file is the only source of the Library's mandatory rules. Other documents and skills link to a rule instead of copying it.
+- A rule that comes from an architecture decision names its ADR. The ADR keeps the reasons and the rejected options.
+- Change these rules only through the `update-constitution` skill and with the repository owner's explicit approval. That skill sets the version and adds a Sync Impact Report at the top of this file.

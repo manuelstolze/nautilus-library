@@ -1,12 +1,11 @@
 # Contributing to nautilus-library
 
-nautilus-library is the knowledge catalog of Nautilus. Read [the README](./README.md) and [the structure](./docs/structure.md) before contributing.
+nautilus-library is the knowledge catalog of Nautilus. Read [the README](./README.md), [the constitution](./CONSTITUTION.md), and [the structure](./docs/structure.md) before contributing. The constitution's rules are mandatory; this guide holds the conventions.
 
 ## Scope and change discipline
 
 - Keep changes small, focused, and easy to review.
 - Read the relevant instructions, skills, templates, and documents before changing them.
-- Keep the module within its responsibilities in the README. Work that belongs to another module goes there.
 - Update documentation when a change affects how the module is used.
 - Check changes with commands or examples suited to the files changed.
 - Do not commit credentials, secrets, personal settings, or machine-specific paths.
@@ -72,17 +71,17 @@ Include exactly one matching emoji and type. Use `library` as the scope, or a na
 
 Read [docs/structure.md](./docs/structure.md) for entry types, sections, fields, and statuses. Follow the [library skill](./.agents/skills/library/SKILL.md) when finding, writing, or archiving entries.
 
-Entries and topic tags live in `data/`. `data/` is its own local Git repository without a remote, and the Library ignores it. Set it up once from the Library root:
+Entries and topic tags live only in `data/`, as [rule II of the constitution](./CONSTITUTION.md#ii-entries-live-only-in-data) sets out. Set it up once from the Library root:
 
 ```bash
 npm run library -- init
 ```
 
-Commit entries and tag changes in the `data/` repository with `git -C data`, not in the Library.
+Commit entries and tag changes with `git -C data`.
 
 Create entries from the template of their type. Keep one entry per file in `data/entries/`. The file name is the ID. Write a summary that is useful on its own, and keep entries under about 150 lines. Use only tags listed in `data/tags.toml`.
 
-Only the owner approves. Agents write drafts and ask the owner to approve them before the session ends. Small fixes to approved entries do not need a new approval: typos, wording that keeps the meaning, formatting, and broken links. Name the fix in the commit message in `data/`. A change in meaning sets the entry back to `draft`. Archive entries instead of deleting them.
+Approval, small fixes, and archiving follow [rule I of the constitution](./CONSTITUTION.md#i-only-the-owner-approves).
 
 ## Skills
 
