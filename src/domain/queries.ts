@@ -1,0 +1,50 @@
+import { scalar, stringList, type Entry } from "./entry.ts";
+import { validDate } from "./validation.ts";
+
+export type EntryFilter = {
+  command?: string;
+  all?: boolean;
+  text?: string;
+  type?: string;
+  system?: string;
+  repo?: string;
+  external?: string;
+  tag?: string;
+  status?: string;
+};
+
+export function filterEntry(entry: Entry, options: EntryFilter): boolean {
+  const status = scalar(entry.frontmatter, "status");
+  if (!options.all && options.command === "find" && status === "archived") return false;
+  if (options.type && scalar(entry.frontmatter, "type") !== options.type) return false;
+  if (options.system && !stringList(entry.frontmatter, "systems").includes(options.system)) return false;
+  if (options.repo && !stringList(entry.frontmatter, "repositories").includes(options.repo)) return false;
+  if (options.external && !stringList(entry.frontmatter, "externals").includes(options.external)) return false;
+  if (options.tag && !stringList(entry.frontmatter, "tags").includes(options.tag)) return false;
+  if (options.status && status !== options.status) return false;
+  if (options.text) {
+    const text = options.text.toLowerCase();
+    const searchable = [entry.id, entry.title ?? "", scalar(entry.frontmatter, "summary") ?? ""].join(" ").toLowerCase();
+    if (!searchable.includes(text)) return false;
+  }
+  return true;
+}
+
+export function subtractMonths(date: Date, months: number): string {
+  const year = date.getUTCFullYear();
+  const monthIndex = date.getUTCMonth() - months;
+  const targetYear = year + Math.floor(monthIndex / 12);
+  const targetMonth = (monthIndex % 12 + 12) % 12;
+  const day = date.getUTCDate();
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(targetYear, targetMonth, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+export function staleEntries(entries: Entry[], months: number, referenceDate: Date): Entry[] {
+  const cutoff = subtractMonths(referenceDate, months);
+  return entries.filter((entry) => {
+    if (scalar(entry.frontmatter, "status") !== "approved") return false;
+    const reviewed = scalar(entry.frontmatter, "reviewed");
+    return Boolean(reviewed && validDate(reviewed) && reviewed < cutoff);
+  });
+}

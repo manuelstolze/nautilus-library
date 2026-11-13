@@ -21,15 +21,24 @@ nautilus-library/
 ├── data/                     # own Git repository, ignored by the Library
 │   ├── entries/<id>.md
 │   └── tags.toml
+├── src/
+│   ├── domain/               # entry rules, parsing, validation, and queries
+│   ├── commands/             # use cases and ports
+│   └── adapters/             # file, Git, and CLI adapters
+├── scripts/library.ts        # command entry point
 ├── templates/                # one template per type, and starter tags.toml
-├── scripts/library.ts        # find, show, list, check, init
 ├── tests/
+├── docs/adr/
 ├── package.json
 └── .agents/skills/library/SKILL.md
 ```
 
 - An ID is lowercase kebab-case, for example `node-setup`. The file name is the ID.
 - All entries sit flat in `data/entries/`. Changing an entry's type does not move its file.
+
+## Code structure
+
+The core is `src/domain/` and `src/commands/`. It defines the store and Git ports. Adapters in `src/adapters/` handle files, Git, and the CLI. `scripts/library.ts` wires the adapters to the command use cases. See [rule VI](../CONSTITUTION.md#vi-the-core-does-no-io).
 
 ## Entries
 
@@ -118,7 +127,7 @@ Any change in meaning sets the entry back to `draft` and needs a new approval. R
 
 ## The `library` script
 
-`scripts/library.ts` is written in TypeScript and follows the setup of `nautilus-charts`: Node 20 or later and ES modules. `npm run library -- <command>` runs it. `npm run typecheck` runs `tsc --noEmit`; `npm test` runs the `node:test` tests; and `npm run check` runs the type check, tests, and `library check`. It uses no runtime dependencies unless one is needed. It prints compact text by default. `--json` prints JSON for other modules.
+`scripts/library.ts` is the TypeScript entry point over `src/`. It follows the setup of `nautilus-charts`: Node 20 or later and ES modules. `npm run library -- <command>` runs it. `npm run typecheck` runs `tsc --noEmit`; `npm test` runs the `node:test` tests; and `npm run check` runs the type check, tests, and `library check`. It uses no runtime dependencies unless one is needed. It prints compact text by default. `--json` prints JSON for other modules.
 
 | Command | Purpose |
 | --- | --- |

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, test } from "node:test";
-import { Library, main, validateLibrary } from "../scripts/library.ts";
+import { FileStore } from "../src/adapters/file-store.ts";
+import { validateLibrary } from "../src/domain/validation.ts";
+import { main } from "../scripts/library.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TSX = join(REPO_ROOT, "node_modules/.bin/tsx");
@@ -98,13 +100,15 @@ describe("Library check", () => {
       const id = `${type}-entry`;
       write(`data/entries/${id}.md`, template);
     }
-    const result = validateLibrary(new Library(root));
+    const store = new FileStore(root);
+    const result = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
     assert.deepEqual(result.errors, []);
     assert.deepEqual(result.warnings, []);
   });
 
   test("accepts each entry type", () => {
-    const result = validateLibrary(new Library(root));
+    const store = new FileStore(root);
+    const result = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
     assert.deepEqual(result.errors, []);
     assert.deepEqual(result.warnings, []);
   });
@@ -112,7 +116,8 @@ describe("Library check", () => {
   test("reports non-Markdown files and invalid entry IDs", () => {
     write("data/entries/Bad_ID.md", entryMarkdown("concept", "Bad ID"));
     write("data/entries/notes.txt", "not an entry\n");
-    const { errors } = validateLibrary(new Library(root));
+    const store = new FileStore(root);
+    const { errors } = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
     assert.ok(errors.some((error) => error.includes('ID "Bad_ID" is not lowercase kebab-case')));
     assert.ok(errors.some((error) => error.includes("data/entries/notes.txt: file is not Markdown")));
   });
@@ -133,7 +138,8 @@ describe("Library check", () => {
     write("data/entries/unreviewed.md", "---\ntype: concept\nsummary: No review date.\nstatus: approved\n---\n\n# Unreviewed\n\n## What it is\nText.\n\n## How it works\nText.\n\n## Related\nText.\n");
     write("data/entries/missing-fields.md", "---\n---\n\n# Missing\n");
     write("data/entries/missing-summary.md", "---\ntype: concept\nstatus: draft\n---\n\n# Missing Summary\n\n## What it is\nText.\n\n## How it works\nText.\n\n## Related\nText.\n");
-    const { errors } = validateLibrary(new Library(root));
+    const store = new FileStore(root);
+    const { errors } = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
     assert.ok(errors.some((error) => error.includes('unknown frontmatter field "extra"')));
     assert.ok(errors.some((error) => error.includes('invalid type "unknown"')));
     assert.ok(errors.some((error) => error.includes("summary must not be empty")));
@@ -146,7 +152,8 @@ describe("Library check", () => {
 
   test("reports a missing title and missing or unknown sections", () => {
     write("data/entries/wrong-sections.md", "---\ntype: how-to\nsummary: Wrong sections.\nstatus: draft\n---\n\n## Goal\nText.\n\n## Extra\nText.\n");
-    const { errors } = validateLibrary(new Library(root));
+    const store = new FileStore(root);
+    const { errors } = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
     assert.ok(errors.some((error) => error.includes("missing title as the first heading")));
     assert.ok(errors.some((error) => error.includes('missing section "Prerequisites"')));
     assert.ok(errors.some((error) => error.includes('unknown section "Extra"')));
@@ -176,7 +183,8 @@ describe("Library check", () => {
 
   test("checks allowed topic tags", () => {
     write("data/entries/unknown-tag.md", entryMarkdown("reference", "Unknown Tag", { tags: ["missing-tag"] }));
-    const { errors } = validateLibrary(new Library(root));
+    const store = new FileStore(root);
+    const { errors } = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
     assert.ok(errors.some((error) => error.includes('tag "missing-tag" is not defined in data/tags.toml')));
   });
 
@@ -193,7 +201,8 @@ describe("Library check", () => {
       status: "archived",
       "replaced-by": "replacement",
     }));
-    const { errors } = validateLibrary(new Library(root));
+    const store = new FileStore(root);
+    const { errors } = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
     assert.ok(errors.some((error) => error.includes('relative entry link "missing-entry.md" does not exist')));
     assert.ok(errors.some((error) => error.includes('replaced-by "missing-entry" does not name an entry')));
     assert.ok(errors.some((error) => error.includes("replaced-by is only allowed on archived entries")));
@@ -202,12 +211,14 @@ describe("Library check", () => {
 
   test("warns when data/ is missing or not a Git repository", () => {
     rmSync(join(root, "data/.git"), { recursive: true });
-    const unversioned = validateLibrary(new Library(root));
+    const unversionedStore = new FileStore(root);
+    const unversioned = validateLibrary(unversionedStore.load(), (entry, target) => unversionedStore.linkTarget(entry, target));
     assert.deepEqual(unversioned.errors, []);
     assert.ok(unversioned.warnings.some((warning) => warning.includes("approvals cannot be committed")));
 
     rmSync(join(root, "data"), { recursive: true });
-    const missing = validateLibrary(new Library(root));
+    const missingStore = new FileStore(root);
+    const missing = validateLibrary(missingStore.load(), (entry, target) => missingStore.linkTarget(entry, target));
     assert.deepEqual(missing.errors, []);
     assert.ok(missing.warnings.some((warning) => warning.includes("npm run library -- init")));
   });
@@ -215,7 +226,8 @@ describe("Library check", () => {
   test("reports long entries as warnings without failing check", () => {
     const longBody = `${entryMarkdown("reference", "Long Entry")}\n${"extra line\n".repeat(160)}`;
     write("data/entries/long-entry.md", longBody);
-    const result = validateLibrary(new Library(root));
+    const store = new FileStore(root);
+    const result = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
     assert.deepEqual(result.errors, []);
     assert.ok(result.warnings.some((warning) => warning.includes("long-entry.md: entry has")));
     const checked = capture(() => main(["check", "--json"], root));
@@ -232,7 +244,8 @@ describe("Library commands", () => {
     assert.equal(init.result, 0);
     assert.deepEqual(init.output, ["created data/.git", "created data/entries/", "created data/tags.toml"]);
     assert.equal(readFileSync(join(root, "data/tags.toml"), "utf8"), readFileSync(join(REPO_ROOT, "templates/tags.toml"), "utf8"));
-    assert.deepEqual(validateLibrary(new Library(root)), { errors: [], warnings: [] });
+    const store = new FileStore(root);
+    assert.deepEqual(validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target)), { errors: [], warnings: [] });
   });
 
   test("init keeps existing data and creates only what is missing", () => {
@@ -308,6 +321,7 @@ describe("Library commands", () => {
     // Entries are git-ignored, so run a copy of the script inside the fixture.
     mkdirSync(join(root, "scripts"));
     copyFileSync(join(REPO_ROOT, "scripts/library.ts"), join(root, "scripts/library.ts"));
+    cpSync(join(REPO_ROOT, "src"), join(root, "src"), { recursive: true });
     symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"));
     const otherDirectory = mkdtempSync(join(tmpdir(), "library-cwd-"));
     try {
