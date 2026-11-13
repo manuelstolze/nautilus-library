@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -308,6 +308,7 @@ describe("Library commands", () => {
     // Entries are git-ignored, so run a copy of the script inside the fixture.
     mkdirSync(join(root, "scripts"));
     copyFileSync(join(REPO_ROOT, "scripts/library.ts"), join(root, "scripts/library.ts"));
+    cpSync(join(REPO_ROOT, "src"), join(root, "src"), { recursive: true });
     symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"));
     const otherDirectory = mkdtempSync(join(tmpdir(), "library-cwd-"));
     try {
