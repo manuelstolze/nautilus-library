@@ -127,7 +127,7 @@ Any change in meaning sets the entry back to `draft` and needs a new approval. R
 
 ## The `library` script
 
-`scripts/library.ts` is the TypeScript entry point over `src/`. It follows the setup of `nautilus-charts`: Node 20 or later and ES modules. `npm run library -- <command>` runs it. `npm run typecheck` runs `tsc --noEmit`; `npm test` runs the `node:test` tests; and `npm run check` runs the type check, tests, and `library check`. It uses no runtime dependencies unless one is needed. It prints compact text by default. `--json` prints JSON for other modules.
+`scripts/library.ts` is the TypeScript entry point over `src/`. It follows the setup of `nautilus-charts`: Node 26 or later and ES modules. `npm run library -- <command>` runs it. `npm run typecheck` runs `tsc --noEmit`; `npm test` runs the `node:test` tests; and `npm run check` runs the type check, tests, and `library check`. It uses no runtime dependencies unless one is needed. It prints compact text by default. `--json` prints JSON for other modules.
 
 | Command | Purpose |
 | --- | --- |
