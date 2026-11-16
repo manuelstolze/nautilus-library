@@ -87,7 +87,7 @@ Find prints one line per entry. Add `--json` when another tool reads a result. C
 
 | Needs | Without it |
 | --- | --- |
-| Node 20 or later | The `library` script does not run. The Markdown entries stay readable. |
+| Node 26 or later | The `library` script does not run. The Markdown entries stay readable. |
 | Git | `init` cannot create the `data/` repository, and approvals cannot be committed. |
 
 ## Setup
