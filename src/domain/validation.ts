@@ -2,7 +2,6 @@ import {
   ALLOWED_FIELDS,
   ENTRY_STATUSES,
   ENTRY_TYPES,
-  ID_PATTERN,
   REQUIRED_FIELDS,
   SECTIONS,
   TYPE_ONLY_FIELDS,
@@ -133,9 +132,10 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
     for (const id of stringList(fields, field)) checkIdForm(file, `${kind} ID`, id, errors);
   }
   for (const id of stringList(fields, "contacts")) {
-    if (!ID_PATTERN.test(id)) {
-      checkIdForm(file, "contact ID", id, errors);
-    } else if (!context.entryTypes.has(id)) {
+    const before = errors.length;
+    checkIdForm(file, "contact ID", id, errors);
+    if (errors.length > before) continue;
+    if (!context.entryTypes.has(id)) {
       errors.push(`${file}: contact ${JSON.stringify(id)} does not name an entry on shelf ${JSON.stringify(context.shelf)}`);
     } else if (context.entryTypes.get(id) !== "contact") {
       const kind = context.entryTypes.get(id) ?? "untyped";
