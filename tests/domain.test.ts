@@ -398,8 +398,15 @@ describe("meeting fields and snippet code", () => {
     assert.equal(hasFencedBlock("## Code\n````md\n```\nnested\n```\n````"), true);
     assert.equal(hasFencedBlock("## Code\n```bash\nls"), false);
     assert.equal(hasFencedBlock("## Code\n```\nls\n~~~"), false);
-    assert.equal(hasFencedBlock("## Code\n    ```\n    ls\n    ```"), false);
+    assert.equal(hasFencedBlock("## Code\n    ls -la"), false);
+    assert.equal(hasFencedBlock("## Code\n```js```\nls\n```"), false);
     assert.equal(hasFencedBlock("## Code\nUse `ls`."), false);
+  });
+
+  test("keeps a nested fence and its headings inside the Code section", () => {
+    const body = SNIPPET_BODY.replace("```bash\nss -tlnp\n```", "````md\n## Usage\n```bash\nls\n```\n````");
+    assert.deepEqual(markdownStructure(body).sections.map((section) => section.name), ["Purpose", "Code", "Notes"]);
+    assert.deepEqual(check(snippetEntry("nested", {}, body)), []);
   });
 });
 

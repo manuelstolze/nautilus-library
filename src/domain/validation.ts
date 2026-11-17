@@ -15,6 +15,7 @@ import {
   type EntryType,
 } from "./entry.ts";
 import type { Snapshot } from "./library.ts";
+import { codeFences } from "./markdown.ts";
 
 export type CheckResult = { errors: string[]; warnings: string[] };
 export type LinkFact = { insideEntries: boolean; exists: boolean; targetShelf?: string };
@@ -42,22 +43,9 @@ export function validDate(value: string): boolean {
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
 }
 
-const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})/;
-
-/**
- * Tells whether Markdown text holds a fenced code block: an opening fence of at least
- * three backticks or tildes, indented by at most three spaces, and a closing fence of
- * the same character that is at least as long. An indented code block does not count.
- */
+/** Tells whether Markdown text holds a closed fenced code block. An indented code block does not count. */
 export function hasFencedBlock(text: string): boolean {
-  let opening: string | null = null;
-  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
-    const fence = line.match(FENCE_PATTERN)?.[1];
-    if (!fence) continue;
-    if (opening === null) opening = fence;
-    else if (fence[0] === opening[0] && fence.length >= opening.length && line.trim() === fence) return true;
-  }
-  return false;
+  return codeFences(text.replace(/\r\n/g, "\n").split("\n")).closed > 0;
 }
 
 export type ShelfContext = {

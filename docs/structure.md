@@ -92,7 +92,7 @@ Each section is a second-level heading with exactly this name. A `spike` entry s
 
 - A `contact` is about one person. Its title is the person's name, and *Ask about* lists what to ask them. Contact details are personal data, so they stay on the owner's local shelves, which have no remote unless the owner adds one. [ADR 0003](adr/0003-contacts-live-in-the-library.md) records why contacts live in the Library and not in `nautilus-charts`.
 - A `meeting` records one meeting on its `date`. People with a contact entry go in `contacts`; others go in `attendees`.
-- A `snippet` holds reusable code or a command under *Code*, in a fenced code block that starts with ```` ``` ```` or `~~~`. An indented code block does not count.
+- A `snippet` holds reusable code or a command under *Code*, in a fenced code block that opens and closes with ```` ``` ```` or `~~~`. An indented code block or a fence that is never closed does not count.
 
 ### Length
 

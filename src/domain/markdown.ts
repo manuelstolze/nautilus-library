@@ -52,17 +52,39 @@ export function readFrontmatter(raw: string, label: string, errors: string[]): {
 
 export type SectionRange = { name: string; start: number; end: number };
 
+const FENCE_PATTERN = /^\s*(`{3,}|~{3,})(.*)$/;
+
+/**
+ * Finds the fenced code blocks in Markdown lines. A fence is a run of at least three
+ * backticks or tildes; a backtick fence has no backtick after it. A block closes at a
+ * fence of the same character that is at least as long and has nothing after it.
+ * `inFence` marks each line of a block, fence lines included; `closed` counts the
+ * blocks that close.
+ */
+export function codeFences(lines: string[]): { inFence: boolean[]; closed: number } {
+  let opening: string | null = null;
+  let closed = 0;
+  const inFence = lines.map((line) => {
+    const match = line.match(FENCE_PATTERN);
+    if (opening === null) {
+      if (!match || (match[1][0] === "`" && match[2].includes("`"))) return false;
+      opening = match[1];
+      return true;
+    }
+    if (match && match[1][0] === opening[0] && match[1].length >= opening.length && !match[2].trim()) {
+      opening = null;
+      closed += 1;
+    }
+    return true;
+  });
+  return { inFence, closed };
+}
+
 function headings(lines: string[]): Array<{ level: number; name: string; line: number }> {
-  let fence: "```" | "~~~" | null = null;
+  const { inFence } = codeFences(lines);
   const found: Array<{ level: number; name: string; line: number }> = [];
   for (const [index, line] of lines.entries()) {
-    const fenceMatch = line.match(/^\s*(```|~~~)/);
-    if (fenceMatch) {
-      if (!fence) fence = fenceMatch[1] as "```" | "~~~";
-      else if (fenceMatch[1] === fence) fence = null;
-      continue;
-    }
-    if (fence) continue;
+    if (inFence[index]) continue;
     const match = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
     if (match) found.push({ level: match[1].length, name: match[2].trim(), line: index });
   }
