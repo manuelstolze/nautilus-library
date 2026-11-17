@@ -71,6 +71,26 @@ describe("add", () => {
     assertNothingWritten({ store: privateStore, git: privateGit });
   });
 
+  test("drafts a valid meeting that names a contact on its shelf", () => {
+    const { environment, work, workGit, privateStore } = setup();
+    put(work, "jane-doe", "---\ntype: contact\nsummary: Platform lead.\nstatus: draft\n---\n\n# Jane Doe\n\n## Role\nLead.\n\n## Reach\nChat.\n\n## Ask about\nDeploys.\n");
+    put(privateStore, "max-muster", "---\ntype: contact\nsummary: Private contact.\nstatus: draft\n---\n\n# Max Muster\n\n## Role\nx\n\n## Reach\nx\n\n## Ask about\nx\n");
+    const meeting = [
+      "---", "type: meeting", "summary: Weekly platform sync.", "status: draft", "date: 2026-11-16",
+      "contacts: jane-doe", "attendees: Erika Muster", "---", "", "# Platform sync", "",
+      "## Topics", "Deploys.", "", "## Decisions", "Ship weekly.", "", "## Actions", "Jane writes the runbook.", "",
+    ].join("\n");
+    const result = addEntry(environment, stdin(meeting), { type: "meeting", id: "platform-sync" });
+    assert.deepEqual(result, { shelf: "work", id: "platform-sync", status: "draft", written: true, errors: [], warnings: [], exitCode: 0 });
+    assert.equal(work.entryFiles.get("entries/platform-sync.md"), meeting);
+    assert.deepEqual(workGit.commits, [{ file: "entries/platform-sync.md", message: "📝 docs(library): draft platform-sync" }]);
+
+    const foreign = addEntry(environment, stdin(meeting.replace("contacts: jane-doe", "contacts: max-muster")), { type: "meeting", id: "other-sync" });
+    assert.equal(foreign.exitCode, 1);
+    assert.deepEqual(foreign.errors, ['work/entries/other-sync.md: contact "max-muster" does not name an entry on shelf "work"']);
+    assert.equal(work.entryFiles.has("entries/other-sync.md"), false);
+  });
+
   test("uses the shelf named by --shelf", () => {
     const { environment, privateStore, privateGit, work, workGit } = setup();
     privateStore.tags.add("setup");
