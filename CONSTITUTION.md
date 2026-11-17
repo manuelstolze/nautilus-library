@@ -1,6 +1,12 @@
 <!--
 Sync Impact Report
 
+2.0.0 (2026-11-17)
+- Version: 1.2.0 → 2.0.0
+- Changed rules: Rule I. Drafts wait in the review queue instead of being approved before the session ends.
+- Affected guidance: `docs/structure.md`, `.agents/skills/library/SKILL.md`, and new `GLOSSARY.md`.
+- Open follow-up: `docs/overview.md` in nautilus-bridge still says the owner approves knowledge before the session ends (`NBR-0021`).
+
 1.2.0 (2026-11-13)
 - Version: 1.1.0 → 1.2.0
 - Changed rules: new rule VI from ADR 0001. The core does no I/O.
@@ -24,7 +30,7 @@ Sync Impact Report
 
 # nautilus-library Constitution
 
-Version 1.2.0
+Version 2.0.0
 
 These are the mandatory rules for the Library. They bind every change to this repository and every agent that runs its skills. Other guidance in this repository links to these rules instead of repeating them. Conventions, such as branch names, commit messages, and checks, are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -32,7 +38,7 @@ These are the mandatory rules for the Library. They bind every change to this re
 
 ### I. Only the owner approves
 
-Agents write drafts, but never approve them. They ask the owner to approve them before the session ends.
+Agents write drafts, but never approve them. A draft waits in the review queue until the owner approves, changes, or archives it. An agent may offer the owner a review of its drafts, but does not have to ask before the session ends.
 
 Small fixes to approved entries do not need a new approval: typos, wording that keeps the meaning, formatting, and broken links. The commit message in `data/` names the fix. A change in meaning sets the entry back to `draft`. Entries are archived, never deleted.
 
