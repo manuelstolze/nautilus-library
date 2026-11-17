@@ -246,6 +246,37 @@ describe("edit", () => {
 describe("retype", () => {
   const TROUBLESHOOTING = "# Node fails\n\n## Symptom\nIt fails.\n\n## Cause\nOld Node.\n\n## Fix\nUpgrade.\n";
 
+  test("retypes an entry to a meeting with --date and back without its date", () => {
+    const { environment, work, workGit } = setup();
+    put(work, "node-setup", entry("how-to"));
+    const meetingBody = "# Node sync\n\n## Topics\nA.\n\n## Decisions\nB.\n\n## Actions\nC.\n";
+    const missing = retypeEntry(environment, stdin(meetingBody), { id: "node-setup", type: "meeting" });
+    assert.deepEqual(missing.errors, ["retype to meeting needs --date <YYYY-MM-DD>"]);
+    const bad = retypeEntry(environment, stdin(meetingBody), { id: "node-setup", type: "meeting", date: "16.11.2026" });
+    assert.deepEqual(bad.errors, ['work/entries/node-setup.md: date "16.11.2026" is not a YYYY-MM-DD date']);
+    assert.deepEqual(workGit.commits, []);
+
+    assert.equal(retypeEntry(environment, stdin(meetingBody), { id: "node-setup", type: "meeting", date: "2026-11-16" }).exitCode, 0);
+    assert.match(work.entryFiles.get("entries/node-setup.md")!, /^date: 2026-11-16$/m);
+    assert.equal(retypeEntry(environment, stdin(TROUBLESHOOTING), { id: "node-setup", type: "troubleshooting" }).exitCode, 0);
+    assert.doesNotMatch(work.entryFiles.get("entries/node-setup.md")!, /^date:/m);
+    assert.equal(workGit.commits.length, 2);
+  });
+
+  test("refuses to retype a contact that entries on its shelf name", () => {
+    const { environment, work, workGit, privateStore } = setup();
+    const contact = "---\ntype: contact\nsummary: Lead.\nstatus: draft\n---\n\n# Jane Doe\n\n## Role\nA.\n\n## Reach\nB.\n\n## Ask about\nC.\n";
+    put(work, "jane-doe", contact);
+    put(work, "login-fails", entry("troubleshooting").replace("tags: setup", "tags: setup\ncontacts: jane-doe"));
+    put(privateStore, "jane-doe", contact);
+    put(privateStore, "notes", entry("reference").replace("tags: setup", "contacts: jane-doe"));
+    const body = "# Jane facts\n\n## Facts\nA.\n\n## Source\nB.\n";
+    const refused = retypeEntry(environment, stdin(body), { id: "work/jane-doe", type: "reference" });
+    assert.equal(refused.exitCode, 1);
+    assert.deepEqual(refused.errors, ["cannot retype work/jane-doe: work/login-fails names it in contacts"]);
+    assertNothingWritten({ store: work, git: workGit });
+  });
+
   test("produces a valid draft of the new type and commits it", () => {
     const { environment, work, workGit } = setup();
     put(work, "node-setup", entry("how-to", "approved", "2026-01-01"));

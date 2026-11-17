@@ -20,7 +20,7 @@ export type Command = (typeof COMMANDS)[number];
 export const WRITE_USAGE: Record<"add" | "edit" | "retype" | "approve" | "archive" | "tag", string> = {
   add: "usage: library add <type> <id> [--shelf <name>] [--json] < entry.md",
   edit: "usage: library edit <id|shelf/id> [--section <name>] [--small-fix] [--shelf <name>] [--json] < content.md",
-  retype: "usage: library retype <id|shelf/id> <type> [--shelf <name>] [--json] < body.md",
+  retype: "usage: library retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] [--shelf <name>] [--json] < body.md",
   approve: "usage: library approve <id|shelf/id> [--shelf <name>] [--json]",
   archive: "usage: library archive <id|shelf/id> [--replaced-by <id>] [--shelf <name>] [--json]",
   tag: "usage: library tag add <name> <meaning> [--shelf <name>] [--json]",
@@ -41,6 +41,7 @@ export type Options = {
   tag?: string;
   status?: string;
   contact?: string;
+  date?: string;
   shelf?: string;
   name?: string;
   path?: string;
@@ -76,7 +77,7 @@ export function parseArgs(argv: string[]): Options {
     shelves: [],
     add: ["--shelf"],
     edit: ["--section", "--shelf"],
-    retype: ["--shelf"],
+    retype: ["--date", "--shelf"],
     approve: ["--shelf"],
     archive: ["--replaced-by", "--shelf"],
     tag: ["--shelf"],
@@ -153,6 +154,7 @@ export function parseArgs(argv: string[]): Options {
   } else if (command === "retype") {
     if (positional.length !== 2) throw new Error(WRITE_USAGE.retype);
     [options.id, options.type] = positional;
+    options.date = values.get("--date");
     if (!ENTRY_TYPES.has(options.type as EntryType)) throw new Error("invalid type");
   } else if (command === "edit" || command === "approve" || command === "archive") {
     if (positional.length !== 1) throw new Error(WRITE_USAGE[command]);

@@ -151,6 +151,8 @@ describe("shelf commands", () => {
     assert.equal(options.type, "snippet");
     for (const type of ["contact", "meeting", "snippet"]) assert.equal(parseArgs(["find", "--type", type]).type, type);
     assert.throws(() => parseArgs(["list", "--contact", "jane-doe"]), /unknown option for list: --contact/);
+    assert.equal(parseArgs(["retype", "node-setup", "meeting", "--date", "2026-11-16"]).date, "2026-11-16");
+    assert.throws(() => parseArgs(["find", "--date", "2026-11-16"]), /unknown option for find: --date/);
   });
 
   test("show resolves bare, qualified, and ambiguous IDs", () => {

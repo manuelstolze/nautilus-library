@@ -911,5 +911,33 @@
       "{\n  \"ok\": false,\n  \"errors\": [\n    \"work/entries/bad-contacts.md: contact ID \\\"Jane Doe\\\" is not lowercase kebab-case\",\n    \"work/entries/bad-contacts.md: contact \\\"nobody\\\" does not name an entry on shelf \\\"work\\\"\",\n    \"work/entries/bad-contacts.md: contact \\\"fresh-reference\\\" is a reference entry, not a contact\",\n    \"work/entries/bad-contacts.md: contact \\\"private-contact\\\" does not name an entry on shelf \\\"work\\\"\",\n    \"work/entries/dated-how-to.md: date is only allowed on meeting entries\",\n    \"work/entries/dated-how-to.md: attendees is only allowed on meeting entries\",\n    \"work/entries/dotted-meeting.md: date \\\"16.11.2026\\\" is not a YYYY-MM-DD date\",\n    \"work/entries/undated-meeting.md: missing required frontmatter field \\\"date\\\"\",\n    \"work/entries/unfenced-snippet.md: section \\\"Code\\\" has no fenced code block\"\n  ],\n  \"warnings\": []\n}"
     ],
     "stderr": []
+  },
+  "new-types-retype-meeting:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/cache-concept · draft"
+    ],
+    "stderr": []
+  },
+  "new-types-retype-meeting:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"status\": \"draft\"\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-retype-named-contact:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts"
+    ]
+  },
+  "new-types-retype-named-contact:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"jane-doe\",\n  \"errors\": [\n    \"cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts\"\n  ]\n}"
+    ],
+    "stderr": []
   }
 }

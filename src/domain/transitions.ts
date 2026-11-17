@@ -1,6 +1,8 @@
 import {
   ENTRY_TYPES,
   ID_PATTERN,
+  TYPE_ONLY_FIELDS,
+  TYPE_REQUIRED_FIELDS,
   scalar,
   type Entry,
   type EntryType,
@@ -124,16 +126,43 @@ export function applyEdit(entry: Entry, replacement: Entry, options: { smallFix:
   return { ok: true, entry: rebuild({ ...replacement, shelf: entry.shelf, id: entry.id, file: entry.file }, frontmatter) };
 }
 
-/** Gives an entry a new type and a new title and sections, as a draft. */
-export function retype(entry: Entry, type: EntryType, newBody: string): Transition {
+export type RetypeOptions = {
+  /** The meeting date, given only when the new type is `meeting`. */
+  date?: string;
+  /** IDs of the other entries on the shelf that name this entry in `contacts`. */
+  namedBy?: string[];
+};
+
+/**
+ * Gives an entry a new type and a new title and sections, as a draft. Fields that only
+ * other types may have are dropped. A new meeting takes its date from the options. A
+ * contact that other entries name keeps its type.
+ */
+export function retype(entry: Entry, type: EntryType, newBody: string, options: RetypeOptions = {}): Transition {
   if (isArchived(entry)) return archivedRefusal(entry, "retype");
   if (!ENTRY_TYPES.has(type)) return refuse(`invalid type ${JSON.stringify(type)}`);
   if (scalar(entry.frontmatter, "type") === type) return refuse(`${qualified(entry)} already has type ${type}`);
+  const needsDate = TYPE_REQUIRED_FIELDS[type]?.includes("date") ?? false;
+  if (options.date !== undefined && !needsDate) {
+    return refuse(`--date is only allowed when retyping to ${TYPE_ONLY_FIELDS.date.join(" or ")}`);
+  }
+  if (needsDate && options.date === undefined) return refuse(`retype to ${type} needs --date <YYYY-MM-DD>`);
+  const namedBy = options.namedBy ?? [];
+  if (scalar(entry.frontmatter, "type") === "contact" && namedBy.length) {
+    const names = namedBy.map((id) => `${entry.shelf}/${id}`);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+    return refuse(`cannot retype ${qualified(entry)}: ${list} name${names.length > 1 ? "" : "s"} it in contacts`);
+  }
   const text = newBody.replace(/\r\n/g, "\n").replace(/^(?:[ \t]*\n)+/, "");
   if (text.split("\n", 1)[0].trim() === "---") {
     return refuse("retype reads only the title and sections; leave out the frontmatter");
   }
   const leading = entry.body.match(/^\n*/)?.[0] ?? "";
   const body = `${leading}${text}${text.endsWith("\n") ? "" : "\n"}`;
-  return { ok: true, entry: rebuild(entry, withFields(entry.frontmatter, { type, status: "draft" }), body) };
+  const changes: Record<string, FieldValue | undefined> = { type, status: "draft" };
+  for (const [field, types] of Object.entries(TYPE_ONLY_FIELDS)) {
+    if (!types.includes(type)) changes[field] = undefined;
+  }
+  if (options.date !== undefined) changes.date = options.date;
+  return { ok: true, entry: rebuild(entry, withFields(entry.frontmatter, changes), body) };
 }

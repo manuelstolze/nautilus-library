@@ -24,6 +24,8 @@ type FixtureOptions = {
 const GOLDEN_PATH = new URL("./golden/outputs.json", import.meta.url);
 const NEW_ENTRY = "---\ntype: how-to\nsummary: Set up Node.\nstatus: draft\ntags: setup\n---\n\n# Set up Node\n\n## Goal\nNode runs.\n\n## Prerequisites\nNone.\n\n## Steps\nInstall it.\n\n## Check\nRun it.\n";
 const RETYPED_BODY = "# Caching fails\n\n## Symptom\nStale data.\n\n## Cause\nNo expiry.\n\n## Fix\nSet an expiry.\n";
+const MEETING_BODY = "# Caching sync\n\n## Topics\nExpiry.\n\n## Decisions\nExpire after a day.\n\n## Actions\nSet the expiry.\n";
+const REFERENCE_BODY = "# Jane Doe facts\n\n## Facts\nLead.\n\n## Source\nChat.\n";
 const CASES: Case[] = [
   { name: "find-all-shelves", args: ["find"] },
   { name: "find-text", args: ["find", "Widget"] },
@@ -85,6 +87,8 @@ const CASES: Case[] = [
   { name: "new-types-show-snippet-code", args: ["show", "list-ports", "--section", "Code"], fixture: { newTypes: true } },
   { name: "new-types-check", args: ["check"], fixture: { newTypes: true } },
   { name: "new-types-check-errors", args: ["check"], fixture: { newTypes: true, newTypeErrors: true } },
+  { name: "new-types-retype-meeting", args: ["retype", "cache-concept", "meeting", "--date", "2026-03-30"], stdin: MEETING_BODY, fixture: { newTypes: true } },
+  { name: "new-types-retype-named-contact", args: ["retype", "work/jane-doe", "reference"], stdin: REFERENCE_BODY, fixture: { newTypes: true } },
 ];
 
 let temporary: string;
