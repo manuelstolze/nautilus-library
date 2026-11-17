@@ -16,6 +16,7 @@ export function findEntries(
     external?: string;
     tag?: string;
     status?: string;
+    contact?: string;
     shelf?: string;
   },
 ): FindResult {

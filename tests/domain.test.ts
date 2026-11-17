@@ -481,4 +481,17 @@ describe("domain queries", () => {
     const draft = makeEntry("draft", { type: "reference", summary: "Draft", status: "draft", reviewed: "2025-01-01" });
     assert.deepEqual(staleEntries([old, boundary, draft], 3, new Date("2026-03-31T12:00:00.000Z")), [old]);
   });
+
+  test("never lists meetings as stale", () => {
+    const meeting = meetingEntry("old-sync", { status: "approved", reviewed: "2025-03-31" });
+    const contact = contactEntry("jane-doe", { status: "approved", reviewed: "2025-03-31" });
+    assert.deepEqual(staleEntries([meeting, contact], 6, new Date("2026-03-31T12:00:00.000Z")), [contact]);
+  });
+
+  test("filters by contact", () => {
+    const meeting = meetingEntry("sync", { contacts: ["jane-doe", "max-muster"] });
+    assert.equal(filterEntry(meeting, { command: "find", contact: "jane-doe" }), true);
+    assert.equal(filterEntry(meeting, { command: "find", contact: "erika-muster" }), false);
+    assert.equal(filterEntry(contactEntry(), { command: "find", contact: "jane-doe" }), false);
+  });
 });

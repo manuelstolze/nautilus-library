@@ -40,6 +40,7 @@ export type Options = {
   external?: string;
   tag?: string;
   status?: string;
+  contact?: string;
   shelf?: string;
   name?: string;
   path?: string;
@@ -67,7 +68,7 @@ export function parseArgs(argv: string[]): Options {
   const positional: string[] = [];
   const values = new Map<string, string>();
   const valueOptions: Record<Command, string[]> = {
-    find: ["--type", "--system", "--repo", "--external", "--tag", "--status", "--shelf"],
+    find: ["--type", "--system", "--repo", "--external", "--tag", "--status", "--contact", "--shelf"],
     show: ["--section", "--shelf"],
     list: ["--status", "--shelf"],
     check: ["--shelf"],
@@ -130,6 +131,7 @@ export function parseArgs(argv: string[]): Options {
     options.external = values.get("--external");
     options.tag = values.get("--tag");
     options.status = values.get("--status");
+    options.contact = values.get("--contact");
     if (options.type && !ENTRY_TYPES.has(options.type as EntryType)) throw new Error("invalid type filter");
     if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new Error("invalid status filter");
   } else if (command === "show") {

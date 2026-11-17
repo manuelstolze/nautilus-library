@@ -11,6 +11,7 @@ export type EntryFilter = {
   external?: string;
   tag?: string;
   status?: string;
+  contact?: string;
 };
 
 export function filterEntry(entry: Entry, options: EntryFilter): boolean {
@@ -21,6 +22,7 @@ export function filterEntry(entry: Entry, options: EntryFilter): boolean {
   if (options.repo && !stringList(entry.frontmatter, "repositories").includes(options.repo)) return false;
   if (options.external && !stringList(entry.frontmatter, "externals").includes(options.external)) return false;
   if (options.tag && !stringList(entry.frontmatter, "tags").includes(options.tag)) return false;
+  if (options.contact && !stringList(entry.frontmatter, "contacts").includes(options.contact)) return false;
   if (options.status && status !== options.status) return false;
   if (options.text) {
     const text = options.text.toLowerCase();
@@ -40,10 +42,12 @@ export function subtractMonths(date: Date, months: number): string {
   return new Date(Date.UTC(targetYear, targetMonth, Math.min(day, lastDay))).toISOString().slice(0, 10);
 }
 
+/** Returns the approved entries reviewed before the cutoff. A meeting records one date and never goes stale. */
 export function staleEntries(entries: Entry[], months: number, referenceDate: Date): Entry[] {
   const cutoff = subtractMonths(referenceDate, months);
   return entries.filter((entry) => {
     if (scalar(entry.frontmatter, "status") !== "approved") return false;
+    if (scalar(entry.frontmatter, "type") === "meeting") return false;
     const reviewed = scalar(entry.frontmatter, "reviewed");
     return Boolean(reviewed && validDate(reviewed) && reviewed < cutoff);
   });
