@@ -228,6 +228,25 @@ describe("Library commands", () => {
     assert.equal(new ShelfRegistryFile(integrationRoot).read().default, "work");
   });
 
+  test("preserves existing shelf files and refuses invalid Git metadata", () => {
+    const existing = join(temporary, "existing-shelf");
+    mkdirSync(existing, { recursive: true });
+    write("tags.toml", 'custom = "Keep this tag."\n', existing);
+    const init = capture(() => main(["init", "notes", existing], root));
+    assert.equal(init.result, 0);
+    assert.equal(readFileSync(join(existing, "tags.toml"), "utf8"), 'custom = "Keep this tag."\n');
+    assert.ok(existsSync(join(existing, "entries")));
+
+    const invalid = join(temporary, "invalid-shelf");
+    mkdirSync(invalid, { recursive: true });
+    write(".git", "not Git metadata", invalid);
+    const invalidInit = capture(() => main(["init", "private", invalid], root));
+    assert.equal(invalidInit.result, 1);
+    assert.equal(readFileSync(join(invalid, ".git"), "utf8"), "not Git metadata");
+    assert.equal(new ShelfRegistryFile(root).read().shelves.has("private"), false);
+    assert.equal(JSON.stringify({ stdout: invalidInit.output, stderr: invalidInit.errors }).includes(invalid), false);
+  });
+
   test("searches, shows, and lists shelf-qualified entries", () => {
     const found = capture(() => main(["find", "--json"], root));
     assert.equal(found.result, 0);

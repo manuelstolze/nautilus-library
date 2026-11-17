@@ -31,17 +31,17 @@ export function initializeShelf(
   if (!wasRepository) {
     const result = git.init();
     if (result.error) errors.push(result.error);
-    else if (result.created) created.push(`${options.name}/.git`);
+    else if (result.created) created.push(`Git repository for shelf ${JSON.stringify(options.name)}`);
     if (errors.length) return { shelf: options.name, created, errors, exitCode: 1, alreadyRegistered };
 
     const entries = store.createEntriesFolder();
     if (entries.error) errors.push(entries.error);
-    else if (entries.created) created.push(`${options.name}/entries/`);
+    else if (entries.created) created.push(`entries folder on shelf ${JSON.stringify(options.name)}`);
     if (errors.length) return { shelf: options.name, created, errors, exitCode: 1, alreadyRegistered };
 
     const tags = store.copyStarterTags();
     if (tags.error) errors.push(tags.error);
-    else if (tags.created) created.push(`${options.name}/tags.toml`);
+    else if (tags.created) created.push(`starter tags for shelf ${JSON.stringify(options.name)}`);
     if (errors.length) return { shelf: options.name, created, errors, exitCode: 1, alreadyRegistered };
   }
 

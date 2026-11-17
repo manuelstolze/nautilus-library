@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
-import { registerShelf, type ShelfRegistry } from "../domain/shelf.ts";
+import { isShelfName, registerShelf, type ShelfRegistry } from "../domain/shelf.ts";
 import type { ResolvedShelfPath, ShelfRegistryPort } from "../commands/ports.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -52,6 +52,7 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
     }
     const shelves = new Map<string, string>();
     for (const [name, path] of Object.entries(parsed.shelves)) {
+      if (!isShelfName(name)) throw new Error("local/shelves.toml has an invalid shelf name");
       if (typeof path !== "string" || !isAbsolute(path)) {
         throw new Error(`local/shelves.toml has an invalid path for shelf ${JSON.stringify(name)}`);
       }

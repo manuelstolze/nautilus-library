@@ -60,7 +60,11 @@ export function main(
       shelf: options.shelf,
     }), options.json);
   } catch (error) {
-    return renderError(error instanceof Error ? error.message : String(error), options.json);
+    const message = error instanceof Error ? error.message : "";
+    const safeMessage = message.startsWith("local/shelves.toml") || message === "a shelf name is required when no path is given"
+      ? message
+      : "command failed";
+    return renderError(safeMessage, options.json);
   }
 }
 

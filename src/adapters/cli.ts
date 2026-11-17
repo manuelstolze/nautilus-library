@@ -201,7 +201,7 @@ export function renderInit(result: InitResult, json: boolean): number {
   if (json) {
     printJson({ ok: result.exitCode === 0, shelf: result.shelf, created: result.created, errors: result.errors });
   } else {
-    for (const path of result.created) console.log(`created ${path}`);
+    for (const item of result.created) console.log(`created ${item}`);
     for (const error of result.errors) console.log(`ERROR: ${error}`);
     if (!result.errors.length && !result.created.length) {
       console.log(result.alreadyRegistered ? `init: shelf ${JSON.stringify(result.shelf)} is already registered` : `registered shelf ${JSON.stringify(result.shelf)}`);

@@ -163,7 +163,7 @@ describe("shelf commands", () => {
     const created = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
     assert.deepEqual(created, {
       shelf: "work",
-      created: ["work/.git", "work/entries/", "work/tags.toml"],
+      created: ["Git repository for shelf \"work\"", "entries folder on shelf \"work\"", "starter tags for shelf \"work\""],
       errors: [],
       exitCode: 0,
       alreadyRegistered: false,
@@ -222,6 +222,6 @@ describe("shelf commands", () => {
     const result = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
     assert.equal(result.exitCode, 1);
     assert.equal(environment.registry.state.shelves.has("work"), false);
-    assert.deepEqual(result.created, ["work/.git", "work/entries/"]);
+    assert.deepEqual(result.created, ["Git repository for shelf \"work\"", "entries folder on shelf \"work\""]);
   });
 });

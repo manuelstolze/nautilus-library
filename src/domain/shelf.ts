@@ -10,13 +10,17 @@ export type ShelfPathLocation = {
 
 const SHELF_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+export function isShelfName(name: string): boolean {
+  return SHELF_NAME_PATTERN.test(name);
+}
+
 export function validateShelfRegistration(
   name: string,
   path: string,
   registry: ShelfRegistry,
   location: ShelfPathLocation,
 ): string | undefined {
-  if (!SHELF_NAME_PATTERN.test(name)) {
+  if (!isShelfName(name)) {
     return `invalid shelf name ${JSON.stringify(name)}: use lowercase kebab-case`;
   }
   const registeredPath = registry.shelves.get(name);
@@ -42,8 +46,9 @@ export function registerShelf(
 ): ShelfRegistry {
   const shelves = new Map(registry.shelves);
   shelves.set(name, path);
+  const firstRegistered = registry.shelves.keys().next().value as string | undefined;
   return {
-    default: makeDefault || registry.default === undefined ? name : registry.default,
+    default: makeDefault ? name : registry.default ?? firstRegistered ?? name,
     shelves,
   };
 }

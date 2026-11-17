@@ -7,10 +7,6 @@ import type { ShelfSnapshot } from "../domain/library.ts";
 import type { LinkFact } from "../domain/validation.ts";
 import type { LibraryStore } from "../commands/ports.ts";
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -82,7 +78,15 @@ export class FileStore implements LibraryStore {
 
   createEntriesFolder(): { created: boolean; error?: string } {
     const entriesFolder = join(this.shelfRoot, "entries");
-    if (existsSync(entriesFolder)) return { created: false };
+    if (existsSync(entriesFolder)) {
+      try {
+        return statSync(entriesFolder).isDirectory()
+          ? { created: false }
+          : { created: false, error: `${this.shelfName}/entries exists and is not a folder` };
+      } catch {
+        return { created: false, error: `could not inspect ${this.shelfName}/entries` };
+      }
+    }
     try {
       mkdirSync(entriesFolder, { recursive: true });
       return { created: true };
@@ -93,7 +97,15 @@ export class FileStore implements LibraryStore {
 
   copyStarterTags(): { created: boolean; error?: string } {
     const tagsPath = join(this.shelfRoot, "tags.toml");
-    if (existsSync(tagsPath)) return { created: false };
+    if (existsSync(tagsPath)) {
+      try {
+        return statSync(tagsPath).isFile()
+          ? { created: false }
+          : { created: false, error: `${this.shelfName}/tags.toml exists and is not a file` };
+      } catch {
+        return { created: false, error: `could not inspect ${this.shelfName}/tags.toml` };
+      }
+    }
     const starter = join(this.root, "templates/tags.toml");
     if (!existsSync(starter)) {
       return { created: false, error: "templates/tags.toml is missing; cannot create starter tags" };
@@ -115,8 +127,15 @@ export class FileStore implements LibraryStore {
       loadErrors.push(`${label} is missing`);
       return;
     }
+    let source: string;
     try {
-      const parsed: unknown = parseToml(readFileSync(path, "utf8"));
+      source = readFileSync(path, "utf8");
+    } catch {
+      loadErrors.push(`${label}: cannot read tags`);
+      return;
+    }
+    try {
+      const parsed: unknown = parseToml(source);
       if (!isRecord(parsed)) {
         loadErrors.push(`${label}: expected a TOML table`);
         return;
@@ -127,8 +146,8 @@ export class FileStore implements LibraryStore {
           loadErrors.push(`${label}: description for ${JSON.stringify(tag)} must be a string`);
         }
       }
-    } catch (error) {
-      loadErrors.push(`${label}: invalid TOML: ${errorMessage(error)}`);
+    } catch {
+      loadErrors.push(`${label}: invalid TOML`);
     }
   }
 

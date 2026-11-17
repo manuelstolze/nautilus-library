@@ -275,7 +275,7 @@
   "check-errors:text": {
     "exitCode": 1,
     "stdout": [
-      "ERROR: work/tags.toml: invalid TOML: Invalid TOML document: illegal character in key\n\n1:  not valid TOML = [\n        ^\n",
+      "ERROR: work/tags.toml: invalid TOML",
       "ERROR: work/entries/Bad_ID.md: ID \"Bad_ID\" is not lowercase kebab-case",
       "ERROR: work/entries/broken-fields.md: duplicate frontmatter field \"type\"",
       "ERROR: work/entries/missing-frontmatter.md: frontmatter must start with ---",
@@ -303,7 +303,7 @@
   "check-errors:json": {
     "exitCode": 1,
     "stdout": [
-      "{\n  \"ok\": false,\n  \"errors\": [\n    \"work/tags.toml: invalid TOML: Invalid TOML document: illegal character in key\\n\\n1:  not valid TOML = [\\n        ^\\n\",\n    \"work/entries/Bad_ID.md: ID \\\"Bad_ID\\\" is not lowercase kebab-case\",\n    \"work/entries/broken-fields.md: duplicate frontmatter field \\\"type\\\"\",\n    \"work/entries/missing-frontmatter.md: frontmatter must start with ---\",\n    \"work/entries/notes.txt: file is not Markdown\",\n    \"work/entries/alpha-setup.md: tag \\\"setup\\\" is not defined in work/tags.toml\",\n    \"work/entries/alpha-setup.md: tag \\\"auth\\\" is not defined in work/tags.toml\",\n    \"work/entries/Bad_ID.md: invalid type \\\"invalid\\\"\",\n    \"work/entries/Bad_ID.md: summary must not be empty\",\n    \"work/entries/Bad_ID.md: tag \\\"undefined\\\" is not defined in work/tags.toml\",\n    \"work/entries/broken-fields.md: unknown frontmatter field \\\"extra\\\"\",\n    \"work/entries/broken-fields.md: missing required frontmatter field \\\"summary\\\"\",\n    \"work/entries/broken-fields.md: invalid status \\\"paused\\\"\",\n    \"work/entries/broken-fields.md: missing title as the first heading\",\n    \"work/entries/broken-fields.md: missing section \\\"What it is\\\"\",\n    \"work/entries/broken-fields.md: missing section \\\"How it works\\\"\",\n    \"work/entries/broken-fields.md: missing section \\\"Related\\\"\",\n    \"work/entries/broken-fields.md: unknown section \\\"Unknown\\\"\",\n    \"work/entries/cache-concept.md: tag \\\"caching\\\" is not defined in work/tags.toml\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"type\\\"\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"summary\\\"\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"status\\\"\"\n  ],\n  \"warnings\": []\n}"
+      "{\n  \"ok\": false,\n  \"errors\": [\n    \"work/tags.toml: invalid TOML\",\n    \"work/entries/Bad_ID.md: ID \\\"Bad_ID\\\" is not lowercase kebab-case\",\n    \"work/entries/broken-fields.md: duplicate frontmatter field \\\"type\\\"\",\n    \"work/entries/missing-frontmatter.md: frontmatter must start with ---\",\n    \"work/entries/notes.txt: file is not Markdown\",\n    \"work/entries/alpha-setup.md: tag \\\"setup\\\" is not defined in work/tags.toml\",\n    \"work/entries/alpha-setup.md: tag \\\"auth\\\" is not defined in work/tags.toml\",\n    \"work/entries/Bad_ID.md: invalid type \\\"invalid\\\"\",\n    \"work/entries/Bad_ID.md: summary must not be empty\",\n    \"work/entries/Bad_ID.md: tag \\\"undefined\\\" is not defined in work/tags.toml\",\n    \"work/entries/broken-fields.md: unknown frontmatter field \\\"extra\\\"\",\n    \"work/entries/broken-fields.md: missing required frontmatter field \\\"summary\\\"\",\n    \"work/entries/broken-fields.md: invalid status \\\"paused\\\"\",\n    \"work/entries/broken-fields.md: missing title as the first heading\",\n    \"work/entries/broken-fields.md: missing section \\\"What it is\\\"\",\n    \"work/entries/broken-fields.md: missing section \\\"How it works\\\"\",\n    \"work/entries/broken-fields.md: missing section \\\"Related\\\"\",\n    \"work/entries/broken-fields.md: unknown section \\\"Unknown\\\"\",\n    \"work/entries/cache-concept.md: tag \\\"caching\\\" is not defined in work/tags.toml\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"type\\\"\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"summary\\\"\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"status\\\"\"\n  ],\n  \"warnings\": []\n}"
     ],
     "stderr": []
   },
@@ -425,16 +425,16 @@
   "init-from-scratch:text": {
     "exitCode": 0,
     "stdout": [
-      "created work/.git",
-      "created work/entries/",
-      "created work/tags.toml"
+      "created Git repository for shelf \"work\"",
+      "created entries folder on shelf \"work\"",
+      "created starter tags for shelf \"work\""
     ],
     "stderr": []
   },
   "init-from-scratch:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"shelf\": \"work\",\n  \"created\": [\n    \"work/.git\",\n    \"work/entries/\",\n    \"work/tags.toml\"\n  ],\n  \"errors\": []\n}"
+      "{\n  \"ok\": true,\n  \"shelf\": \"work\",\n  \"created\": [\n    \"Git repository for shelf \\\"work\\\"\",\n    \"entries folder on shelf \\\"work\\\"\",\n    \"starter tags for shelf \\\"work\\\"\"\n  ],\n  \"errors\": []\n}"
     ],
     "stderr": []
   },
@@ -455,8 +455,8 @@
   "init-missing-starter-tags:text": {
     "exitCode": 1,
     "stdout": [
-      "created work/.git",
-      "created work/entries/",
+      "created Git repository for shelf \"work\"",
+      "created entries folder on shelf \"work\"",
       "ERROR: templates/tags.toml is missing; cannot create starter tags"
     ],
     "stderr": []
@@ -464,7 +464,7 @@
   "init-missing-starter-tags:json": {
     "exitCode": 1,
     "stdout": [
-      "{\n  \"ok\": false,\n  \"shelf\": \"work\",\n  \"created\": [\n    \"work/.git\",\n    \"work/entries/\"\n  ],\n  \"errors\": [\n    \"templates/tags.toml is missing; cannot create starter tags\"\n  ]\n}"
+      "{\n  \"ok\": false,\n  \"shelf\": \"work\",\n  \"created\": [\n    \"Git repository for shelf \\\"work\\\"\",\n    \"entries folder on shelf \\\"work\\\"\"\n  ],\n  \"errors\": [\n    \"templates/tags.toml is missing; cannot create starter tags\"\n  ]\n}"
     ],
     "stderr": []
   },

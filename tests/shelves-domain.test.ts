@@ -73,5 +73,8 @@ describe("shelf registration rules", () => {
     const moved = registerShelf(second, "private", "/shelves/private", true);
     assert.equal(moved.default, "private");
     assert.equal(moved.shelves.size, 2);
+
+    const missingDefault: ShelfRegistry = { shelves: new Map([["work", "/shelves/work"]]) };
+    assert.equal(registerShelf(missingDefault, "private", "/shelves/private", false).default, "work");
   });
 });

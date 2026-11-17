@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { GitRepository } from "../commands/ports.ts";
 
@@ -26,6 +26,9 @@ export class GitCli implements GitRepository {
 
   init(): { created: boolean; error?: string } {
     if (this.isRepository()) return { created: false };
+    if (existsSync(resolve(this.shelfPath, ".git"))) {
+      return { created: false, error: `shelf ${JSON.stringify(this.shelfName)} has invalid Git metadata` };
+    }
     try {
       mkdirSync(dirname(this.shelfPath), { recursive: true });
     } catch {
