@@ -1,136 +1,66 @@
 {
-  "find-no-text:text": {
+  "find-all-shelves:text": {
     "exitCode": 0,
     "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary.",
-      "cache-concept · concept · draft · Understand Caching summary.",
-      "fix-troubleshooting · troubleshooting · draft · Fix a Problem summary.",
-      "fresh-reference · reference · approved · Fresh Reference summary."
+      "private/alpha-setup · reference · draft · Private Install Widget summary.",
+      "private/private-entry · reference · draft · Private Entry summary.",
+      "work/alpha-setup · how-to · approved · Install Widget summary.",
+      "work/cache-concept · concept · draft · Understand Caching summary.",
+      "work/fix-troubleshooting · troubleshooting · draft · Fix a Problem summary.",
+      "work/fresh-reference · reference · approved · Fresh Reference summary."
     ],
     "stderr": []
   },
-  "find-no-text:json": {
+  "find-all-shelves:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"cache-concept\",\n      \"type\": \"concept\",\n      \"status\": \"draft\",\n      \"summary\": \"Understand Caching summary.\",\n      \"title\": \"Understand Caching\"\n    },\n    {\n      \"id\": \"fix-troubleshooting\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Fix a Problem summary.\",\n      \"title\": \"Fix a Problem\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    }\n  ]\n}"
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Install Widget summary.\",\n      \"title\": \"Private Install Widget\"\n    },\n    {\n      \"id\": \"private-entry\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Entry summary.\",\n      \"title\": \"Private Entry\"\n    },\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"cache-concept\",\n      \"shelf\": \"work\",\n      \"type\": \"concept\",\n      \"status\": \"draft\",\n      \"summary\": \"Understand Caching summary.\",\n      \"title\": \"Understand Caching\"\n    },\n    {\n      \"id\": \"fix-troubleshooting\",\n      \"shelf\": \"work\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Fix a Problem summary.\",\n      \"title\": \"Fix a Problem\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    }\n  ]\n}"
     ],
     "stderr": []
   },
   "find-text:text": {
     "exitCode": 0,
     "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary."
+      "private/alpha-setup · reference · draft · Private Install Widget summary.",
+      "work/alpha-setup · how-to · approved · Install Widget summary."
     ],
     "stderr": []
   },
   "find-text:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    }\n  ]\n}"
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Install Widget summary.\",\n      \"title\": \"Private Install Widget\"\n    },\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    }\n  ]\n}"
     ],
     "stderr": []
   },
   "find-type:text": {
     "exitCode": 0,
     "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary."
+      "work/alpha-setup · how-to · approved · Install Widget summary."
     ],
     "stderr": []
   },
   "find-type:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    }\n  ]\n}"
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    }\n  ]\n}"
     ],
     "stderr": []
   },
-  "find-system:text": {
+  "find-shelf:text": {
     "exitCode": 0,
     "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary."
+      "work/alpha-setup · how-to · approved · Install Widget summary.",
+      "work/cache-concept · concept · draft · Understand Caching summary.",
+      "work/fix-troubleshooting · troubleshooting · draft · Fix a Problem summary.",
+      "work/fresh-reference · reference · approved · Fresh Reference summary."
     ],
     "stderr": []
   },
-  "find-system:json": {
+  "find-shelf:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    }\n  ]\n}"
-    ],
-    "stderr": []
-  },
-  "find-repo:text": {
-    "exitCode": 0,
-    "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary."
-    ],
-    "stderr": []
-  },
-  "find-repo:json": {
-    "exitCode": 0,
-    "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    }\n  ]\n}"
-    ],
-    "stderr": []
-  },
-  "find-external:text": {
-    "exitCode": 0,
-    "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary."
-    ],
-    "stderr": []
-  },
-  "find-external:json": {
-    "exitCode": 0,
-    "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    }\n  ]\n}"
-    ],
-    "stderr": []
-  },
-  "find-tag:text": {
-    "exitCode": 0,
-    "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary."
-    ],
-    "stderr": []
-  },
-  "find-tag:json": {
-    "exitCode": 0,
-    "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    }\n  ]\n}"
-    ],
-    "stderr": []
-  },
-  "find-status:text": {
-    "exitCode": 0,
-    "stdout": [
-      "cache-concept · concept · draft · Understand Caching summary.",
-      "fix-troubleshooting · troubleshooting · draft · Fix a Problem summary."
-    ],
-    "stderr": []
-  },
-  "find-status:json": {
-    "exitCode": 0,
-    "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"cache-concept\",\n      \"type\": \"concept\",\n      \"status\": \"draft\",\n      \"summary\": \"Understand Caching summary.\",\n      \"title\": \"Understand Caching\"\n    },\n    {\n      \"id\": \"fix-troubleshooting\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Fix a Problem summary.\",\n      \"title\": \"Fix a Problem\"\n    }\n  ]\n}"
-    ],
-    "stderr": []
-  },
-  "find-all:text": {
-    "exitCode": 0,
-    "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary.",
-      "cache-concept · concept · draft · Understand Caching summary.",
-      "fix-troubleshooting · troubleshooting · draft · Fix a Problem summary.",
-      "fresh-reference · reference · approved · Fresh Reference summary.",
-      "old-spike · spike · archived · Old Spike summary.",
-      "replaced-spike · spike · archived · Replaced Spike summary."
-    ],
-    "stderr": []
-  },
-  "find-all:json": {
-    "exitCode": 0,
-    "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"cache-concept\",\n      \"type\": \"concept\",\n      \"status\": \"draft\",\n      \"summary\": \"Understand Caching summary.\",\n      \"title\": \"Understand Caching\"\n    },\n    {\n      \"id\": \"fix-troubleshooting\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Fix a Problem summary.\",\n      \"title\": \"Fix a Problem\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    },\n    {\n      \"id\": \"old-spike\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Old Spike summary.\",\n      \"title\": \"Old Spike\"\n    },\n    {\n      \"id\": \"replaced-spike\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Replaced Spike summary.\",\n      \"title\": \"Replaced Spike\"\n    }\n  ]\n}"
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"cache-concept\",\n      \"shelf\": \"work\",\n      \"type\": \"concept\",\n      \"status\": \"draft\",\n      \"summary\": \"Understand Caching summary.\",\n      \"title\": \"Understand Caching\"\n    },\n    {\n      \"id\": \"fix-troubleshooting\",\n      \"shelf\": \"work\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Fix a Problem summary.\",\n      \"title\": \"Fix a Problem\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    }\n  ]\n}"
     ],
     "stderr": []
   },
@@ -138,55 +68,71 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "invalid type filter: unknown"
+      "invalid type filter"
     ]
   },
   "find-invalid-type:json": {
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "invalid type filter: unknown"
+      "invalid type filter"
     ]
   },
-  "find-invalid-status:text": {
+  "find-unknown-shelf:text": {
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "invalid status filter: paused"
+      "unknown shelf \"other\"; registered shelves: work, private"
     ]
   },
-  "find-invalid-status:json": {
+  "find-unknown-shelf:json": {
     "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "invalid status filter: paused"
-    ]
+    "stdout": [
+      "{\n  \"error\": \"unknown shelf \\\"other\\\"; registered shelves: work, private\"\n}"
+    ],
+    "stderr": []
   },
   "show-entry:text": {
     "exitCode": 0,
     "stdout": [
-      "---\ntype: how-to\nsummary: Install Widget summary.\nstatus: approved\nreviewed: 2025-09-14\nsystems: platform\nrepositories: client-lib\nexternals: identity-provider\ntags: setup, auth\n---\n\n# Install Widget\n\n## Goal\nContent for Goal.\n\n## Prerequisites\nContent for Prerequisites.\n\n## Steps\nContent for Steps.\n\n## Check\n[Existing](fresh-reference.md) [Nested](subfolder/note.md)"
+      "work/cache-concept",
+      "---\ntype: concept\nsummary: Understand Caching summary.\nstatus: draft\ntags: caching\n---\n\n# Understand Caching\n\n## What it is\nContent for What it is.\n\n## How it works\nContent for How it works.\n\n## Related\nContent for Related."
     ],
     "stderr": []
   },
   "show-entry:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"id\": \"alpha-setup\",\n  \"frontmatter\": {\n    \"type\": \"how-to\",\n    \"summary\": \"Install Widget summary.\",\n    \"status\": \"approved\",\n    \"reviewed\": \"2025-09-14\",\n    \"systems\": [\n      \"platform\"\n    ],\n    \"repositories\": [\n      \"client-lib\"\n    ],\n    \"externals\": [\n      \"identity-provider\"\n    ],\n    \"tags\": [\n      \"setup\",\n      \"auth\"\n    ]\n  },\n  \"title\": \"Install Widget\",\n  \"content\": \"# Install Widget\\n\\n## Goal\\nContent for Goal.\\n\\n## Prerequisites\\nContent for Prerequisites.\\n\\n## Steps\\nContent for Steps.\\n\\n## Check\\n[Existing](fresh-reference.md) [Nested](subfolder/note.md)\\n\"\n}"
+      "{\n  \"id\": \"cache-concept\",\n  \"shelf\": \"work\",\n  \"frontmatter\": {\n    \"type\": \"concept\",\n    \"summary\": \"Understand Caching summary.\",\n    \"status\": \"draft\",\n    \"tags\": [\n      \"caching\"\n    ]\n  },\n  \"title\": \"Understand Caching\",\n  \"content\": \"# Understand Caching\\n\\n## What it is\\nContent for What it is.\\n\\n## How it works\\nContent for How it works.\\n\\n## Related\\nContent for Related.\\n\"\n}"
     ],
     "stderr": []
   },
-  "show-section:text": {
+  "show-qualified-entry:text": {
     "exitCode": 0,
     "stdout": [
-      "---\ntype: how-to\nsummary: Install Widget summary.\nstatus: approved\nreviewed: 2025-09-14\nsystems: platform\nrepositories: client-lib\nexternals: identity-provider\ntags: setup, auth\n---\n\n## Steps\nContent for Steps."
+      "work/cache-concept",
+      "---\ntype: concept\nsummary: Understand Caching summary.\nstatus: draft\ntags: caching\n---\n\n# Understand Caching\n\n## What it is\nContent for What it is.\n\n## How it works\nContent for How it works.\n\n## Related\nContent for Related."
     ],
     "stderr": []
   },
-  "show-section:json": {
+  "show-qualified-entry:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"id\": \"alpha-setup\",\n  \"frontmatter\": {\n    \"type\": \"how-to\",\n    \"summary\": \"Install Widget summary.\",\n    \"status\": \"approved\",\n    \"reviewed\": \"2025-09-14\",\n    \"systems\": [\n      \"platform\"\n    ],\n    \"repositories\": [\n      \"client-lib\"\n    ],\n    \"externals\": [\n      \"identity-provider\"\n    ],\n    \"tags\": [\n      \"setup\",\n      \"auth\"\n    ]\n  },\n  \"title\": \"Install Widget\",\n  \"content\": \"## Steps\\nContent for Steps.\",\n  \"section\": \"Steps\"\n}"
+      "{\n  \"id\": \"cache-concept\",\n  \"shelf\": \"work\",\n  \"frontmatter\": {\n    \"type\": \"concept\",\n    \"summary\": \"Understand Caching summary.\",\n    \"status\": \"draft\",\n    \"tags\": [\n      \"caching\"\n    ]\n  },\n  \"title\": \"Understand Caching\",\n  \"content\": \"# Understand Caching\\n\\n## What it is\\nContent for What it is.\\n\\n## How it works\\nContent for How it works.\\n\\n## Related\\nContent for Related.\\n\"\n}"
+    ],
+    "stderr": []
+  },
+  "show-ambiguous-entry:text": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"
+    ]
+  },
+  "show-ambiguous-entry:json": {
+    "exitCode": 2,
+    "stdout": [
+      "{\n  \"error\": \"ambiguous entry ID \\\"alpha-setup\\\"; use one of: work/alpha-setup, private/alpha-setup\"\n}"
     ],
     "stderr": []
   },
@@ -208,76 +154,93 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "unknown section \"Unknown\" for alpha-setup"
+      "unknown section for work/cache-concept"
     ]
   },
   "show-unknown-section:json": {
     "exitCode": 2,
     "stdout": [
-      "{\n  \"error\": \"unknown section \\\"Unknown\\\" for alpha-setup\"\n}"
+      "{\n  \"error\": \"unknown section for work/cache-concept\"\n}"
     ],
     "stderr": []
   },
   "list-all:text": {
     "exitCode": 0,
     "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary.",
-      "cache-concept · concept · draft · Understand Caching summary.",
-      "fix-troubleshooting · troubleshooting · draft · Fix a Problem summary.",
-      "fresh-reference · reference · approved · Fresh Reference summary.",
-      "old-spike · spike · archived · Old Spike summary.",
-      "replaced-spike · spike · archived · Replaced Spike summary."
+      "private/alpha-setup · reference · draft · Private Install Widget summary.",
+      "private/private-entry · reference · draft · Private Entry summary.",
+      "work/alpha-setup · how-to · approved · Install Widget summary.",
+      "work/cache-concept · concept · draft · Understand Caching summary.",
+      "work/fix-troubleshooting · troubleshooting · draft · Fix a Problem summary.",
+      "work/fresh-reference · reference · approved · Fresh Reference summary.",
+      "work/old-spike · spike · archived · Old Spike summary.",
+      "work/replaced-spike · spike · archived · Replaced Spike summary."
     ],
     "stderr": []
   },
   "list-all:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"cache-concept\",\n      \"type\": \"concept\",\n      \"status\": \"draft\",\n      \"summary\": \"Understand Caching summary.\",\n      \"title\": \"Understand Caching\"\n    },\n    {\n      \"id\": \"fix-troubleshooting\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Fix a Problem summary.\",\n      \"title\": \"Fix a Problem\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    },\n    {\n      \"id\": \"old-spike\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Old Spike summary.\",\n      \"title\": \"Old Spike\"\n    },\n    {\n      \"id\": \"replaced-spike\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Replaced Spike summary.\",\n      \"title\": \"Replaced Spike\"\n    }\n  ]\n}"
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Install Widget summary.\",\n      \"title\": \"Private Install Widget\"\n    },\n    {\n      \"id\": \"private-entry\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Entry summary.\",\n      \"title\": \"Private Entry\"\n    },\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"cache-concept\",\n      \"shelf\": \"work\",\n      \"type\": \"concept\",\n      \"status\": \"draft\",\n      \"summary\": \"Understand Caching summary.\",\n      \"title\": \"Understand Caching\"\n    },\n    {\n      \"id\": \"fix-troubleshooting\",\n      \"shelf\": \"work\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Fix a Problem summary.\",\n      \"title\": \"Fix a Problem\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    },\n    {\n      \"id\": \"old-spike\",\n      \"shelf\": \"work\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Old Spike summary.\",\n      \"title\": \"Old Spike\"\n    },\n    {\n      \"id\": \"replaced-spike\",\n      \"shelf\": \"work\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Replaced Spike summary.\",\n      \"title\": \"Replaced Spike\"\n    }\n  ]\n}"
     ],
     "stderr": []
   },
   "list-status:text": {
     "exitCode": 0,
     "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary.",
-      "fresh-reference · reference · approved · Fresh Reference summary."
+      "work/alpha-setup · how-to · approved · Install Widget summary.",
+      "work/fresh-reference · reference · approved · Fresh Reference summary."
     ],
     "stderr": []
   },
   "list-status:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    }\n  ]\n}"
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "list-shelf:text": {
+    "exitCode": 0,
+    "stdout": [
+      "private/alpha-setup · reference · draft · Private Install Widget summary.",
+      "private/private-entry · reference · draft · Private Entry summary."
+    ],
+    "stderr": []
+  },
+  "list-shelf:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Install Widget summary.\",\n      \"title\": \"Private Install Widget\"\n    },\n    {\n      \"id\": \"private-entry\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Entry summary.\",\n      \"title\": \"Private Entry\"\n    }\n  ]\n}"
     ],
     "stderr": []
   },
   "list-stale-default:text": {
     "exitCode": 0,
     "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary."
+      "work/alpha-setup · how-to · approved · Install Widget summary."
     ],
     "stderr": []
   },
   "list-stale-default:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    }\n  ]\n}"
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    }\n  ]\n}"
     ],
     "stderr": []
   },
   "list-stale-three-months:text": {
     "exitCode": 0,
     "stdout": [
-      "alpha-setup · how-to · approved · Install Widget summary.",
-      "fresh-reference · reference · approved · Fresh Reference summary."
+      "work/alpha-setup · how-to · approved · Install Widget summary.",
+      "work/fresh-reference · reference · approved · Fresh Reference summary."
     ],
     "stderr": []
   },
   "list-stale-three-months:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    }\n  ]\n}"
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    }\n  ]\n}"
     ],
     "stderr": []
   },
@@ -312,43 +275,42 @@
   "check-errors:text": {
     "exitCode": 1,
     "stdout": [
-      "ERROR: data/tags.toml: invalid TOML: Invalid TOML document: illegal character in key\n\n1:  not valid TOML = [\n        ^\n",
-      "ERROR: data/entries/Bad_ID.md: ID \"Bad_ID\" is not lowercase kebab-case",
-      "ERROR: data/entries/broken-fields.md: duplicate frontmatter field \"type\"",
-      "ERROR: data/entries/missing-frontmatter.md: frontmatter must start with ---",
-      "ERROR: data/entries/notes.txt: file is not Markdown",
-      "ERROR: data/entries/alpha-setup.md: tag \"setup\" is not defined in data/tags.toml",
-      "ERROR: data/entries/alpha-setup.md: tag \"auth\" is not defined in data/tags.toml",
-      "ERROR: data/entries/alpha-setup.md: relative entry link \"missing-note.md\" does not exist",
-      "ERROR: data/entries/Bad_ID.md: invalid type \"invalid\"",
-      "ERROR: data/entries/Bad_ID.md: summary must not be empty",
-      "ERROR: data/entries/Bad_ID.md: tag \"undefined\" is not defined in data/tags.toml",
-      "ERROR: data/entries/broken-fields.md: unknown frontmatter field \"extra\"",
-      "ERROR: data/entries/broken-fields.md: missing required frontmatter field \"summary\"",
-      "ERROR: data/entries/broken-fields.md: invalid status \"paused\"",
-      "ERROR: data/entries/broken-fields.md: missing title as the first heading",
-      "ERROR: data/entries/broken-fields.md: missing section \"What it is\"",
-      "ERROR: data/entries/broken-fields.md: missing section \"How it works\"",
-      "ERROR: data/entries/broken-fields.md: missing section \"Related\"",
-      "ERROR: data/entries/broken-fields.md: unknown section \"Unknown\"",
-      "ERROR: data/entries/cache-concept.md: tag \"caching\" is not defined in data/tags.toml",
-      "ERROR: data/entries/missing-frontmatter.md: missing required frontmatter field \"type\"",
-      "ERROR: data/entries/missing-frontmatter.md: missing required frontmatter field \"summary\"",
-      "ERROR: data/entries/missing-frontmatter.md: missing required frontmatter field \"status\""
+      "ERROR: work/tags.toml: invalid TOML",
+      "ERROR: work/entries/Bad_ID.md: ID \"Bad_ID\" is not lowercase kebab-case",
+      "ERROR: work/entries/broken-fields.md: duplicate frontmatter field \"type\"",
+      "ERROR: work/entries/missing-frontmatter.md: frontmatter must start with ---",
+      "ERROR: work/entries/notes.txt: file is not Markdown",
+      "ERROR: work/entries/alpha-setup.md: tag \"setup\" is not defined in work/tags.toml",
+      "ERROR: work/entries/alpha-setup.md: tag \"auth\" is not defined in work/tags.toml",
+      "ERROR: work/entries/Bad_ID.md: invalid type \"invalid\"",
+      "ERROR: work/entries/Bad_ID.md: summary must not be empty",
+      "ERROR: work/entries/Bad_ID.md: tag \"undefined\" is not defined in work/tags.toml",
+      "ERROR: work/entries/broken-fields.md: unknown frontmatter field \"extra\"",
+      "ERROR: work/entries/broken-fields.md: missing required frontmatter field \"summary\"",
+      "ERROR: work/entries/broken-fields.md: invalid status \"paused\"",
+      "ERROR: work/entries/broken-fields.md: missing title as the first heading",
+      "ERROR: work/entries/broken-fields.md: missing section \"What it is\"",
+      "ERROR: work/entries/broken-fields.md: missing section \"How it works\"",
+      "ERROR: work/entries/broken-fields.md: missing section \"Related\"",
+      "ERROR: work/entries/broken-fields.md: unknown section \"Unknown\"",
+      "ERROR: work/entries/cache-concept.md: tag \"caching\" is not defined in work/tags.toml",
+      "ERROR: work/entries/missing-frontmatter.md: missing required frontmatter field \"type\"",
+      "ERROR: work/entries/missing-frontmatter.md: missing required frontmatter field \"summary\"",
+      "ERROR: work/entries/missing-frontmatter.md: missing required frontmatter field \"status\""
     ],
     "stderr": []
   },
   "check-errors:json": {
     "exitCode": 1,
     "stdout": [
-      "{\n  \"ok\": false,\n  \"errors\": [\n    \"data/tags.toml: invalid TOML: Invalid TOML document: illegal character in key\\n\\n1:  not valid TOML = [\\n        ^\\n\",\n    \"data/entries/Bad_ID.md: ID \\\"Bad_ID\\\" is not lowercase kebab-case\",\n    \"data/entries/broken-fields.md: duplicate frontmatter field \\\"type\\\"\",\n    \"data/entries/missing-frontmatter.md: frontmatter must start with ---\",\n    \"data/entries/notes.txt: file is not Markdown\",\n    \"data/entries/alpha-setup.md: tag \\\"setup\\\" is not defined in data/tags.toml\",\n    \"data/entries/alpha-setup.md: tag \\\"auth\\\" is not defined in data/tags.toml\",\n    \"data/entries/alpha-setup.md: relative entry link \\\"missing-note.md\\\" does not exist\",\n    \"data/entries/Bad_ID.md: invalid type \\\"invalid\\\"\",\n    \"data/entries/Bad_ID.md: summary must not be empty\",\n    \"data/entries/Bad_ID.md: tag \\\"undefined\\\" is not defined in data/tags.toml\",\n    \"data/entries/broken-fields.md: unknown frontmatter field \\\"extra\\\"\",\n    \"data/entries/broken-fields.md: missing required frontmatter field \\\"summary\\\"\",\n    \"data/entries/broken-fields.md: invalid status \\\"paused\\\"\",\n    \"data/entries/broken-fields.md: missing title as the first heading\",\n    \"data/entries/broken-fields.md: missing section \\\"What it is\\\"\",\n    \"data/entries/broken-fields.md: missing section \\\"How it works\\\"\",\n    \"data/entries/broken-fields.md: missing section \\\"Related\\\"\",\n    \"data/entries/broken-fields.md: unknown section \\\"Unknown\\\"\",\n    \"data/entries/cache-concept.md: tag \\\"caching\\\" is not defined in data/tags.toml\",\n    \"data/entries/missing-frontmatter.md: missing required frontmatter field \\\"type\\\"\",\n    \"data/entries/missing-frontmatter.md: missing required frontmatter field \\\"summary\\\"\",\n    \"data/entries/missing-frontmatter.md: missing required frontmatter field \\\"status\\\"\"\n  ],\n  \"warnings\": []\n}"
+      "{\n  \"ok\": false,\n  \"errors\": [\n    \"work/tags.toml: invalid TOML\",\n    \"work/entries/Bad_ID.md: ID \\\"Bad_ID\\\" is not lowercase kebab-case\",\n    \"work/entries/broken-fields.md: duplicate frontmatter field \\\"type\\\"\",\n    \"work/entries/missing-frontmatter.md: frontmatter must start with ---\",\n    \"work/entries/notes.txt: file is not Markdown\",\n    \"work/entries/alpha-setup.md: tag \\\"setup\\\" is not defined in work/tags.toml\",\n    \"work/entries/alpha-setup.md: tag \\\"auth\\\" is not defined in work/tags.toml\",\n    \"work/entries/Bad_ID.md: invalid type \\\"invalid\\\"\",\n    \"work/entries/Bad_ID.md: summary must not be empty\",\n    \"work/entries/Bad_ID.md: tag \\\"undefined\\\" is not defined in work/tags.toml\",\n    \"work/entries/broken-fields.md: unknown frontmatter field \\\"extra\\\"\",\n    \"work/entries/broken-fields.md: missing required frontmatter field \\\"summary\\\"\",\n    \"work/entries/broken-fields.md: invalid status \\\"paused\\\"\",\n    \"work/entries/broken-fields.md: missing title as the first heading\",\n    \"work/entries/broken-fields.md: missing section \\\"What it is\\\"\",\n    \"work/entries/broken-fields.md: missing section \\\"How it works\\\"\",\n    \"work/entries/broken-fields.md: missing section \\\"Related\\\"\",\n    \"work/entries/broken-fields.md: unknown section \\\"Unknown\\\"\",\n    \"work/entries/cache-concept.md: tag \\\"caching\\\" is not defined in work/tags.toml\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"type\\\"\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"summary\\\"\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"status\\\"\"\n  ],\n  \"warnings\": []\n}"
     ],
     "stderr": []
   },
   "check-warnings:text": {
     "exitCode": 0,
     "stdout": [
-      "WARNING: data/entries/long-reference.md: entry has 173 lines; keep entries under about 150 lines",
+      "WARNING: work/entries/long-reference.md: entry has 173 lines; keep entries under about 150 lines",
       "check: ok"
     ],
     "stderr": []
@@ -356,75 +318,145 @@
   "check-warnings:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"data/entries/long-reference.md: entry has 173 lines; keep entries under about 150 lines\"\n  ]\n}"
+      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"work/entries/long-reference.md: entry has 173 lines; keep entries under about 150 lines\"\n  ]\n}"
     ],
     "stderr": []
   },
-  "check-no-data:text": {
+  "check-no-shelves:text": {
     "exitCode": 0,
     "stdout": [
-      "WARNING: data/ not found; the Library has no data. Set it up with: npm run library -- init",
+      "WARNING: no shelves; create one with `init <name>`",
       "check: ok"
     ],
     "stderr": []
   },
-  "check-no-data:json": {
+  "check-no-shelves:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"data/ not found; the Library has no data. Set it up with: npm run library -- init\"\n  ]\n}"
+      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"no shelves; create one with `init <name>`\"\n  ]\n}"
     ],
     "stderr": []
   },
-  "check-no-git:text": {
+  "check-legacy-data:text": {
     "exitCode": 0,
     "stdout": [
-      "WARNING: data/ is not a Git repository; approvals cannot be committed. Set it up with: npm run library -- init",
+      "WARNING: no shelves; create one with `init <name>`",
+      "WARNING: data/ is not used; move entries to a shelf and register it with `init <name> <path>`",
       "check: ok"
     ],
     "stderr": []
   },
-  "check-no-git:json": {
+  "check-legacy-data:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"data/ is not a Git repository; approvals cannot be committed. Set it up with: npm run library -- init\"\n  ]\n}"
+      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"no shelves; create one with `init <name>`\",\n    \"data/ is not used; move entries to a shelf and register it with `init <name> <path>`\"\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "check-missing-shelf:text": {
+    "exitCode": 1,
+    "stdout": [
+      "ERROR: private: shelf is missing"
+    ],
+    "stderr": []
+  },
+  "check-missing-shelf:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"ok\": false,\n  \"errors\": [\n    \"private: shelf is missing\"\n  ],\n  \"warnings\": []\n}"
+    ],
+    "stderr": []
+  },
+  "check-unknown-shelf:text": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "unknown shelf \"other\"; registered shelves: work, private"
+    ]
+  },
+  "check-unknown-shelf:json": {
+    "exitCode": 2,
+    "stdout": [
+      "{\n  \"error\": \"unknown shelf \\\"other\\\"; registered shelves: work, private\"\n}"
+    ],
+    "stderr": []
+  },
+  "shelves-list:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work (default) · 6 entries · ok",
+      "private · 2 entries · ok"
+    ],
+    "stderr": []
+  },
+  "shelves-list:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\"\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "shelves-json:text": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\"\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "shelves-json:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\"\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "shelves-empty:text": {
+    "exitCode": 0,
+    "stdout": [],
+    "stderr": []
+  },
+  "shelves-empty:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelves\": []\n}"
     ],
     "stderr": []
   },
   "init-from-scratch:text": {
     "exitCode": 0,
     "stdout": [
-      "created data/.git",
-      "created data/entries/",
-      "created data/tags.toml"
+      "created Git repository for shelf \"work\"",
+      "created entries folder on shelf \"work\"",
+      "created starter tags for shelf \"work\""
     ],
     "stderr": []
   },
   "init-from-scratch:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"created\": [\n    \"data/.git\",\n    \"data/entries/\",\n    \"data/tags.toml\"\n  ],\n  \"errors\": []\n}"
+      "{\n  \"ok\": true,\n  \"shelf\": \"work\",\n  \"created\": [\n    \"Git repository for shelf \\\"work\\\"\",\n    \"entries folder on shelf \\\"work\\\"\",\n    \"starter tags for shelf \\\"work\\\"\"\n  ],\n  \"errors\": []\n}"
     ],
     "stderr": []
   },
-  "init-already-set-up:text": {
+  "init-already-registered:text": {
     "exitCode": 0,
     "stdout": [
-      "init: data/ is already set up"
+      "init: shelf \"work\" is already registered"
     ],
     "stderr": []
   },
-  "init-already-set-up:json": {
+  "init-already-registered:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"created\": [],\n  \"errors\": []\n}"
+      "{\n  \"ok\": true,\n  \"shelf\": \"work\",\n  \"created\": [],\n  \"errors\": []\n}"
     ],
     "stderr": []
   },
   "init-missing-starter-tags:text": {
     "exitCode": 1,
     "stdout": [
-      "created data/.git",
-      "created data/entries/",
+      "created Git repository for shelf \"work\"",
+      "created entries folder on shelf \"work\"",
       "ERROR: templates/tags.toml is missing; cannot create starter tags"
     ],
     "stderr": []
@@ -432,7 +464,7 @@
   "init-missing-starter-tags:json": {
     "exitCode": 1,
     "stdout": [
-      "{\n  \"ok\": false,\n  \"created\": [\n    \"data/.git\",\n    \"data/entries/\"\n  ],\n  \"errors\": [\n    \"templates/tags.toml is missing; cannot create starter tags\"\n  ]\n}"
+      "{\n  \"ok\": false,\n  \"shelf\": \"work\",\n  \"created\": [\n    \"Git repository for shelf \\\"work\\\"\",\n    \"entries folder on shelf \\\"work\\\"\"\n  ],\n  \"errors\": [\n    \"templates/tags.toml is missing; cannot create starter tags\"\n  ]\n}"
     ],
     "stderr": []
   },
@@ -440,14 +472,14 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "usage: library <find|show|list|check|init> [arguments] [--json]"
+      "usage: library <find|show|list|check|init|shelves> [arguments] [--json]"
     ]
   },
   "usage-unknown-command:json": {
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "usage: library <find|show|list|check|init> [arguments] [--json]"
+      "usage: library <find|show|list|check|init|shelves> [arguments] [--json]"
     ]
   },
   "usage-missing-show-id:text": {
@@ -462,6 +494,20 @@
     "stdout": [],
     "stderr": [
       "show requires one entry ID"
+    ]
+  },
+  "usage-init-missing-name:text": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "init requires a shelf name and accepts one optional path"
+    ]
+  },
+  "usage-init-missing-name:json": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "init requires a shelf name and accepts one optional path"
     ]
   },
   "usage-unknown-option:text": {

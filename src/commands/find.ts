@@ -1,15 +1,28 @@
 import type { Entry } from "../domain/entry.ts";
 import { filterEntry } from "../domain/queries.ts";
-import type { GitRepository, LibraryStore } from "./ports.ts";
+import { loadShelves } from "./load-shelves.ts";
+import type { LibraryEnvironment } from "./ports.ts";
 
-export type FindResult = { entries: Entry[]; exitCode: number };
+export type FindResult = { entries: Entry[]; warnings: string[]; error?: string; exitCode: number };
 
 export function findEntries(
-  dependencies: { store: LibraryStore; git: GitRepository },
-  options: { all: boolean; text?: string; type?: string; system?: string; repo?: string; external?: string; tag?: string; status?: string },
+  environment: LibraryEnvironment,
+  options: {
+    all: boolean;
+    text?: string;
+    type?: string;
+    system?: string;
+    repo?: string;
+    external?: string;
+    tag?: string;
+    status?: string;
+    shelf?: string;
+  },
 ): FindResult {
-  const entries = dependencies.store.load().entries
+  const selection = loadShelves(environment, options.shelf, true);
+  if (selection.error) return { entries: [], warnings: [], error: selection.error, exitCode: 2 };
+  const entries = selection.shelves.flatMap(({ snapshot }) => snapshot.entries)
     .filter((entry) => filterEntry(entry, { ...options, command: "find" }))
-    .sort((a, b) => a.id.localeCompare(b.id));
-  return { entries, exitCode: 0 };
+    .sort((a, b) => a.shelf.localeCompare(b.shelf) || a.id.localeCompare(b.id));
+  return { entries, warnings: selection.warnings, exitCode: 0 };
 }

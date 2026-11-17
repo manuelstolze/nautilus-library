@@ -1,44 +1,73 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseToml } from "smol-toml";
 import { checkIdForm, type Entry } from "../domain/entry.ts";
-import { readFrontmatter, markdownStructure } from "../domain/markdown.ts";
-import type { Snapshot } from "../domain/library.ts";
+import { markdownStructure, readFrontmatter } from "../domain/markdown.ts";
+import type { ShelfSnapshot } from "../domain/library.ts";
 import type { LinkFact } from "../domain/validation.ts";
 import type { LibraryStore } from "../commands/ports.ts";
-
-const DATA_DIR = "data";
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function isInside(folder: string, path: string): boolean {
+  const offset = relative(folder, path);
+  return offset === "" || (offset !== ".." && !offset.startsWith(`..${sep}`) && !isAbsolute(offset));
+}
+
+function realPathOrOriginal(path: string): string {
+  const absolute = resolve(path);
+  let existing = absolute;
+  const suffix: string[] = [];
+  while (!existsSync(existing)) {
+    const parent = dirname(existing);
+    if (parent === existing) return absolute;
+    suffix.unshift(basename(existing));
+    existing = parent;
+  }
+  try {
+    return resolve(realpathSync(existing), ...suffix);
+  } catch {
+    return absolute;
+  }
+}
+
 export class FileStore implements LibraryStore {
   private readonly root: string;
-  private readonly dataRoot: string;
+  private readonly shelfName: string;
+  private readonly shelfRoot: string;
+  private readonly otherShelves: ReadonlyMap<string, string>;
+  private readonly isRepository: () => boolean;
   private paths = new Map<Entry, string>();
 
-  constructor(root: string) {
+  constructor(
+    root: string,
+    shelfName: string,
+    shelfPath: string,
+    otherShelves: ReadonlyMap<string, string>,
+    isRepository: () => boolean,
+  ) {
     this.root = resolve(root);
-    this.dataRoot = join(this.root, DATA_DIR);
+    this.shelfName = shelfName;
+    this.shelfRoot = resolve(shelfPath);
+    this.otherShelves = otherShelves;
+    this.isRepository = isRepository;
   }
 
-  load(): Snapshot {
-    const hasData = existsSync(this.dataRoot);
-    const hasGit = existsSync(join(this.dataRoot, ".git"));
+  load(): ShelfSnapshot {
     const entries: Entry[] = [];
     const loadErrors: string[] = [];
     const tags = new Set<string>();
     this.paths = new Map();
-    if (!hasData) return { entries, tags, loadErrors, hasData, hasGit };
+    if (!existsSync(this.shelfRoot)) {
+      return { name: this.shelfName, status: "missing", entries, tags, loadErrors };
+    }
 
+    const status = this.isRepository() ? "ok" : "not-git";
     this.loadTags(tags, loadErrors);
     this.loadEntries(entries, loadErrors);
-    return { entries, tags, loadErrors, hasData, hasGit };
+    return { name: this.shelfName, status, entries, tags, loadErrors };
   }
 
   linkTarget(entry: Entry, target: string): LinkFact {
@@ -46,78 +75,119 @@ export class FileStore implements LibraryStore {
     if (!source) return { insideEntries: false, exists: false };
     const file = target.split(/[?#]/, 1)[0];
     const destination = resolve(dirname(source), file);
-    const entriesFolder = join(this.dataRoot, "entries");
-    const fromEntries = relative(entriesFolder, destination);
-    if (fromEntries === ".." || fromEntries.startsWith(`..${sep}`) || isAbsolute(fromEntries)) {
-      return { insideEntries: false, exists: false };
+    const destinationForMatch = realPathOrOriginal(destination);
+    const targetShelf = [...this.otherShelves]
+      .filter(([, path]) => isInside(realPathOrOriginal(join(path, "entries")), destinationForMatch))
+      .sort((left, right) => realPathOrOriginal(join(right[1], "entries")).length - realPathOrOriginal(join(left[1], "entries")).length)[0];
+    if (targetShelf && targetShelf[0] !== this.shelfName) {
+      return { insideEntries: false, exists: false, targetShelf: targetShelf[0] };
     }
-    try {
-      return { insideEntries: true, exists: existsSync(destination) && statSync(destination).isFile() };
-    } catch {
-      return { insideEntries: true, exists: false };
+    if (targetShelf) {
+      try {
+        return { insideEntries: true, exists: existsSync(destination) && statSync(destination).isFile() };
+      } catch {
+        return { insideEntries: true, exists: false };
+      }
     }
+    return { insideEntries: false, exists: false };
   }
 
-  createEntriesFolder(): { created: boolean } {
-    const entriesFolder = join(this.dataRoot, "entries");
-    if (existsSync(entriesFolder)) return { created: false };
-    mkdirSync(entriesFolder);
-    return { created: true };
+  createEntriesFolder(): { created: boolean; error?: string } {
+    const entriesFolder = join(this.shelfRoot, "entries");
+    if (existsSync(entriesFolder)) {
+      try {
+        return statSync(entriesFolder).isDirectory()
+          ? { created: false }
+          : { created: false, error: `${this.shelfName}/entries exists and is not a folder` };
+      } catch {
+        return { created: false, error: `could not inspect ${this.shelfName}/entries` };
+      }
+    }
+    try {
+      mkdirSync(entriesFolder, { recursive: true });
+      return { created: true };
+    } catch {
+      return { created: false, error: `could not create ${this.shelfName}/entries/` };
+    }
   }
 
   copyStarterTags(): { created: boolean; error?: string } {
-    const tagsPath = join(this.dataRoot, "tags.toml");
-    if (existsSync(tagsPath)) return { created: false };
+    const tagsPath = join(this.shelfRoot, "tags.toml");
+    if (existsSync(tagsPath)) {
+      try {
+        return statSync(tagsPath).isFile()
+          ? { created: false }
+          : { created: false, error: `${this.shelfName}/tags.toml exists and is not a file` };
+      } catch {
+        return { created: false, error: `could not inspect ${this.shelfName}/tags.toml` };
+      }
+    }
     const starter = join(this.root, "templates/tags.toml");
     if (!existsSync(starter)) {
       return { created: false, error: "templates/tags.toml is missing; cannot create starter tags" };
     }
-    copyFileSync(starter, tagsPath);
-    return { created: true };
+    try {
+      copyFileSync(starter, tagsPath, constants.COPYFILE_EXCL);
+      return { created: true };
+    } catch {
+      return existsSync(tagsPath)
+        ? { created: false }
+        : { created: false, error: `could not create ${this.shelfName}/tags.toml` };
+    }
   }
 
   private loadTags(tags: Set<string>, loadErrors: string[]): void {
-    const path = join(this.dataRoot, "tags.toml");
+    const path = join(this.shelfRoot, "tags.toml");
+    const label = `${this.shelfName}/tags.toml`;
     if (!existsSync(path)) {
-      loadErrors.push(`${DATA_DIR}/tags.toml is missing`);
+      loadErrors.push(`${label} is missing`);
+      return;
+    }
+    let source: string;
+    try {
+      source = readFileSync(path, "utf8");
+    } catch {
+      loadErrors.push(`${label}: cannot read tags`);
       return;
     }
     try {
-      const parsed: unknown = parseToml(readFileSync(path, "utf8"));
+      const parsed: unknown = parseToml(source);
       if (!isRecord(parsed)) {
-        loadErrors.push(`${DATA_DIR}/tags.toml: expected a TOML table`);
+        loadErrors.push(`${label}: expected a TOML table`);
         return;
       }
       for (const [tag, description] of Object.entries(parsed)) {
         tags.add(tag);
         if (typeof description !== "string") {
-          loadErrors.push(`${DATA_DIR}/tags.toml: description for ${JSON.stringify(tag)} must be a string`);
+          loadErrors.push(`${label}: description for ${JSON.stringify(tag)} must be a string`);
         }
       }
-    } catch (error) {
-      loadErrors.push(`${DATA_DIR}/tags.toml: invalid TOML: ${errorMessage(error)}`);
+    } catch {
+      loadErrors.push(`${label}: invalid TOML`);
     }
   }
 
   private loadEntries(entries: Entry[], loadErrors: string[]): void {
-    const folder = join(this.dataRoot, "entries");
+    const folder = join(this.shelfRoot, "entries");
     if (!existsSync(folder)) return;
     let files;
     try {
-      files = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isFile()).sort((a, b) => a.name.localeCompare(b.name));
-    } catch (error) {
-      loadErrors.push(`${DATA_DIR}/entries/: cannot read entries: ${errorMessage(error)}`);
+      files = readdirSync(folder, { withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .sort((a, b) => a.name.localeCompare(b.name));
+    } catch {
+      loadErrors.push(`${this.shelfName}/entries/: cannot read entries`);
       return;
     }
 
-    for (const file of files) {
-      const path = join(folder, file.name);
-      const label = relative(this.root, path);
-      if (!file.name.endsWith(".md")) {
+    for (const item of files) {
+      const path = join(folder, item.name);
+      const label = `${this.shelfName}/entries/${item.name}`;
+      if (!item.name.endsWith(".md")) {
         loadErrors.push(`${label}: file is not Markdown`);
         continue;
       }
-      const id = file.name.slice(0, -3);
+      const id = item.name.slice(0, -3);
       checkIdForm(label, "ID", id, loadErrors);
       try {
         const raw = readFileSync(path, "utf8");
@@ -125,11 +195,11 @@ export class FileStore implements LibraryStore {
         const parsed = readFrontmatter(raw, label, parseErrors);
         const structure = markdownStructure(parsed.body);
         loadErrors.push(...parseErrors);
-        const entry: Entry = { id, file: label, raw, ...parsed, ...structure };
+        const entry: Entry = { shelf: this.shelfName, id, file: label, raw, ...parsed, ...structure };
         entries.push(entry);
         this.paths.set(entry, path);
-      } catch (error) {
-        loadErrors.push(`${label}: cannot read entry: ${errorMessage(error)}`);
+      } catch {
+        loadErrors.push(`${label}: cannot read entry`);
       }
     }
   }

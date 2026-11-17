@@ -1,18 +1,21 @@
 import type { Entry } from "../domain/entry.ts";
 import { scalar } from "../domain/entry.ts";
 import { staleEntries } from "../domain/queries.ts";
-import type { GitRepository, LibraryStore } from "./ports.ts";
+import { loadShelves } from "./load-shelves.ts";
+import type { LibraryEnvironment } from "./ports.ts";
 
-export type ListResult = { entries: Entry[]; exitCode: number };
+export type ListResult = { entries: Entry[]; warnings: string[]; error?: string; exitCode: number };
 
 export function listEntries(
-  dependencies: { store: LibraryStore; git: GitRepository },
-  options: { status?: string; stale: boolean; months: number },
+  environment: LibraryEnvironment,
+  options: { status?: string; stale: boolean; months: number; shelf?: string },
   referenceDate: Date,
 ): ListResult {
-  let entries = [...dependencies.store.load().entries];
+  const selection = loadShelves(environment, options.shelf, true);
+  if (selection.error) return { entries: [], warnings: [], error: selection.error, exitCode: 2 };
+  let entries = selection.shelves.flatMap(({ snapshot }) => snapshot.entries);
   if (options.status) entries = entries.filter((entry) => scalar(entry.frontmatter, "status") === options.status);
   if (options.stale) entries = staleEntries(entries, options.months, referenceDate);
-  entries.sort((a, b) => a.id.localeCompare(b.id));
-  return { entries, exitCode: 0 };
+  entries.sort((a, b) => a.shelf.localeCompare(b.shelf) || a.id.localeCompare(b.id));
+  return { entries, warnings: selection.warnings, exitCode: 0 };
 }

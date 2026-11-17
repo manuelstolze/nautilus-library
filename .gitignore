@@ -1,3 +1,4 @@
 node_modules/
 .claude/skills/
 /data/
+/local/

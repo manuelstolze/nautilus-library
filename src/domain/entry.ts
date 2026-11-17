@@ -4,6 +4,7 @@ export type FieldValue = string | string[];
 export type Frontmatter = Record<string, FieldValue>;
 export type Section = { name: string; content: string };
 export type Entry = {
+  shelf: string;
   id: string;
   file: string;
   raw: string;
@@ -56,6 +57,7 @@ export function stringList(frontmatter: Frontmatter, key: string): string[] {
 export function summaryOf(entry: Entry): Record<string, string | null> {
   return {
     id: entry.id,
+    shelf: entry.shelf,
     type: scalar(entry.frontmatter, "type") ?? null,
     status: scalar(entry.frontmatter, "status") ?? null,
     summary: scalar(entry.frontmatter, "summary") ?? null,
@@ -65,5 +67,5 @@ export function summaryOf(entry: Entry): Record<string, string | null> {
 
 export function compactEntry(entry: Entry): string {
   const item = summaryOf(entry);
-  return `${item.id} · ${item.type ?? ""} · ${item.status ?? ""} · ${item.summary ?? ""}`;
+  return `${item.shelf}/${item.id} · ${item.type ?? ""} · ${item.status ?? ""} · ${item.summary ?? ""}`;
 }

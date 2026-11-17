@@ -1,73 +1,75 @@
 import { checkIdForm, type Entry } from "../../src/domain/entry.ts";
 import { markdownStructure, readFrontmatter } from "../../src/domain/markdown.ts";
-import type { Snapshot } from "../../src/domain/library.ts";
+import type { ShelfSnapshot, ShelfStatus } from "../../src/domain/library.ts";
 import type { LinkFact } from "../../src/domain/validation.ts";
 import type { LibraryStore } from "../../src/commands/ports.ts";
 
 export class MemoryStore implements LibraryStore {
   readonly entryFiles = new Map<string, string>();
   readonly tags = new Set(["setup"]);
-  hasData = true;
-  hasGit = true;
+  status: ShelfStatus = "ok";
   entriesFolderExists = true;
   tagsFileExists = true;
   starterTagsAvailable = true;
   createEntriesFolderCalls = 0;
   copyStarterTagsCalls = 0;
 
-  load(): Snapshot {
+  constructor(public readonly name = "work") {}
+
+  load(): ShelfSnapshot {
     const entries: Entry[] = [];
     const loadErrors: string[] = [];
-    if (this.hasData) {
-      if (!this.tagsFileExists) loadErrors.push("data/tags.toml is missing");
+    if (this.status !== "missing") {
+      if (!this.tagsFileExists) loadErrors.push(`${this.name}/tags.toml is missing`);
       if (this.entriesFolderExists) {
         const files = [...this.entryFiles.entries()].sort(([left], [right]) => left.localeCompare(right));
         for (const [file, raw] of files) {
+          const label = `${this.name}/${file}`;
           if (!file.endsWith(".md")) {
-            loadErrors.push(`${file}: file is not Markdown`);
+            loadErrors.push(`${label}: file is not Markdown`);
             continue;
           }
           const id = file.split("/").at(-1)!.slice(0, -3);
-          checkIdForm(file, "ID", id, loadErrors);
+          checkIdForm(label, "ID", id, loadErrors);
           const parseErrors: string[] = [];
-          const parsed = readFrontmatter(raw, file, parseErrors);
+          const parsed = readFrontmatter(raw, label, parseErrors);
           const structure = markdownStructure(parsed.body);
           loadErrors.push(...parseErrors);
-          entries.push({ id, file, raw, ...parsed, ...structure });
+          entries.push({ shelf: this.name, id, file: label, raw, ...parsed, ...structure });
         }
       }
     }
     return {
+      name: this.name,
+      status: this.status,
       entries,
       tags: new Set(this.tagsFileExists ? this.tags : []),
       loadErrors,
-      hasData: this.hasData,
-      hasGit: this.hasGit,
     };
   }
 
   linkTarget(entry: Entry, target: string): LinkFact {
     const file = target.split(/[?#]/, 1)[0];
-    const parts = entry.file.split("/").slice(0, -1);
+    const source = entry.file.split("/");
+    const parts = source.slice(0, -1);
     for (const part of file.split("/")) {
       if (!part || part === ".") continue;
-      if (part === "..") {
-        if (parts.length <= 2) return { insideEntries: false, exists: false };
-        parts.pop();
-      } else {
-        parts.push(part);
-      }
+      if (part === "..") parts.pop();
+      else parts.push(part);
     }
-    const insideEntries = parts[0] === "data" && parts[1] === "entries";
-    const resolved = parts.join("/");
-    return { insideEntries, exists: insideEntries && this.entryFiles.has(resolved) };
+    if (parts[0] !== this.name) {
+      return { insideEntries: false, exists: false, targetShelf: parts[0] };
+    }
+    const insideEntries = parts[1] === "entries";
+    const relativeFile = parts.slice(1).join("/");
+    return { insideEntries, exists: insideEntries && this.entryFiles.has(relativeFile) };
   }
 
   createEntriesFolder(): { created: boolean } {
     this.createEntriesFolderCalls += 1;
     if (this.entriesFolderExists) return { created: false };
-    this.hasData = true;
     this.entriesFolderExists = true;
+    this.status = "ok";
     return { created: true };
   }
 
