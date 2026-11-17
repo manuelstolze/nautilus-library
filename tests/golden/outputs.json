@@ -68,14 +68,14 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "invalid type filter: unknown"
+      "invalid type filter"
     ]
   },
   "find-invalid-type:json": {
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "invalid type filter: unknown"
+      "invalid type filter"
     ]
   },
   "find-unknown-shelf:text": {
@@ -154,13 +154,13 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "unknown section \"Unknown\" for work/cache-concept"
+      "unknown section for work/cache-concept"
     ]
   },
   "show-unknown-section:json": {
     "exitCode": 2,
     "stdout": [
-      "{\n  \"error\": \"unknown section \\\"Unknown\\\" for work/cache-concept\"\n}"
+      "{\n  \"error\": \"unknown section for work/cache-concept\"\n}"
     ],
     "stderr": []
   },

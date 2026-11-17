@@ -1,5 +1,6 @@
 import { LibraryIndex } from "../domain/library.ts";
-import type { Entry } from "../domain/entry.ts";
+import { ID_PATTERN, type Entry } from "../domain/entry.ts";
+import { isShelfName } from "../domain/shelf.ts";
 import { loadShelves } from "./load-shelves.ts";
 import type { LibraryEnvironment } from "./ports.ts";
 
@@ -21,7 +22,15 @@ export function showEntry(
   const entries = selection.shelves.flatMap(({ snapshot }) => snapshot.entries);
   const matches = new LibraryIndex(entries).resolve(options.id);
   if (!matches.length) {
-    return { warnings: selection.warnings, error: `unknown entry ID: ${options.id}`, exitCode: 2 };
+    const parts = options.id.split("/");
+    const safeId = parts.length === 1
+      ? ID_PATTERN.test(parts[0])
+      : parts.length === 2 && isShelfName(parts[0]) && ID_PATTERN.test(parts[1]);
+    return {
+      warnings: selection.warnings,
+      error: safeId ? `unknown entry ID: ${options.id}` : "unknown entry ID",
+      exitCode: 2,
+    };
   }
   if (matches.length > 1) {
     const qualified = matches.map((entry) => `${entry.shelf}/${entry.id}`).join(", ");
@@ -38,7 +47,7 @@ export function showEntry(
   if (!section) {
     return {
       warnings: selection.warnings,
-      error: `unknown section ${JSON.stringify(options.section)} for ${entry.shelf}/${entry.id}`,
+      error: `unknown section for ${entry.shelf}/${entry.id}`,
       exitCode: 2,
     };
   }

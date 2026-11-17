@@ -21,7 +21,7 @@ export function validateShelfRegistration(
   location: ShelfPathLocation,
 ): string | undefined {
   if (!isShelfName(name)) {
-    return `invalid shelf name ${JSON.stringify(name)}: use lowercase kebab-case`;
+    return "invalid shelf name: use lowercase kebab-case";
   }
   const registeredPath = registry.shelves.get(name);
   if (registeredPath !== undefined && registeredPath !== path) {

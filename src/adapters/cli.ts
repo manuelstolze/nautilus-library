@@ -107,8 +107,8 @@ export function parseArgs(argv: string[]): Options {
     options.external = values.get("--external");
     options.tag = values.get("--tag");
     options.status = values.get("--status");
-    if (options.type && !ENTRY_TYPES.has(options.type as EntryType)) throw new Error(`invalid type filter: ${options.type}`);
-    if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new Error(`invalid status filter: ${options.status}`);
+    if (options.type && !ENTRY_TYPES.has(options.type as EntryType)) throw new Error("invalid type filter");
+    if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new Error("invalid status filter");
   } else if (command === "show") {
     if (positional.length !== 1) throw new Error("show requires one entry ID");
     options.id = positional[0];
@@ -116,7 +116,7 @@ export function parseArgs(argv: string[]): Options {
   } else if (command === "list") {
     if (positional.length) throw new Error("list accepts no positional arguments");
     options.status = values.get("--status");
-    if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new Error(`invalid status filter: ${options.status}`);
+    if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new Error("invalid status filter");
   } else if (command === "init") {
     if (positional.length < 1 || positional.length > 2) throw new Error("init requires a shelf name and accepts one optional path");
     options.name = positional[0];

@@ -183,10 +183,20 @@ describe("Library check", () => {
     ]);
   });
 
-  test("does not show shelf paths in command output", () => {
+  test("does not show shelf paths in command output or input errors", () => {
     const output = capture(() => main(["find", "--json"], root));
     assert.equal(output.result, 0);
     assert.equal(JSON.stringify({ stdout: output.output, stderr: output.errors }).includes(workPath), false);
+
+    for (const args of [
+      ["init", workPath],
+      ["find", "--shelf", workPath],
+      ["find", "--type", workPath],
+      ["show", workPath],
+    ]) {
+      const rejected = capture(() => main(args, root));
+      assert.equal(JSON.stringify({ stdout: rejected.output, stderr: rejected.errors }).includes(workPath), false);
+    }
   });
 });
 
