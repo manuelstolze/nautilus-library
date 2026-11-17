@@ -58,7 +58,7 @@ _Avoid_: Label, category
 
 **Shelf**:
 An independent set of entries and tags in its own local Git repository, named by the owner, for example `work`.
-_Avoid_: Store, scope, space
+_Avoid_: store, scope, space
 
 **Default shelf**:
 The shelf a new entry goes to unless another is named.
