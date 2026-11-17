@@ -472,14 +472,14 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "usage: library <find|show|list|check|init|shelves> [arguments] [--json]"
+      "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]"
     ]
   },
   "usage-unknown-command:json": {
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "usage: library <find|show|list|check|init|shelves> [arguments] [--json]"
+      "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]"
     ]
   },
   "usage-missing-show-id:text": {
