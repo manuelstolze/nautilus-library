@@ -87,7 +87,7 @@ npm run --silent library -- shelves [--json]
 npm run --silent library -- init <name> [path] [--default]
 npm run --silent library -- add <type> <id> [--shelf <name>] < entry.md
 npm run --silent library -- edit <id|shelf/id> [--section <name>] [--small-fix] < content.md
-npm run --silent library -- retype <id|shelf/id> <type> < body.md
+npm run --silent library -- retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] < body.md
 npm run --silent library -- approve <id|shelf/id>
 npm run --silent library -- archive <id|shelf/id> [--replaced-by <id>]
 npm run --silent library -- tag add <name> <meaning> [--shelf <name>]

@@ -70,7 +70,7 @@ Find and read the entry before you change it. Use `<shelf>/<id>` when a bare ID 
 
 - To change one section, pipe its new content to `edit <id> --section <name>`.
 - To change the whole entry, pipe the whole entry, frontmatter included, to `edit <id>`. It cannot change the type.
-- To give an entry a new type, pipe the new title and the sections of that type, without frontmatter, to `retype <id> <type>`.
+- To give an entry a new type, pipe the new title and the sections of that type, without frontmatter, to `retype <id> <type>`. Add `--date <YYYY-MM-DD>` when the new type is `meeting`. Leaving a meeting drops its `date` and `attendees`. A contact that other entries name cannot be retyped; the command lists those entries.
 
 A small fix keeps the meaning: spelling, wording that does not change the meaning, formatting, or a broken link. Add `--small-fix` to `edit` only for such a fix. It keeps the entry's status, and an approved entry stays approved without a new approval.
 
