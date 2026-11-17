@@ -4,7 +4,10 @@ import {
   ALLOWED_FIELDS,
   ENTRY_STATUSES,
   ENTRY_TYPES,
+  LIST_FIELDS,
   SECTIONS,
+  TYPE_ONLY_FIELDS,
+  TYPE_REQUIRED_FIELDS,
   checkIdForm,
   compactEntry,
   scalar,
@@ -50,16 +53,27 @@ function snapshot(
 
 describe("domain entries and parsing", () => {
   test("keeps the approved entry types, statuses, fields, and sections", () => {
-    assert.deepEqual([...ENTRY_TYPES], ["concept", "how-to", "spike", "reference", "troubleshooting"]);
+    assert.deepEqual([...ENTRY_TYPES], [
+      "concept", "how-to", "spike", "reference", "troubleshooting", "contact", "meeting", "snippet",
+    ]);
     assert.deepEqual([...ENTRY_STATUSES], ["draft", "approved", "archived"]);
     assert.ok(ALLOWED_FIELDS.has("replaced-by"));
+    for (const field of ["contacts", "attendees", "date"]) assert.ok(ALLOWED_FIELDS.has(field));
+    assert.ok(LIST_FIELDS.has("contacts"));
+    assert.ok(LIST_FIELDS.has("attendees"));
+    assert.equal(LIST_FIELDS.has("date"), false);
     assert.deepEqual(SECTIONS, {
       concept: ["What it is", "How it works", "Related"],
       "how-to": ["Goal", "Prerequisites", "Steps", "Check"],
       spike: ["Question", "Answer", "Evidence", "Limits"],
       reference: ["Facts", "Source"],
       troubleshooting: ["Symptom", "Cause", "Fix"],
+      contact: ["Role", "Reach", "Ask about"],
+      meeting: ["Topics", "Decisions", "Actions"],
+      snippet: ["Purpose", "Code", "Notes"],
     });
+    assert.deepEqual(TYPE_ONLY_FIELDS, { date: ["meeting"], attendees: ["meeting"] });
+    assert.deepEqual(TYPE_REQUIRED_FIELDS, { meeting: ["date"] });
   });
 
   test("reports missing frontmatter markers and invalid lines", () => {
@@ -299,6 +313,43 @@ describe("domain validation", () => {
     assert.equal(validDate("2023-02-29"), false);
     assert.equal(validDate("2026-13-01"), false);
     assert.equal(validDate("2026-01-1"), false);
+  });
+});
+
+const CONTACT_BODY = "# Jane Doe\n\n## Role\nPlatform lead.\n\n## Reach\nTeam chat.\n\n## Ask about\nDeploys.";
+const MEETING_BODY = "# Platform sync\n\n## Topics\nDeploys.\n\n## Decisions\nShip weekly.\n\n## Actions\nJane writes the runbook.";
+const SNIPPET_BODY = "# List open ports\n\n## Purpose\nShow listening ports.\n\n## Code\n```bash\nss -tlnp\n```\n\n## Notes\nNeeds root for process names.";
+
+function contactEntry(id = "jane-doe", fields: Frontmatter = {}): Entry {
+  return makeEntry(id, { type: "contact", summary: "Platform lead.", status: "draft", ...fields }, CONTACT_BODY);
+}
+
+function meetingEntry(id = "platform-sync", fields: Frontmatter = {}, body = MEETING_BODY): Entry {
+  return makeEntry(id, { type: "meeting", summary: "Weekly platform sync.", status: "draft", date: "2026-11-16", ...fields }, body);
+}
+
+function snippetEntry(id = "list-ports", fields: Frontmatter = {}, body = SNIPPET_BODY): Entry {
+  return makeEntry(id, { type: "snippet", summary: "Lists listening ports.", status: "draft", ...fields }, body);
+}
+
+function check(...entries: Entry[]): string[] {
+  return validateLibrary(snapshot(entries), () => ({ insideEntries: false, exists: false })).errors;
+}
+
+describe("contact, meeting, and snippet entries", () => {
+  test("accepts a valid entry of each new type", () => {
+    assert.deepEqual(check(contactEntry(), meetingEntry(), snippetEntry()), []);
+  });
+
+  test("reports a missing or unknown section like the existing types", () => {
+    const meeting = meetingEntry("no-actions", {}, MEETING_BODY.replace(/\n\n## Actions[\s\S]*$/, "\n\n## Minutes\nText."));
+    const contact = makeEntry("no-reach", { type: "contact", summary: "Someone.", status: "draft" }, CONTACT_BODY.replace("## Reach", "## Phone"));
+    assert.deepEqual(check(meeting, contact), [
+      'work/entries/no-actions.md: missing section "Actions"',
+      'work/entries/no-actions.md: unknown section "Minutes"',
+      'work/entries/no-reach.md: missing section "Reach"',
+      'work/entries/no-reach.md: unknown section "Phone"',
+    ]);
   });
 });
 
