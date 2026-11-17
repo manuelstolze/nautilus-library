@@ -14,7 +14,7 @@ import {
 import type { Snapshot } from "./library.ts";
 
 export type CheckResult = { errors: string[]; warnings: string[] };
-export type LinkFact = { insideEntries: boolean; exists: boolean };
+export type LinkFact = { insideEntries: boolean; exists: boolean; targetShelf?: string };
 export type LinkFacts = (entry: Entry, target: string) => LinkFact;
 
 function relativeLinks(body: string): string[] {
@@ -40,16 +40,21 @@ export function validDate(value: string): boolean {
 }
 
 export function validateLibrary(snapshot: Snapshot, linkFacts: LinkFacts): CheckResult {
-  const errors = [...snapshot.loadErrors];
+  const errors = snapshot.shelves.flatMap((shelf) => shelf.loadErrors);
   const warnings: string[] = [];
-  if (!snapshot.hasData) {
-    warnings.push("data/ not found; the Library has no data. Set it up with: npm run library -- init");
-  } else if (!snapshot.hasGit) {
-    warnings.push("data/ is not a Git repository; approvals cannot be committed. Set it up with: npm run library -- init");
+  if (snapshot.shelves.length === 0) {
+    warnings.push("no shelves; create one with `init <name>`");
   }
-  const entryIds = new Set(snapshot.entries.map((entry) => entry.id));
+  if (snapshot.hasLegacyData) {
+    warnings.push("data/ is not used; move entries to a shelf and register it with `init <name> <path>`");
+  }
 
-  for (const entry of snapshot.entries) {
+  for (const shelf of snapshot.shelves) {
+    if (shelf.status === "missing") errors.push(`${shelf.name}: shelf is missing`);
+    if (shelf.status === "not-git") errors.push(`${shelf.name}: shelf is not a Git repository`);
+    const entryIds = new Set(shelf.entries.map((entry) => entry.id));
+
+    for (const entry of shelf.entries) {
     const file = entry.file;
     const fields = entry.frontmatter;
     for (const key of Object.keys(fields)) {
@@ -94,7 +99,7 @@ export function validateLibrary(snapshot: Snapshot, linkFacts: LinkFacts): Check
       for (const id of stringList(fields, field)) checkIdForm(file, `${kind} ID`, id, errors);
     }
     for (const tag of stringList(fields, "tags")) {
-      if (!snapshot.tags.has(tag)) errors.push(`${file}: tag ${JSON.stringify(tag)} is not defined in data/tags.toml`);
+      if (!shelf.tags.has(tag)) errors.push(`${file}: tag ${JSON.stringify(tag)} is not defined in ${shelf.name}/tags.toml`);
     }
 
     const replacedBy = scalar(fields, "replaced-by");
@@ -104,7 +109,9 @@ export function validateLibrary(snapshot: Snapshot, linkFacts: LinkFacts): Check
     }
     for (const target of relativeLinks(entry.body)) {
       const fact = linkFacts(entry, target);
-      if (fact.insideEntries && !fact.exists) {
+      if (fact.targetShelf && fact.targetShelf !== shelf.name) {
+        errors.push(`${file}: relative entry link ${JSON.stringify(target)} points to shelf ${JSON.stringify(fact.targetShelf)}`);
+      } else if (fact.insideEntries && !fact.exists) {
         errors.push(`${file}: relative entry link ${JSON.stringify(target)} does not exist`);
       }
     }
@@ -112,6 +119,7 @@ export function validateLibrary(snapshot: Snapshot, linkFacts: LinkFacts): Check
     const normalized = entry.raw.replace(/\r\n/g, "\n");
     const lineCount = normalized.split("\n").length - (normalized.endsWith("\n") ? 1 : 0);
     if (lineCount > 150) warnings.push(`${file}: entry has ${lineCount} lines; keep entries under about 150 lines`);
+    }
   }
 
   return { errors: [...new Set(errors)], warnings: [...new Set(warnings)] };

@@ -6,12 +6,14 @@ import {
   ENTRY_TYPES,
   SECTIONS,
   checkIdForm,
+  compactEntry,
   scalar,
+  summaryOf,
   stringList,
   type Entry,
   type Frontmatter,
 } from "../src/domain/entry.ts";
-import { LibraryIndex, type Snapshot } from "../src/domain/library.ts";
+import { LibraryIndex, type ShelfSnapshot, type Snapshot } from "../src/domain/library.ts";
 import { markdownStructure, readFrontmatter } from "../src/domain/markdown.ts";
 import { filterEntry, staleEntries, subtractMonths } from "../src/domain/queries.ts";
 import { validDate, validateLibrary } from "../src/domain/validation.ts";
@@ -20,22 +22,29 @@ function makeEntry(
   id: string,
   frontmatter: Frontmatter = { type: "reference", summary: `${id} summary`, status: "draft" },
   body = "# Title\n\n## Facts\nText.\n\n## Source\nText.",
-  file = `data/entries/${id}.md`,
+  file = `work/entries/${id}.md`,
   raw = `---\ntype: reference\nsummary: ${id} summary\nstatus: draft\n---\n\n${body}`,
 ): Entry {
   const parsed = readFrontmatter(raw, file, []);
   const structure = markdownStructure(parsed.body);
-  return { id, file, raw, ...parsed, ...structure, frontmatter };
+  return { shelf: "work", id, file, raw, ...parsed, ...structure, frontmatter };
 }
 
-function snapshot(entries: Entry[], options: Partial<Snapshot> = {}): Snapshot {
+function snapshot(
+  entries: Entry[],
+  options: { loadErrors?: string[]; status?: ShelfSnapshot["status"]; hasLegacyData?: boolean } = {},
+): Snapshot {
+  const byShelf = new Map<string, Entry[]>();
+  for (const entry of entries) byShelf.set(entry.shelf, [...(byShelf.get(entry.shelf) ?? []), entry]);
   return {
-    entries,
-    tags: new Set(["setup"]),
-    loadErrors: [],
-    hasData: true,
-    hasGit: true,
-    ...options,
+    shelves: [...byShelf].map(([name, shelfEntries]) => ({
+      name,
+      status: options.status ?? "ok",
+      entries: shelfEntries,
+      tags: new Set(["setup"]),
+      loadErrors: options.loadErrors ?? [],
+    })),
+    hasLegacyData: options.hasLegacyData ?? false,
   };
 }
 
@@ -115,17 +124,32 @@ describe("domain entries and parsing", () => {
 
   test("checks entry ID form", () => {
     const errors: string[] = [];
-    checkIdForm("data/entries/Bad_ID.md", "ID", "Bad_ID", errors);
-    checkIdForm("data/entries/good-id.md", "ID", "good-id", errors);
-    assert.deepEqual(errors, ['data/entries/Bad_ID.md: ID "Bad_ID" is not lowercase kebab-case']);
+    checkIdForm("work/entries/Bad_ID.md", "ID", "Bad_ID", errors);
+    checkIdForm("work/entries/good-id.md", "ID", "good-id", errors);
+    assert.deepEqual(errors, ['work/entries/Bad_ID.md: ID "Bad_ID" is not lowercase kebab-case']);
   });
 
-  test("indexes the first entry for each ID", () => {
-    const first = makeEntry("same");
-    const second = makeEntry("same", { type: "concept", summary: "second", status: "draft" });
-    const index = new LibraryIndex([first, second]);
-    assert.equal(index.get("same"), first);
-    assert.equal(index.get("missing"), undefined);
+  test("resolves bare and qualified IDs across shelves", () => {
+    const work = makeEntry("same");
+    const privateEntry = { ...makeEntry("same"), shelf: "private" };
+    const index = new LibraryIndex([work, privateEntry]);
+    assert.deepEqual(index.resolve("same"), [work, privateEntry]);
+    assert.deepEqual(index.resolve("private/same"), [privateEntry]);
+    assert.deepEqual(index.resolve("unknown/same"), []);
+    assert.deepEqual(index.resolve("missing"), []);
+  });
+
+  test("summarizes entries with a shelf and prints qualified IDs", () => {
+    const entry = makeEntry("same");
+    assert.deepEqual(summaryOf(entry), {
+      id: "same",
+      shelf: "work",
+      type: "reference",
+      status: "draft",
+      summary: "same summary",
+      title: "Title",
+    });
+    assert.match(compactEntry(entry), /^work\/same · /);
   });
 });
 
@@ -148,7 +172,7 @@ describe("domain validation", () => {
         extra: "value",
       },
       brokenBody,
-      "data/entries/broken.md",
+      "work/entries/broken.md",
       brokenRaw,
     );
     const repeatedLong = { ...broken };
@@ -156,11 +180,11 @@ describe("domain validation", () => {
       "sections",
       { type: "concept", summary: "Sections", status: "draft" },
       "## Unknown\ntext\n\n## Unknown\nagain",
-      "data/entries/sections.md",
+      "work/entries/sections.md",
       "---\n---\n\n## Unknown\ntext\n\n## Unknown\nagain",
     );
     const unreviewed = makeEntry("unreviewed", { type: "reference", summary: "Needs review", status: "approved" });
-    const missing = makeEntry("missing", {}, "No title", "data/entries/missing.md", "---\n---\n\nNo title");
+    const missing = makeEntry("missing", {}, "No title", "work/entries/missing.md", "---\n---\n\nNo title");
     const checked = validateLibrary(
       snapshot([broken, repeatedLong, badSections, unreviewed, missing], { loadErrors: ["load error", "load error"] }),
       (_entry, target) => target === "missing.md"
@@ -172,32 +196,32 @@ describe("domain validation", () => {
 
     assert.deepEqual(checked.errors, [
       "load error",
-      'data/entries/broken.md: unknown frontmatter field "extra"',
-      'data/entries/broken.md: invalid type "unknown"',
-      "data/entries/broken.md: summary must not be empty",
-      'data/entries/broken.md: invalid status "paused"',
-      "data/entries/broken.md: missing title as the first heading",
-      'data/entries/broken.md: system ID "Bad ID" is not lowercase kebab-case',
-      'data/entries/broken.md: repository ID "bad_id" is not lowercase kebab-case',
-      'data/entries/broken.md: external ID "UPPER" is not lowercase kebab-case',
-      'data/entries/broken.md: tag "missing" is not defined in data/tags.toml',
-      'data/entries/broken.md: replaced-by "missing-entry" does not name an entry',
-      "data/entries/broken.md: replaced-by is only allowed on archived entries",
-      'data/entries/broken.md: relative entry link "missing.md" does not exist',
-      "data/entries/sections.md: missing title as the first heading",
-      'data/entries/sections.md: missing section "What it is"',
-      'data/entries/sections.md: missing section "How it works"',
-      'data/entries/sections.md: missing section "Related"',
-      'data/entries/sections.md: unknown section "Unknown"',
-      'data/entries/sections.md: duplicate section "Unknown"',
-      "data/entries/unreviewed.md: reviewed is required for approved entries",
-      'data/entries/missing.md: missing required frontmatter field "type"',
-      'data/entries/missing.md: missing required frontmatter field "summary"',
-      'data/entries/missing.md: missing required frontmatter field "status"',
-      "data/entries/missing.md: missing title as the first heading",
+      'work/entries/broken.md: unknown frontmatter field "extra"',
+      'work/entries/broken.md: invalid type "unknown"',
+      "work/entries/broken.md: summary must not be empty",
+      'work/entries/broken.md: invalid status "paused"',
+      "work/entries/broken.md: missing title as the first heading",
+      'work/entries/broken.md: system ID "Bad ID" is not lowercase kebab-case',
+      'work/entries/broken.md: repository ID "bad_id" is not lowercase kebab-case',
+      'work/entries/broken.md: external ID "UPPER" is not lowercase kebab-case',
+      'work/entries/broken.md: tag "missing" is not defined in work/tags.toml',
+      'work/entries/broken.md: replaced-by "missing-entry" does not name an entry',
+      "work/entries/broken.md: replaced-by is only allowed on archived entries",
+      'work/entries/broken.md: relative entry link "missing.md" does not exist',
+      "work/entries/sections.md: missing title as the first heading",
+      'work/entries/sections.md: missing section "What it is"',
+      'work/entries/sections.md: missing section "How it works"',
+      'work/entries/sections.md: missing section "Related"',
+      'work/entries/sections.md: unknown section "Unknown"',
+      'work/entries/sections.md: duplicate section "Unknown"',
+      "work/entries/unreviewed.md: reviewed is required for approved entries",
+      'work/entries/missing.md: missing required frontmatter field "type"',
+      'work/entries/missing.md: missing required frontmatter field "summary"',
+      'work/entries/missing.md: missing required frontmatter field "status"',
+      "work/entries/missing.md: missing title as the first heading",
     ]);
     assert.deepEqual(checked.warnings, [
-      `data/entries/broken.md: entry has ${longLineCount} lines; keep entries under about 150 lines`,
+      `work/entries/broken.md: entry has ${longLineCount} lines; keep entries under about 150 lines`,
     ]);
   });
 
@@ -217,20 +241,57 @@ describe("domain validation", () => {
     });
     const checked = validateLibrary(snapshot([archived, current, emptyReplacement]), () => ({ insideEntries: false, exists: false }));
     assert.deepEqual(checked.errors, [
-      'data/entries/empty.md: replaced-by "" does not name an entry',
-      "data/entries/empty.md: replaced-by is only allowed on archived entries",
+      'work/entries/empty.md: replaced-by "" does not name an entry',
+      "work/entries/empty.md: replaced-by is only allowed on archived entries",
     ]);
   });
 
-  test("warns when data is missing or has no Git repository", () => {
-    assert.deepEqual(validateLibrary(snapshot([], { hasData: false, hasGit: false }), () => ({ insideEntries: false, exists: false })), {
+  test("warns when there are no shelves and when legacy data remains", () => {
+    assert.deepEqual(validateLibrary(snapshot([]), () => ({ insideEntries: false, exists: false })), {
       errors: [],
-      warnings: ["data/ not found; the Library has no data. Set it up with: npm run library -- init"],
+      warnings: ["no shelves; create one with `init <name>`"],
     });
-    assert.deepEqual(validateLibrary(snapshot([], { hasGit: false }), () => ({ insideEntries: false, exists: false })), {
+    assert.deepEqual(validateLibrary({ shelves: [], hasLegacyData: true }, () => ({ insideEntries: false, exists: false })), {
       errors: [],
-      warnings: ["data/ is not a Git repository; approvals cannot be committed. Set it up with: npm run library -- init"],
+      warnings: ["no shelves; create one with `init <name>`", "data/ is not used; move entries to a shelf and register it with `init <name> <path>`"],
     });
+  });
+
+  test("checks tags and entry links within each shelf", () => {
+    const workEntry = makeEntry(
+      "cross-link",
+      { type: "reference", summary: "Work", status: "draft", tags: ["private-only"] },
+      "# Work\n\n## Facts\n[Private](private.md)\n\n## Source\nText.",
+    );
+    const privateEntry = { ...makeEntry("private"), shelf: "private", file: "private/entries/private.md" };
+    const checked = validateLibrary({
+      shelves: [
+        { name: "work", status: "ok", entries: [workEntry], tags: new Set(["setup"]), loadErrors: [] },
+        { name: "private", status: "ok", entries: [privateEntry], tags: new Set(["private-only"]), loadErrors: [] },
+      ],
+      hasLegacyData: false,
+    }, (_entry, target) => target === "private.md"
+      ? { insideEntries: true, exists: true, targetShelf: "private" }
+      : { insideEntries: false, exists: false });
+
+    assert.ok(checked.errors.includes('work/entries/cross-link.md: tag "private-only" is not defined in work/tags.toml'));
+    assert.ok(checked.errors.includes('work/entries/cross-link.md: relative entry link "private.md" points to shelf "private"'));
+    assert.ok(checked.errors.every((message) => !message.includes("/tmp/") && !message.includes("/Users/")));
+  });
+
+  test("reports missing and non-Git shelves without their paths", () => {
+    const checked = validateLibrary({
+      shelves: [
+        { name: "work", status: "missing", entries: [], tags: new Set(), loadErrors: [] },
+        { name: "private", status: "not-git", entries: [], tags: new Set(), loadErrors: [] },
+      ],
+      hasLegacyData: false,
+    }, () => ({ insideEntries: false, exists: false }));
+    assert.deepEqual(checked.errors, [
+      "work: shelf is missing",
+      "private: shelf is not a Git repository",
+    ]);
+    assert.deepEqual(checked.warnings, []);
   });
 
   test("validates calendar dates", () => {
