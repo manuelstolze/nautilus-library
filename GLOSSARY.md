@@ -20,6 +20,21 @@ _Avoid_: Slug, file name
 The kind of an entry, which fixes its sections.
 _Avoid_: Category, kind
 
+**Contact**:
+An entry about a person, who they are and what to ask them about.
+_Avoid_: person, owner, stakeholder
+
+**Meeting**:
+An entry that records one dated meeting's topics, decisions, and actions.
+_Avoid_: minutes, notes
+
+**Attendee**:
+A person named at a meeting who has no contact entry.
+
+**Snippet**:
+An entry that holds reusable code or a command and its purpose.
+_Avoid_: gist, script
+
 **Status**:
 Whether an entry is a draft, approved, or archived.
 _Avoid_: State
