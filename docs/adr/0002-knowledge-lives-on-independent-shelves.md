@@ -4,6 +4,6 @@ The Library keeps entries and topic tags on independent shelves, each in its own
 
 ## Considered options
 
-- **One `data/` folder with a work or private tag.** Rejected because tags do not keep entries and their histories apart.
-- **Sub-folders inside `data/`.** Rejected because all entries would still share one Git repository and history.
+- **One `data` folder with a work or private tag.** Rejected because tags do not keep entries and their histories apart.
+- **Sub-folders inside `data`.** Rejected because all entries would still share one Git repository and history.
 - **One Library checkout per area.** Rejected because it duplicates the tool and makes search across areas harder.
