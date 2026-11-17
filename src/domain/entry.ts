@@ -40,6 +40,13 @@ export const SECTIONS: Record<EntryType, string[]> = {
   troubleshooting: ["Symptom", "Cause", "Fix"],
 };
 
+export const TAGS_FILE = "tags.toml";
+
+/** The file of an entry, relative to its shelf. */
+export function entryFile(id: string): string {
+  return `entries/${id}.md`;
+}
+
 export function checkIdForm(file: string, name: string, id: string, errors: string[]): void {
   if (!ID_PATTERN.test(id)) errors.push(`${file}: ${name} ${JSON.stringify(id)} is not lowercase kebab-case`);
 }
