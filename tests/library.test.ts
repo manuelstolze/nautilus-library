@@ -20,6 +20,9 @@ const TYPE_SECTIONS: Record<string, string[]> = {
   spike: ["Question", "Answer", "Evidence", "Limits"],
   reference: ["Facts", "Source"],
   troubleshooting: ["Symptom", "Cause", "Fix"],
+  contact: ["Role", "Reach", "Ask about"],
+  meeting: ["Topics", "Decisions", "Actions"],
+  snippet: ["Purpose", "Code", "Notes"],
 };
 
 let temporary: string;
@@ -123,8 +126,13 @@ describe("Library check", () => {
     for (const type of Object.keys(TYPE_SECTIONS)) {
       const template = readFileSync(join(REPO_ROOT, "templates", `${type}.md`), "utf8")
         .replace("summary: <one-line answer this entry gives>", `summary: A test ${type} entry.`)
-        .replace("# <Title>", `# Test ${type} entry`)
+        .replace(/^# <[^>\n]*>$/m, `# Test ${type} entry`)
+        .replace(/^date: <[^>\n]*>$/m, "date: 2026-11-16")
+        .replace(/^contacts: <[^>\n]*>$/m, "contacts: contact-entry")
+        .replace(/^attendees: <[^>\n]*>$/m, "attendees: Erika Muster, Max Mustermann")
+        .replace("```<language>", "```bash")
         .replace(/^<[^>\n]*>$/gm, "Template content.");
+      assert.equal(template.includes("<"), false, `${type} template has an unfilled placeholder`);
       write(`entries/${type}-entry.md`, template, workPath);
     }
     assert.deepEqual(checkLibrary(environment()).result, { errors: [], warnings: [] });
