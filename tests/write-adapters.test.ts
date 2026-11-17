@@ -51,7 +51,7 @@ describe("write adapters", () => {
 
   test("commit reports a failure without the shelf path", () => {
     const result = new GitCli("work", shelf).commit("entries/missing.md", "message");
-    assert.ok(result.error?.startsWith("could not stage work/entries/missing.md: "), result.error);
+    assert.ok(result.error?.startsWith("could not stage work/entries/missing.md: "), result.error ?? "no error");
     assert.equal(result.error?.includes(shelf), false);
   });
 
