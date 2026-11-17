@@ -1,4 +1,12 @@
-export type EntryType = "concept" | "how-to" | "spike" | "reference" | "troubleshooting";
+export type EntryType =
+  | "concept"
+  | "how-to"
+  | "spike"
+  | "reference"
+  | "troubleshooting"
+  | "contact"
+  | "meeting"
+  | "snippet";
 export type EntryStatus = "draft" | "approved" | "archived";
 export type FieldValue = string | string[];
 export type Frontmatter = Record<string, FieldValue>;
@@ -16,9 +24,18 @@ export type Entry = {
 };
 
 export const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const ENTRY_TYPES = new Set<EntryType>(["concept", "how-to", "spike", "reference", "troubleshooting"]);
+export const ENTRY_TYPES = new Set<EntryType>([
+  "concept",
+  "how-to",
+  "spike",
+  "reference",
+  "troubleshooting",
+  "contact",
+  "meeting",
+  "snippet",
+]);
 export const ENTRY_STATUSES = new Set<EntryStatus>(["draft", "approved", "archived"]);
-export const LIST_FIELDS = new Set(["systems", "repositories", "externals", "tags"]);
+export const LIST_FIELDS = new Set(["systems", "repositories", "externals", "tags", "contacts", "attendees"]);
 export const ALLOWED_FIELDS = new Set([
   "type",
   "summary",
@@ -30,6 +47,9 @@ export const ALLOWED_FIELDS = new Set([
   "tags",
   "sonar",
   "replaced-by",
+  "contacts",
+  "attendees",
+  "date",
 ]);
 export const REQUIRED_FIELDS = ["type", "summary", "status"];
 export const SECTIONS: Record<EntryType, string[]> = {
@@ -38,7 +58,21 @@ export const SECTIONS: Record<EntryType, string[]> = {
   spike: ["Question", "Answer", "Evidence", "Limits"],
   reference: ["Facts", "Source"],
   troubleshooting: ["Symptom", "Cause", "Fix"],
+  contact: ["Role", "Reach", "Ask about"],
+  meeting: ["Topics", "Decisions", "Actions"],
+  snippet: ["Purpose", "Code", "Notes"],
 };
+/** Fields that only the listed types may have. Fields not named here are allowed on every type. */
+export const TYPE_ONLY_FIELDS: Record<string, EntryType[]> = {
+  date: ["meeting"],
+  attendees: ["meeting"],
+};
+/** Fields a type requires in addition to `REQUIRED_FIELDS`. */
+export const TYPE_REQUIRED_FIELDS: Partial<Record<EntryType, string[]>> = {
+  meeting: ["date"],
+};
+/** Types whose entries record one date and never go stale. */
+export const NEVER_STALE_TYPES: ReadonlySet<string> = new Set<EntryType>(["meeting"]);
 
 export const TAGS_FILE = "tags.toml";
 

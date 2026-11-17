@@ -1,6 +1,6 @@
 import { ID_PATTERN, checkIdForm, entryFile, scalar, type Entry } from "../domain/entry.ts";
 import { parseEntry } from "../domain/markdown.ts";
-import { validateEntry, type CheckResult } from "../domain/validation.ts";
+import { entryTypesOf, validateEntry, type CheckResult } from "../domain/validation.ts";
 import { loadShelves, type LoadedShelf } from "./load-shelves.ts";
 import type { Input, LibraryEnvironment } from "./ports.ts";
 
@@ -70,12 +70,12 @@ export function validateOnShelf(shelf: LoadedShelf, entry: Entry): CheckResult {
   if (tags.error) errors.push(tags.error);
   checkIdForm(entry.file, "ID", entry.id, errors);
   const written = parseEntry(shelf.name, entry.id, entry.raw, errors);
-  const entryIds = new Set(shelf.snapshot.entries.map((item) => item.id));
-  entryIds.add(entry.id);
+  const entryTypes = entryTypesOf(shelf.snapshot.entries);
+  entryTypes.set(entry.id, scalar(written.frontmatter, "type"));
   const result = validateEntry(written, {
     shelf: shelf.name,
     tags: shelf.snapshot.tags,
-    entryIds,
+    entryTypes,
     linkFacts: (item, target) => shelf.adapters.store.linkTarget(item, target),
   });
   return { errors: [...errors, ...result.errors], warnings: result.warnings };

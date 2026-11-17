@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { parseArgs } from "../src/adapters/cli.ts";
 import { checkLibrary } from "../src/commands/check.ts";
 import { findEntries } from "../src/commands/find.ts";
 import { initializeShelf } from "../src/commands/init.ts";
@@ -16,6 +17,9 @@ const sectionsByType: Record<string, string[]> = {
   spike: ["Question", "Answer", "Evidence", "Limits"],
   reference: ["Facts", "Source"],
   troubleshooting: ["Symptom", "Cause", "Fix"],
+  contact: ["Role", "Reach", "Ask about"],
+  meeting: ["Topics", "Decisions", "Actions"],
+  snippet: ["Purpose", "Code", "Notes"],
 };
 
 function entry(type: string, id: string, status = "draft", reviewed?: string, extra: string[] = []): string {
@@ -90,6 +94,65 @@ describe("shelf commands", () => {
     const listed = listEntries(environment, { stale: false, months: 6 }, fixedDate);
     assert.deepEqual(listed.entries.map((item) => `${item.shelf}/${item.id}`), ["private/alpha", "work/alpha", "work/old"]);
     assert.deepEqual(listed.warnings, ["archive: shelf is missing; skipped"]);
+  });
+
+  test("find --contact lists the entries that name a contact, across shelves or on one", () => {
+    const environment = new FakeEnvironment();
+    const work = new MemoryStore("work");
+    const privateShelf = new MemoryStore("private");
+    put(work, "jane-doe", entry("contact", "jane-doe"));
+    put(work, "max-muster", entry("contact", "max-muster"));
+    put(work, "platform-sync", entry("meeting", "platform-sync", "draft", undefined, [
+      "date: 2026-11-16", "contacts: jane-doe, max-muster", "attendees: Erika Muster",
+    ]));
+    put(work, "login-fails", entry("troubleshooting", "login-fails", "draft", undefined, ["contacts: jane-doe"]));
+    put(work, "other-meeting", entry("meeting", "other-meeting", "draft", undefined, ["date: 2026-11-10", "contacts: max-muster"]));
+    put(work, "jane-notes", entry("reference", "jane-notes", "draft", undefined, ["tags: jane-doe"]));
+    put(privateShelf, "jane-doe", entry("contact", "jane-doe"));
+    put(privateShelf, "one-on-one", entry("meeting", "one-on-one", "draft", undefined, ["date: 2026-11-12", "contacts: jane-doe"]));
+    environment.addShelf("work", "/shelves/work", work);
+    environment.addShelf("private", "/shelves/private", privateShelf);
+
+    const ids = (result: ReturnType<typeof findEntries>) => result.entries.map((item) => `${item.shelf}/${item.id}`);
+    assert.deepEqual(ids(findEntries(environment, { all: false, contact: "jane-doe" })), [
+      "private/one-on-one", "work/login-fails", "work/platform-sync",
+    ]);
+    assert.deepEqual(ids(findEntries(environment, { all: false, contact: "jane-doe", shelf: "work" })), [
+      "work/login-fails", "work/platform-sync",
+    ]);
+    assert.deepEqual(ids(findEntries(environment, { all: false, type: "meeting", contact: "max-muster" })), [
+      "work/other-meeting", "work/platform-sync",
+    ]);
+
+    const shown = showEntry(environment, { id: "work/platform-sync" });
+    assert.deepEqual(shown.entry?.frontmatter, {
+      type: "meeting",
+      summary: "platform-sync summary.",
+      status: "draft",
+      date: "2026-11-16",
+      contacts: ["jane-doe", "max-muster"],
+      attendees: ["Erika Muster"],
+    });
+  });
+
+  test("list --stale leaves out meetings but keeps old contacts", () => {
+    const environment = new FakeEnvironment();
+    const work = new MemoryStore("work");
+    put(work, "jane-doe", entry("contact", "jane-doe", "approved", "2025-03-31"));
+    put(work, "platform-sync", entry("meeting", "platform-sync", "approved", "2025-03-31", ["date: 2025-03-30"]));
+    environment.addShelf("work", "/shelves/work", work);
+    const stale = listEntries(environment, { stale: true, months: 6 }, fixedDate);
+    assert.deepEqual(stale.entries.map((item) => `${item.shelf}/${item.id}`), ["work/jane-doe"]);
+  });
+
+  test("find accepts --contact and the new types", () => {
+    const options = parseArgs(["find", "--contact", "jane-doe", "--type", "snippet"]);
+    assert.equal(options.contact, "jane-doe");
+    assert.equal(options.type, "snippet");
+    for (const type of ["contact", "meeting", "snippet"]) assert.equal(parseArgs(["find", "--type", type]).type, type);
+    assert.throws(() => parseArgs(["list", "--contact", "jane-doe"]), /unknown option for list: --contact/);
+    assert.equal(parseArgs(["retype", "node-setup", "meeting", "--date", "2026-11-16"]).date, "2026-11-16");
+    assert.throws(() => parseArgs(["find", "--date", "2026-11-16"]), /unknown option for find: --date/);
   });
 
   test("show resolves bare, qualified, and ambiguous IDs", () => {

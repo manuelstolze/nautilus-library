@@ -76,7 +76,12 @@ export function main(
       }), options.json);
     }
     if (options.command === "retype") {
-      return renderWrite(retypeEntry(environment, input, { id: options.id!, type: options.type as EntryType, shelf }), options.json);
+      return renderWrite(retypeEntry(environment, input, {
+        id: options.id!,
+        type: options.type as EntryType,
+        date: options.date,
+        shelf,
+      }), options.json);
     }
     if (options.command === "approve") return renderWrite(approveEntry(environment, { id: options.id!, shelf }, referenceDate), options.json);
     if (options.command === "archive") {

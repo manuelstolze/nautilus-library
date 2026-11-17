@@ -1,5 +1,6 @@
 import { commitMessage } from "../domain/commits.ts";
 import type { EntryType } from "../domain/entry.ts";
+import { filterEntry } from "../domain/queries.ts";
 import { retype } from "../domain/transitions.ts";
 import type { Input, LibraryEnvironment } from "./ports.ts";
 import { resolveEntry } from "./resolve-entry.ts";
@@ -9,7 +10,7 @@ import { readContent, refused, saveEntry, shelfProblem, stopped, type WriteResul
 export function retypeEntry(
   environment: LibraryEnvironment,
   input: Input,
-  options: { id: string; type: EntryType; shelf?: string },
+  options: { id: string; type: EntryType; date?: string; shelf?: string },
 ): WriteResult {
   const resolved = resolveEntry(environment, options.id, options.shelf);
   if (resolved.error !== undefined) return stopped(resolved.error, resolved.warnings);
@@ -19,7 +20,11 @@ export function retypeEntry(
   const content = readContent(input, "retype");
   if (content.text === undefined) return stopped(content.error!, warnings);
 
-  const changed = retype(entry, options.type, content.text);
+  const namedBy = shelf.snapshot.entries
+    .filter((item) => item.id !== entry.id && filterEntry(item, { contact: entry.id }))
+    .map((item) => item.id)
+    .sort();
+  const changed = retype(entry, options.type, content.text, { date: options.date, namedBy });
   if (!changed.ok) return refused({ shelf: shelf.name, id: entry.id }, [changed.refusal], warnings);
   return saveEntry(shelf, changed.entry, entry.raw, commitMessage("retype", entry.id, options.type), warnings);
 }

@@ -4,6 +4,8 @@ import {
   ENTRY_TYPES,
   REQUIRED_FIELDS,
   SECTIONS,
+  TYPE_ONLY_FIELDS,
+  TYPE_REQUIRED_FIELDS,
   checkIdForm,
   scalar,
   stringList,
@@ -12,6 +14,7 @@ import {
   type EntryType,
 } from "./entry.ts";
 import type { Snapshot } from "./library.ts";
+import { codeFences } from "./markdown.ts";
 
 export type CheckResult = { errors: string[]; warnings: string[] };
 export type LinkFact = { insideEntries: boolean; exists: boolean; targetShelf?: string };
@@ -39,14 +42,25 @@ export function validDate(value: string): boolean {
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
 }
 
+/** Tells whether Markdown text holds a closed fenced code block. An indented code block does not count. */
+export function hasFencedBlock(text: string): boolean {
+  return codeFences(text.replace(/\r\n/g, "\n").split("\n")).closed > 0;
+}
+
 export type ShelfContext = {
   shelf: string;
   tags: ReadonlySet<string>;
-  entryIds: ReadonlySet<string>;
+  /** The type of each entry on the shelf, by ID. */
+  entryTypes: ReadonlyMap<string, string | undefined>;
   linkFacts: LinkFacts;
 };
 
-/** Checks one entry against its shelf's tags and entry IDs. */
+/** Maps each entry's ID to its type. */
+export function entryTypesOf(entries: readonly Entry[]): Map<string, string | undefined> {
+  return new Map(entries.map((entry) => [entry.id, scalar(entry.frontmatter, "type")]));
+}
+
+/** Checks one entry against its shelf's tags and entries. */
 export function validateEntry(entry: Entry, context: ShelfContext): CheckResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -73,6 +87,22 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
     errors.push(`${file}: reviewed is required for approved entries`);
   }
 
+  if (type && ENTRY_TYPES.has(type as EntryType)) {
+    for (const key of TYPE_REQUIRED_FIELDS[type as EntryType] ?? []) {
+      if (!(key in fields)) errors.push(`${file}: missing required frontmatter field ${JSON.stringify(key)}`);
+    }
+    for (const key of Object.keys(fields)) {
+      const types = Object.hasOwn(TYPE_ONLY_FIELDS, key) ? TYPE_ONLY_FIELDS[key] : undefined;
+      if (types && !types.includes(type as EntryType)) {
+        errors.push(`${file}: ${key} is only allowed on ${types.join(" and ")} entries`);
+      }
+    }
+  }
+  const date = scalar(fields, "date");
+  if ("date" in fields && !validDate(date ?? "")) {
+    errors.push(`${file}: date ${JSON.stringify(date ?? "")} is not a YYYY-MM-DD date`);
+  }
+
   if (!entry.title) errors.push(`${file}: missing title as the first heading`);
   if (type && ENTRY_TYPES.has(type as EntryType)) {
     const expected = SECTIONS[type as EntryType];
@@ -89,6 +119,10 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
       }
     }
   }
+  if (type === "snippet") {
+    const code = entry.sections.find((section) => section.name === "Code");
+    if (code && !hasFencedBlock(code.content)) errors.push(`${file}: section "Code" has no fenced code block`);
+  }
 
   for (const [field, kind] of [
     ["systems", "system"],
@@ -96,6 +130,17 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
     ["externals", "external"],
   ] as const) {
     for (const id of stringList(fields, field)) checkIdForm(file, `${kind} ID`, id, errors);
+  }
+  for (const id of stringList(fields, "contacts")) {
+    const before = errors.length;
+    checkIdForm(file, "contact ID", id, errors);
+    if (errors.length > before) continue;
+    if (!context.entryTypes.has(id)) {
+      errors.push(`${file}: contact ${JSON.stringify(id)} does not name an entry on shelf ${JSON.stringify(context.shelf)}`);
+    } else if (context.entryTypes.get(id) !== "contact") {
+      const kind = context.entryTypes.get(id) ?? "untyped";
+      errors.push(`${file}: contact ${JSON.stringify(id)} is a ${kind} entry, not a contact`);
+    }
   }
   for (const tag of stringList(fields, "tags")) {
     if (!context.tags.has(tag)) {
@@ -105,7 +150,7 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
 
   const replacedBy = scalar(fields, "replaced-by");
   if ("replaced-by" in fields) {
-    if (!replacedBy || !context.entryIds.has(replacedBy)) {
+    if (!replacedBy || !context.entryTypes.has(replacedBy)) {
       errors.push(`${file}: replaced-by ${JSON.stringify(replacedBy ?? "")} does not name an entry`);
     }
     if (status !== "archived") errors.push(`${file}: replaced-by is only allowed on archived entries`);
@@ -141,7 +186,7 @@ export function validateLibrary(snapshot: Snapshot, linkFacts: LinkFacts): Check
     const context: ShelfContext = {
       shelf: shelf.name,
       tags: shelf.tags,
-      entryIds: new Set(shelf.entries.map((entry) => entry.id)),
+      entryTypes: entryTypesOf(shelf.entries),
       linkFacts,
     };
     for (const entry of shelf.entries) {

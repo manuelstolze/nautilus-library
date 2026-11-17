@@ -184,6 +184,38 @@ describe("transitions", () => {
     );
   });
 
+  test("retype to a meeting needs a date, and --date fits only a meeting", () => {
+    const meetingBody = "# Node sync\n\n## Topics\nA.\n\n## Decisions\nB.\n\n## Actions\nC.";
+    const entry = ok(retype(parse(howTo()), "meeting", meetingBody, { date: "2026-11-16" }));
+    assert.equal(scalar(entry.frontmatter, "type"), "meeting");
+    assert.equal(scalar(entry.frontmatter, "date"), "2026-11-16");
+    assert.ok(entry.raw.startsWith("---\ntype: meeting\nsummary: Install Node.\nstatus: draft\ntags: setup\ndate: 2026-11-16\n---\n"));
+    assert.equal(refusal(retype(parse(howTo()), "meeting", meetingBody)), "retype to meeting needs --date <YYYY-MM-DD>");
+    assert.equal(
+      refusal(retype(parse(howTo()), "concept", "# X\n", { date: "2026-11-16" })),
+      "--date is only allowed when retyping to meeting",
+    );
+  });
+
+  test("retype from a meeting drops the fields only a meeting may have", () => {
+    const meeting = parse([
+      "---", "type: meeting", "summary: Sync.", "status: draft", "date: 2026-11-16",
+      "contacts: jane-doe", "attendees: Erika Muster", "---", "", "# Sync", "", "## Topics", "A.", "", "## Decisions", "B.", "", "## Actions", "C.", "",
+    ].join("\n"), "sync");
+    const entry = ok(retype(meeting, "reference", "# Sync facts\n\n## Facts\nA.\n\n## Source\nB.\n"));
+    assert.deepEqual(entry.frontmatter, { type: "reference", summary: "Sync.", status: "draft", contacts: ["jane-doe"] });
+  });
+
+  test("retype refuses to move a contact that other entries name", () => {
+    const contact = parse("---\ntype: contact\nsummary: Lead.\nstatus: draft\n---\n\n# Jane Doe\n\n## Role\nA.\n\n## Reach\nB.\n\n## Ask about\nC.\n", "jane-doe");
+    const body = "# Jane facts\n\n## Facts\nA.\n\n## Source\nB.\n";
+    assert.equal(
+      refusal(retype(contact, "reference", body, { namedBy: ["platform-sync", "login-fails"] })),
+      "cannot retype work/jane-doe: work/platform-sync and work/login-fails name it in contacts",
+    );
+    assert.equal(scalar(ok(retype(contact, "reference", body, { namedBy: [] })).frontmatter, "type"), "reference");
+  });
+
   test("approve sets approved and the date, also again on an approved entry", () => {
     const entry = ok(approve(parse(howTo()), "2026-11-17"));
     assert.equal(scalar(entry.frontmatter, "status"), "approved");
@@ -223,7 +255,7 @@ describe("validateEntry", () => {
   const context = (overrides: Partial<ShelfContext> = {}): ShelfContext => ({
     shelf: "work",
     tags: new Set(["setup"]),
-    entryIds: new Set(["node-setup"]),
+    entryTypes: new Map([["node-setup", "how-to"]]),
     linkFacts: (_entry, target) => ({ insideEntries: true, exists: target === "node-setup.md" }),
     ...overrides,
   });

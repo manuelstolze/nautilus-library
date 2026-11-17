@@ -747,5 +747,197 @@
     "stderr": [
       "usage: library add <type> <id> [--shelf <name>] [--json] < entry.md"
     ]
+  },
+  "new-types-find-contact:text": {
+    "exitCode": 0,
+    "stdout": [
+      "private/one-on-one · meeting · draft · One-on-one summary.",
+      "work/list-ports · snippet · draft · List Open Ports summary.",
+      "work/login-fails · troubleshooting · draft · Login Fails summary.",
+      "work/platform-sync · meeting · approved · Platform Sync summary."
+    ],
+    "stderr": []
+  },
+  "new-types-find-contact:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"one-on-one\",\n      \"shelf\": \"private\",\n      \"type\": \"meeting\",\n      \"status\": \"draft\",\n      \"summary\": \"One-on-one summary.\",\n      \"title\": \"One-on-one\"\n    },\n    {\n      \"id\": \"list-ports\",\n      \"shelf\": \"work\",\n      \"type\": \"snippet\",\n      \"status\": \"draft\",\n      \"summary\": \"List Open Ports summary.\",\n      \"title\": \"List Open Ports\"\n    },\n    {\n      \"id\": \"login-fails\",\n      \"shelf\": \"work\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Login Fails summary.\",\n      \"title\": \"Login Fails\"\n    },\n    {\n      \"id\": \"platform-sync\",\n      \"shelf\": \"work\",\n      \"type\": \"meeting\",\n      \"status\": \"approved\",\n      \"summary\": \"Platform Sync summary.\",\n      \"title\": \"Platform Sync\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-find-contact-shelf:text": {
+    "exitCode": 0,
+    "stdout": [
+      "private/one-on-one · meeting · draft · One-on-one summary."
+    ],
+    "stderr": []
+  },
+  "new-types-find-contact-shelf:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"one-on-one\",\n      \"shelf\": \"private\",\n      \"type\": \"meeting\",\n      \"status\": \"draft\",\n      \"summary\": \"One-on-one summary.\",\n      \"title\": \"One-on-one\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-find-type:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/list-ports · snippet · draft · List Open Ports summary."
+    ],
+    "stderr": []
+  },
+  "new-types-find-type:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"list-ports\",\n      \"shelf\": \"work\",\n      \"type\": \"snippet\",\n      \"status\": \"draft\",\n      \"summary\": \"List Open Ports summary.\",\n      \"title\": \"List Open Ports\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-list:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/alpha-setup · how-to · approved · Install Widget summary.",
+      "work/cache-concept · concept · draft · Understand Caching summary.",
+      "work/fix-troubleshooting · troubleshooting · draft · Fix a Problem summary.",
+      "work/fresh-reference · reference · approved · Fresh Reference summary.",
+      "work/jane-doe · contact · approved · Jane Doe summary.",
+      "work/list-ports · snippet · draft · List Open Ports summary.",
+      "work/login-fails · troubleshooting · draft · Login Fails summary.",
+      "work/old-spike · spike · archived · Old Spike summary.",
+      "work/platform-sync · meeting · approved · Platform Sync summary.",
+      "work/replaced-spike · spike · archived · Replaced Spike summary."
+    ],
+    "stderr": []
+  },
+  "new-types-list:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"cache-concept\",\n      \"shelf\": \"work\",\n      \"type\": \"concept\",\n      \"status\": \"draft\",\n      \"summary\": \"Understand Caching summary.\",\n      \"title\": \"Understand Caching\"\n    },\n    {\n      \"id\": \"fix-troubleshooting\",\n      \"shelf\": \"work\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Fix a Problem summary.\",\n      \"title\": \"Fix a Problem\"\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\"\n    },\n    {\n      \"id\": \"jane-doe\",\n      \"shelf\": \"work\",\n      \"type\": \"contact\",\n      \"status\": \"approved\",\n      \"summary\": \"Jane Doe summary.\",\n      \"title\": \"Jane Doe\"\n    },\n    {\n      \"id\": \"list-ports\",\n      \"shelf\": \"work\",\n      \"type\": \"snippet\",\n      \"status\": \"draft\",\n      \"summary\": \"List Open Ports summary.\",\n      \"title\": \"List Open Ports\"\n    },\n    {\n      \"id\": \"login-fails\",\n      \"shelf\": \"work\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Login Fails summary.\",\n      \"title\": \"Login Fails\"\n    },\n    {\n      \"id\": \"old-spike\",\n      \"shelf\": \"work\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Old Spike summary.\",\n      \"title\": \"Old Spike\"\n    },\n    {\n      \"id\": \"platform-sync\",\n      \"shelf\": \"work\",\n      \"type\": \"meeting\",\n      \"status\": \"approved\",\n      \"summary\": \"Platform Sync summary.\",\n      \"title\": \"Platform Sync\"\n    },\n    {\n      \"id\": \"replaced-spike\",\n      \"shelf\": \"work\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Replaced Spike summary.\",\n      \"title\": \"Replaced Spike\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-list-stale:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/alpha-setup · how-to · approved · Install Widget summary.",
+      "work/jane-doe · contact · approved · Jane Doe summary."
+    ],
+    "stderr": []
+  },
+  "new-types-list-stale:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\"\n    },\n    {\n      \"id\": \"jane-doe\",\n      \"shelf\": \"work\",\n      \"type\": \"contact\",\n      \"status\": \"approved\",\n      \"summary\": \"Jane Doe summary.\",\n      \"title\": \"Jane Doe\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-show-meeting:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/platform-sync",
+      "---\ntype: meeting\nsummary: Platform Sync summary.\nstatus: approved\nreviewed: 2025-01-10\ndate: 2025-01-09\ncontacts: jane-doe\nattendees: Erika Muster\n---\n\n# Platform Sync\n\n## Topics\nContent for Topics.\n\n## Decisions\nContent for Decisions.\n\n## Actions\nContent for Actions."
+    ],
+    "stderr": []
+  },
+  "new-types-show-meeting:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"id\": \"platform-sync\",\n  \"shelf\": \"work\",\n  \"frontmatter\": {\n    \"type\": \"meeting\",\n    \"summary\": \"Platform Sync summary.\",\n    \"status\": \"approved\",\n    \"reviewed\": \"2025-01-10\",\n    \"date\": \"2025-01-09\",\n    \"contacts\": [\n      \"jane-doe\"\n    ],\n    \"attendees\": [\n      \"Erika Muster\"\n    ]\n  },\n  \"title\": \"Platform Sync\",\n  \"content\": \"# Platform Sync\\n\\n## Topics\\nContent for Topics.\\n\\n## Decisions\\nContent for Decisions.\\n\\n## Actions\\nContent for Actions.\\n\"\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-show-contact:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/jane-doe",
+      "---\ntype: contact\nsummary: Jane Doe summary.\nstatus: approved\nreviewed: 2025-01-10\n---\n\n# Jane Doe\n\n## Role\nContent for Role.\n\n## Reach\nContent for Reach.\n\n## Ask about\nContent for Ask about."
+    ],
+    "stderr": []
+  },
+  "new-types-show-contact:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"id\": \"jane-doe\",\n  \"shelf\": \"work\",\n  \"frontmatter\": {\n    \"type\": \"contact\",\n    \"summary\": \"Jane Doe summary.\",\n    \"status\": \"approved\",\n    \"reviewed\": \"2025-01-10\"\n  },\n  \"title\": \"Jane Doe\",\n  \"content\": \"# Jane Doe\\n\\n## Role\\nContent for Role.\\n\\n## Reach\\nContent for Reach.\\n\\n## Ask about\\nContent for Ask about.\\n\"\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-show-snippet-code:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/list-ports",
+      "---\ntype: snippet\nsummary: List Open Ports summary.\nstatus: draft\ncontacts: jane-doe\n---\n\n## Code\n```bash\nss -tlnp\n```"
+    ],
+    "stderr": []
+  },
+  "new-types-show-snippet-code:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"id\": \"list-ports\",\n  \"shelf\": \"work\",\n  \"frontmatter\": {\n    \"type\": \"snippet\",\n    \"summary\": \"List Open Ports summary.\",\n    \"status\": \"draft\",\n    \"contacts\": [\n      \"jane-doe\"\n    ]\n  },\n  \"title\": \"List Open Ports\",\n  \"content\": \"## Code\\n```bash\\nss -tlnp\\n```\",\n  \"section\": \"Code\"\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-check:text": {
+    "exitCode": 0,
+    "stdout": [
+      "check: ok"
+    ],
+    "stderr": []
+  },
+  "new-types-check:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-check-errors:text": {
+    "exitCode": 1,
+    "stdout": [
+      "ERROR: work/entries/bad-contacts.md: contact ID \"Jane Doe\" is not lowercase kebab-case",
+      "ERROR: work/entries/bad-contacts.md: contact \"nobody\" does not name an entry on shelf \"work\"",
+      "ERROR: work/entries/bad-contacts.md: contact \"fresh-reference\" is a reference entry, not a contact",
+      "ERROR: work/entries/bad-contacts.md: contact \"private-contact\" does not name an entry on shelf \"work\"",
+      "ERROR: work/entries/dated-how-to.md: date is only allowed on meeting entries",
+      "ERROR: work/entries/dated-how-to.md: attendees is only allowed on meeting entries",
+      "ERROR: work/entries/dotted-meeting.md: date \"16.11.2026\" is not a YYYY-MM-DD date",
+      "ERROR: work/entries/undated-meeting.md: missing required frontmatter field \"date\"",
+      "ERROR: work/entries/unfenced-snippet.md: section \"Code\" has no fenced code block"
+    ],
+    "stderr": []
+  },
+  "new-types-check-errors:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"ok\": false,\n  \"errors\": [\n    \"work/entries/bad-contacts.md: contact ID \\\"Jane Doe\\\" is not lowercase kebab-case\",\n    \"work/entries/bad-contacts.md: contact \\\"nobody\\\" does not name an entry on shelf \\\"work\\\"\",\n    \"work/entries/bad-contacts.md: contact \\\"fresh-reference\\\" is a reference entry, not a contact\",\n    \"work/entries/bad-contacts.md: contact \\\"private-contact\\\" does not name an entry on shelf \\\"work\\\"\",\n    \"work/entries/dated-how-to.md: date is only allowed on meeting entries\",\n    \"work/entries/dated-how-to.md: attendees is only allowed on meeting entries\",\n    \"work/entries/dotted-meeting.md: date \\\"16.11.2026\\\" is not a YYYY-MM-DD date\",\n    \"work/entries/undated-meeting.md: missing required frontmatter field \\\"date\\\"\",\n    \"work/entries/unfenced-snippet.md: section \\\"Code\\\" has no fenced code block\"\n  ],\n  \"warnings\": []\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-retype-meeting:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/cache-concept · draft"
+    ],
+    "stderr": []
+  },
+  "new-types-retype-meeting:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"status\": \"draft\"\n}"
+    ],
+    "stderr": []
+  },
+  "new-types-retype-named-contact:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts"
+    ]
+  },
+  "new-types-retype-named-contact:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"jane-doe\",\n  \"errors\": [\n    \"cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts\"\n  ]\n}"
+    ],
+    "stderr": []
   }
 }

@@ -17,11 +17,15 @@ type FixtureOptions = {
   errors?: boolean;
   noStarterTags?: boolean;
   legacyData?: boolean;
+  newTypes?: boolean;
+  newTypeErrors?: boolean;
 };
 
 const GOLDEN_PATH = new URL("./golden/outputs.json", import.meta.url);
 const NEW_ENTRY = "---\ntype: how-to\nsummary: Set up Node.\nstatus: draft\ntags: setup\n---\n\n# Set up Node\n\n## Goal\nNode runs.\n\n## Prerequisites\nNone.\n\n## Steps\nInstall it.\n\n## Check\nRun it.\n";
 const RETYPED_BODY = "# Caching fails\n\n## Symptom\nStale data.\n\n## Cause\nNo expiry.\n\n## Fix\nSet an expiry.\n";
+const MEETING_BODY = "# Caching sync\n\n## Topics\nExpiry.\n\n## Decisions\nExpire after a day.\n\n## Actions\nSet the expiry.\n";
+const REFERENCE_BODY = "# Jane Doe facts\n\n## Facts\nLead.\n\n## Source\nChat.\n";
 const CASES: Case[] = [
   { name: "find-all-shelves", args: ["find"] },
   { name: "find-text", args: ["find", "Widget"] },
@@ -73,6 +77,18 @@ const CASES: Case[] = [
   { name: "tag-add", args: ["tag", "add", "billing", "Billing and invoices."] },
   { name: "tag-add-duplicate", args: ["tag", "add", "setup", "Again."] },
   { name: "usage-add-missing-id", args: ["add", "how-to"] },
+  { name: "new-types-find-contact", args: ["find", "--contact", "jane-doe"], fixture: { newTypes: true } },
+  { name: "new-types-find-contact-shelf", args: ["find", "--contact", "jane-doe", "--shelf", "private"], fixture: { newTypes: true } },
+  { name: "new-types-find-type", args: ["find", "--type", "snippet"], fixture: { newTypes: true } },
+  { name: "new-types-list", args: ["list", "--shelf", "work"], fixture: { newTypes: true } },
+  { name: "new-types-list-stale", args: ["list", "--stale"], fixture: { newTypes: true } },
+  { name: "new-types-show-meeting", args: ["show", "work/platform-sync"], fixture: { newTypes: true } },
+  { name: "new-types-show-contact", args: ["show", "work/jane-doe"], fixture: { newTypes: true } },
+  { name: "new-types-show-snippet-code", args: ["show", "list-ports", "--section", "Code"], fixture: { newTypes: true } },
+  { name: "new-types-check", args: ["check"], fixture: { newTypes: true } },
+  { name: "new-types-check-errors", args: ["check"], fixture: { newTypes: true, newTypeErrors: true } },
+  { name: "new-types-retype-meeting", args: ["retype", "cache-concept", "meeting", "--date", "2026-03-30"], stdin: MEETING_BODY, fixture: { newTypes: true } },
+  { name: "new-types-retype-named-contact", args: ["retype", "work/jane-doe", "reference"], stdin: REFERENCE_BODY, fixture: { newTypes: true } },
 ];
 
 let temporary: string;
@@ -86,7 +102,11 @@ const sectionsByType: Record<string, string[]> = {
   spike: ["Question", "Answer", "Evidence", "Limits"],
   reference: ["Facts", "Source"],
   troubleshooting: ["Symptom", "Cause", "Fix"],
+  contact: ["Role", "Reach", "Ask about"],
+  meeting: ["Topics", "Decisions", "Actions"],
+  snippet: ["Purpose", "Code", "Notes"],
 };
+const CODE_FENCE = "## Code\n```bash\nss -tlnp\n```";
 
 function entry(type: string, title: string, fields: Record<string, string | string[]> = {}, sections: string[] = []): string {
   const metadata: Record<string, string | string[]> = {
@@ -140,6 +160,28 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelfPaths: 
     ["replaced-spike", entry("spike", "Replaced Spike", { status: "archived", "replaced-by": "fresh-reference" }, sectionsByType.spike)],
     ["fix-troubleshooting", entry("troubleshooting", "Fix a Problem", {}, sectionsByType.troubleshooting)],
   ];
+  if (options.newTypes) {
+    workEntries.push(
+      ["jane-doe", entry("contact", "Jane Doe", { status: "approved", reviewed: "2025-01-10" }, sectionsByType.contact)],
+      ["platform-sync", entry("meeting", "Platform Sync", {
+        status: "approved", reviewed: "2025-01-10", date: "2025-01-09", contacts: ["jane-doe"], attendees: ["Erika Muster"],
+      }, sectionsByType.meeting)],
+      ["list-ports", entry("snippet", "List Open Ports", { contacts: ["jane-doe"] }, sectionsByType.snippet)
+        .replace("## Code\nContent for Code.", CODE_FENCE)],
+      ["login-fails", entry("troubleshooting", "Login Fails", { contacts: ["jane-doe"] }, sectionsByType.troubleshooting)],
+    );
+  }
+  if (options.newTypeErrors) {
+    workEntries.push(
+      ["dated-how-to", entry("how-to", "Dated How-to", { date: "2026-11-16", attendees: ["Erika Muster"] }, sectionsByType["how-to"])],
+      ["undated-meeting", entry("meeting", "Undated Meeting", {}, sectionsByType.meeting)],
+      ["dotted-meeting", entry("meeting", "Dotted Meeting", { date: "16.11.2026" }, sectionsByType.meeting)],
+      ["unfenced-snippet", entry("snippet", "Unfenced Snippet", {}, sectionsByType.snippet)],
+      ["bad-contacts", entry("reference", "Bad Contacts", {
+        contacts: ["Jane Doe", "nobody", "fresh-reference", "private-contact"],
+      }, sectionsByType.reference)],
+    );
+  }
   for (const [id, content] of workEntries) write(root, `local/shelves/work/entries/${id}.md`, content);
   write(root, "local/shelves/work/entries/subfolder/note.md", "A relative link target in a subfolder.\n");
   if (options.longEntry) {
@@ -161,6 +203,13 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelfPaths: 
     write(root, "local/shelves/private/tags.toml", 'private = "Private knowledge."\n');
     write(root, "local/shelves/private/entries/alpha-setup.md", entry("reference", "Private Install Widget", {}, sectionsByType.reference));
     write(root, "local/shelves/private/entries/private-entry.md", entry("reference", "Private Entry", {}, sectionsByType.reference));
+    if (options.newTypes) {
+      write(root, "local/shelves/private/entries/jane-doe.md", entry("contact", "Jane Doe", {}, sectionsByType.contact));
+      write(root, "local/shelves/private/entries/private-contact.md", entry("contact", "Private Contact", {}, sectionsByType.contact));
+      write(root, "local/shelves/private/entries/one-on-one.md", entry("meeting", "One-on-one", {
+        date: "2026-03-02", contacts: ["jane-doe"],
+      }, sectionsByType.meeting));
+    }
   }
   return { root, shelfPaths };
 }
