@@ -1,26 +1,35 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import type { GitRepository } from "../commands/ports.ts";
 
-const DATA_DIR = "data";
-
 export class GitCli implements GitRepository {
-  private readonly dataRoot: string;
+  private readonly shelfName: string;
+  private readonly shelfPath: string;
 
-  constructor(root: string) {
-    this.dataRoot = join(resolve(root), DATA_DIR);
+  constructor(shelfName: string, shelfPath: string) {
+    this.shelfName = shelfName;
+    this.shelfPath = resolve(shelfPath);
   }
 
   isRepository(): boolean {
-    return existsSync(join(this.dataRoot, ".git"));
+    const result = spawnSync("git", ["-C", this.shelfPath, "rev-parse", "--is-inside-work-tree"], {
+      encoding: "utf8",
+    });
+    return !result.error && result.status === 0 && result.stdout.trim() === "true";
   }
 
   init(): { created: boolean; error?: string } {
     if (this.isRepository()) return { created: false };
-    const result = spawnSync("git", ["init", "--quiet", this.dataRoot], { encoding: "utf8" });
-    if (result.error) return { created: false, error: `could not run git init: ${result.error.message}` };
-    if (result.status !== 0) return { created: false, error: `git init ${DATA_DIR} failed: ${result.stderr.trim()}` };
+    try {
+      mkdirSync(dirname(this.shelfPath), { recursive: true });
+    } catch {
+      return { created: false, error: `could not create shelf ${JSON.stringify(this.shelfName)}` };
+    }
+    const result = spawnSync("git", ["init", "--quiet", this.shelfPath], { encoding: "utf8" });
+    if (result.error || result.status !== 0) {
+      return { created: false, error: `could not initialize shelf ${JSON.stringify(this.shelfName)} as a Git repository` };
+    }
     return { created: true };
   }
 }
