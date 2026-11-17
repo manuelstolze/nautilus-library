@@ -3,9 +3,9 @@ Sync Impact Report
 
 2.0.0 (2026-11-17)
 - Version: 1.2.0 → 2.0.0
-- Changed rules: Rule I. Drafts wait in the review queue instead of being approved before the session ends.
+- Changed rules: Rule I. Drafts remain in a review queue until the owner reviews them.
 - Affected guidance: `docs/structure.md`, `.agents/skills/library/SKILL.md`, and new `GLOSSARY.md`.
-- Open follow-up: `docs/overview.md` in nautilus-bridge still says the owner approves knowledge before the session ends (`NBR-0021`).
+- Open follow-up: `docs/overview.md` in nautilus-bridge still tells agents to obtain owner approval before ending their session (`NBR-0021`).
 
 1.2.0 (2026-11-13)
 - Version: 1.1.0 → 1.2.0
