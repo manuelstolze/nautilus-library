@@ -71,6 +71,8 @@ export const TYPE_ONLY_FIELDS: Record<string, EntryType[]> = {
 export const TYPE_REQUIRED_FIELDS: Partial<Record<EntryType, string[]>> = {
   meeting: ["date"],
 };
+/** Types whose entries record one date and never go stale. */
+export const NEVER_STALE_TYPES: ReadonlySet<string> = new Set<EntryType>(["meeting"]);
 
 export const TAGS_FILE = "tags.toml";
 

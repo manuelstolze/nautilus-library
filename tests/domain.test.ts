@@ -5,6 +5,7 @@ import {
   ENTRY_STATUSES,
   ENTRY_TYPES,
   LIST_FIELDS,
+  NEVER_STALE_TYPES,
   SECTIONS,
   TYPE_ONLY_FIELDS,
   TYPE_REQUIRED_FIELDS,
@@ -74,6 +75,7 @@ describe("domain entries and parsing", () => {
     });
     assert.deepEqual(TYPE_ONLY_FIELDS, { date: ["meeting"], attendees: ["meeting"] });
     assert.deepEqual(TYPE_REQUIRED_FIELDS, { meeting: ["date"] });
+    assert.deepEqual([...NEVER_STALE_TYPES], ["meeting"]);
   });
 
   test("reports missing frontmatter markers and invalid lines", () => {

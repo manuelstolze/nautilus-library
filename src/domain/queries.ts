@@ -1,4 +1,4 @@
-import { scalar, stringList, type Entry } from "./entry.ts";
+import { NEVER_STALE_TYPES, scalar, stringList, type Entry } from "./entry.ts";
 import { validDate } from "./validation.ts";
 
 export type EntryFilter = {
@@ -42,12 +42,12 @@ export function subtractMonths(date: Date, months: number): string {
   return new Date(Date.UTC(targetYear, targetMonth, Math.min(day, lastDay))).toISOString().slice(0, 10);
 }
 
-/** Returns the approved entries reviewed before the cutoff. A meeting records one date and never goes stale. */
+/** Returns the approved entries reviewed before the cutoff, leaving out types that never go stale. */
 export function staleEntries(entries: Entry[], months: number, referenceDate: Date): Entry[] {
   const cutoff = subtractMonths(referenceDate, months);
   return entries.filter((entry) => {
     if (scalar(entry.frontmatter, "status") !== "approved") return false;
-    if (scalar(entry.frontmatter, "type") === "meeting") return false;
+    if (NEVER_STALE_TYPES.has(scalar(entry.frontmatter, "type") ?? "")) return false;
     const reviewed = scalar(entry.frontmatter, "reviewed");
     return Boolean(reviewed && validDate(reviewed) && reviewed < cutoff);
   });
