@@ -12,7 +12,9 @@ See the [Nautilus Library glossary](../GLOSSARY.md) for the terms used here.
 
 ```
 nautilus-library/
-├── data/                     # own Git repository, ignored by the Library
+├── local/                    # ignored shelf registry
+│   └── shelves.toml
+├── <shelf-path>/             # separate local Git repository; can be anywhere
 │   ├── entries/<id>.md
 │   └── tags.toml
 ├── src/
@@ -28,11 +30,12 @@ nautilus-library/
 ```
 
 - An ID is lowercase kebab-case, for example `node-setup`. The file name is the ID.
-- All entries sit flat in `data/entries/`. Changing an entry's type does not move its file.
+- Each shelf stores its entries flat in `<shelf-path>/entries/`. Changing an entry's type does not move its file.
+- `local/shelves.toml` maps shelf names to absolute paths and names the default shelf. The Library ignores `local/`.
 
 ## Code structure
 
-The core is `src/domain/` and `src/commands/`. It defines the store and Git ports. Adapters in `src/adapters/` handle files, Git, and the CLI. `scripts/library.ts` wires the adapters to the command use cases. See [rule VI](../CONSTITUTION.md#vi-the-core-does-no-io).
+The core is `src/domain/` and `src/commands/`. It defines ports for the shelf registry, shelf store, and Git. Adapters in `src/adapters/` handle files, Git, and the CLI. `scripts/library.ts` wires the adapters to the command use cases. See [rule VI](../CONSTITUTION.md#vi-the-core-does-no-io).
 
 ## Entries
 
@@ -63,11 +66,11 @@ tags: setup
 | `systems` | no | Lowercase kebab-case system IDs. |
 | `repositories` | no | Lowercase kebab-case repository IDs. |
 | `externals` | no | Lowercase kebab-case external IDs. |
-| `tags` | no | Topic tags from `data/tags.toml`. |
+| `tags` | no | Topic tags from the entry's shelf `tags.toml`. |
 | `sonar` | no | ID of the Sonar spike an entry came from. Used mainly by `spike` entries. |
 | `replaced-by` | no | ID of the entry that replaces an archived one. |
 
-Entries link to each other with ordinary relative Markdown links, for example `[Node setup](node-setup.md)`.
+Entries link to other entries on the same shelf with ordinary relative Markdown links, for example `[Node setup](node-setup.md)`. A link to an entry on another shelf is an error.
 
 ### Types and sections
 
@@ -87,7 +90,7 @@ Keep an entry under about 150 lines. Split a larger topic into linked entries.
 
 ### Tags
 
-`data/tags.toml` holds the allowed topic tags, each with a short meaning. These are topics such as `auth`, `deployment`, or `testing`. They are separate from the repository tags in `nautilus-charts`.
+Each shelf's `tags.toml` holds its allowed topic tags, each with a short meaning. These are topics such as `auth`, `deployment`, or `testing`. Tags on one shelf do not apply to another shelf. They are separate from the repository tags in `nautilus-charts`.
 
 ```toml
 setup = "Installing or configuring tools."
@@ -108,12 +111,12 @@ Only the owner approves, as [Rule I](../CONSTITUTION.md#i-only-the-owner-approve
 
 1. An agent drafts an entry with `status: draft`.
 2. Drafts wait in the review queue. The agent may offer the owner a review of the drafts it wrote. The owner reviews the queue whenever they ask; `library list --status draft` lists the drafts.
-3. After approval, the agent sets `status: approved` and `reviewed` to the current date, then commits in the `data/` repository.
+3. After approval, the agent sets `status: approved` and `reviewed` to the current date, then commits on the entry's shelf with `git -C <shelf-path>`.
 4. Drafts that were not approved stay drafts. `library list --status draft` shows them for a later review.
 
 ### Changes to approved entries
 
-Small fixes do not need a new approval. A small fix is a typo, a wording change that keeps the meaning, formatting, or a broken link. The commit message in `data/` names the fix, for example `✏️ fix(library): typo in node-setup`.
+Small fixes do not need a new approval. A small fix is a typo, a wording change that keeps the meaning, formatting, or a broken link. The shelf commit message names the fix, for example `✏️ fix(library): typo in node-setup`.
 
 Any change in meaning sets the entry back to `draft` and needs a new approval. Re-approving sets a new `reviewed` date.
 
@@ -127,22 +130,23 @@ Any change in meaning sets the entry back to `draft` and needs a new approval. R
 
 | Command | Purpose |
 | --- | --- |
-| `find [text]` | Find entries by text in the ID, title, and summary. Filters: `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--all`. Prints one line per entry: `id · type · status · summary`. |
-| `show <id>` | Show an entry. `--section <name>` prints only that section, together with the frontmatter. |
-| `list` | List entries. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. |
-| `check` | Validate the Library. |
-| `init` | Set up the `data/` repository. Creates only what is missing. |
+| `find [text]` | Find entries by text in the ID, title, and summary. Filters: `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--all`, and `--shelf <name>`. Prints `<shelf>/<id> · type · status · summary`. |
+| `show <id>` | Show an entry. A bare ID must be unique; use `<shelf>/<id>` when it is not. `--shelf <name>` narrows the search. `--section <name>` prints only that section and the frontmatter. |
+| `list` | List entries across shelves. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. `--shelf <name>` narrows the list. |
+| `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. |
+| `shelves` | List shelf names, default status, entry counts, and status. `--json` prints the same fields. |
+| `init <name> [path] [--default]` | Create or register a shelf. Without a path, use `local/shelves/<name>/`. The first shelf becomes the default. |
 
 `check` reports:
 
-- File names that are not kebab-case IDs, and files in `data/entries/` that are not Markdown.
+- File names that are not kebab-case IDs, and files in `<shelf>/entries/` that are not Markdown.
 - Missing or unknown frontmatter fields, an invalid type or status, an empty summary, and a `reviewed` date that is missing on an approved entry.
 - Missing or unknown sections for the entry's type, and a missing title.
 - System, repository, and external IDs that are not lowercase kebab-case.
-- Tags that are not in `data/tags.toml`.
+- Tags that are not in that shelf's `tags.toml`.
 - Relative links to entries that do not exist, a `replaced-by` that names no entry, and `replaced-by` on an entry that is not archived.
 - Entries longer than about 150 lines, as warnings.
-- A `data/` folder that is missing or is not a Git repository, as warnings.
+- Missing or non-Git shelves, and warnings for no registered shelves or a leftover `data/` folder.
 
 `sonar` IDs are not checked until `nautilus-sonar` defines its structure.
 
@@ -160,27 +164,25 @@ Archiving and approving always need the owner's confirmation.
 
 ## Git
 
-The Library is a Git repository for the tool: scripts, templates, docs, and skills. It is not pushed yet.
+The Library checkout holds the tool: scripts, templates, docs, and skills. Each shelf is a separate local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. A shelf can be anywhere on disk and has its own entries, tags, and history. The `library` commands never print shelf paths.
 
-### The `data/` repository
-
-Everything that grows with use lives in `data/`: the entries and the topic tags. `data/` is a separate local Git repository without a remote. The Library ignores `data/` completely, so the tool can be shared without the data. Approvals, status changes, fixes to entries, and tag changes are commits in `data/`, and its history keeps every earlier version. A remote or backup for `data/` is not decided yet.
-
-Set it up once in a new Library checkout:
+Set up the first shelf in a new Library checkout:
 
 ```bash
-npm run library -- init
+npm run library -- init private
 ```
 
-`init` runs `git init data`, creates `data/entries/`, and copies the starter tags from `templates/tags.toml`. It creates only what is missing, never overwrites a file, and does not commit. Running it again changes nothing.
+This creates `local/shelves/private/`, its Git repository, `entries/`, and starter `tags.toml`. The first registered shelf becomes the default. Use `npm run library -- shelves` to inspect registered names, entry counts, and status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf.
 
-Commit from the Library root with `git -C data`, for example `git -C data add entries/node-setup.md` and `git -C data commit`.
+`init <name> [path]` creates only missing parts when the path is not already a shelf. It never overwrites a file and does not commit. A path that already has its own Git repository is only registered. Commit from the shelf path, for example `git -C <shelf-path> add entries/node-setup.md` and `git -C <shelf-path> commit`. Shelves have no remote by default, so back them up yourself.
+
+The Library no longer reads `data/`. If that folder remains, `check` warns. Move entries by hand and register the old folder with `init <name> <path>`.
 
 ## Not in version 1
 
 - Moving existing research from other projects.
 - Attachments such as diagrams or files.
-- Script commands that write entries. `init` writes only the empty `data/` setup.
+- Script commands that write entries. `init` creates shelves, but does not write entries.
 - Checking `sonar` IDs.
 
 ## Open points

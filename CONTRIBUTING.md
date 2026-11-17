@@ -71,15 +71,15 @@ Include exactly one matching emoji and type. Use `library` as the scope, or a na
 
 Read [docs/structure.md](./docs/structure.md) for entry types, sections, fields, and statuses. Follow the [library skill](./.agents/skills/library/SKILL.md) when finding, writing, or archiving entries.
 
-Entries and topic tags live only in `data/`, as [rule II of the constitution](./CONSTITUTION.md#ii-entries-live-only-in-data) sets out. Set it up once from the Library root:
+Entries and topic tags live only on shelves, as [rule II of the constitution](./CONSTITUTION.md#ii-entries-live-only-on-shelves) sets out. Create a shelf from the Library root:
 
 ```bash
-npm run library -- init
+npm run library -- init <name>
 ```
 
-Commit entries and tag changes with `git -C data`.
+The first shelf is the default. Use `--default` to select another one. `npm run library -- shelves` lists shelf names, default status, entry counts, and Git status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to limit a command to one shelf. Text output uses `<shelf>/<id>`; JSON keeps `id` bare and adds `shelf`.
 
-Create entries from the template of their type. Keep one entry per file in `data/entries/`. The file name is the ID. Write a summary that is useful on its own, and keep entries under about 150 lines. Use only tags listed in `data/tags.toml`.
+Each shelf is an independent local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. Create entries from the template for their type. Keep one entry per file in `<shelf-path>/entries/`. The file name is the ID. Write a summary that is useful on its own, and keep entries under about 150 lines. Use only tags listed in that shelf's `tags.toml`. Commit entry and tag changes with `git -C <shelf-path>`.
 
 Approval, small fixes, and archiving follow [rule I of the constitution](./CONSTITUTION.md#i-only-the-owner-approves).
 
@@ -118,7 +118,7 @@ Run the type check, the tests, and the library check with:
 npm run check
 ```
 
-`library check` validates frontmatter, sections, ID fields, tags, and links. It warns when `data/` is missing or is not a Git repository. For skill, template, or documentation changes, check links and examples and exercise the changed instructions when practical. Record the checks and results when requesting review. Explain any unrelated failures.
+`library check` validates frontmatter, sections, ID fields, tags, and links on each shelf. It reports missing shelves and shelves that are not Git repositories. It warns when no shelves are registered or when the unused `data/` folder remains. For skill, template, or documentation changes, check links and examples and exercise the changed instructions when practical. Record the checks and results when requesting review. Explain any unrelated failures.
 
 ## Pull request checklist
 

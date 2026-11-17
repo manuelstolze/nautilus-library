@@ -40,11 +40,11 @@ The Bridge looks up knowledge in the Library while it specifies a change, and wo
 | `reference` | Facts to look up | Facts · Source |
 | `troubleshooting` | A problem and its fix | Symptom · Cause · Fix |
 
-- One Markdown file per entry in `data/entries/`. The file name is the ID, in lowercase kebab-case.
+- Each shelf stores one Markdown file per entry in `<shelf-path>/entries/`. The file name is the ID, in lowercase kebab-case.
 - Each entry starts with frontmatter, then a title and the sections of its type. `templates/` holds one template per type.
 - An agent writes an entry as a `draft`. Only the owner approves it, which sets `status: approved` and the `reviewed` date.
-- Topic tags come from `data/tags.toml`.
-- `data/` is a separate local Git repository that the Library ignores, so the tool can be shared without your entries.
+- Each shelf has its own `tags.toml`. Tags on one shelf do not apply to another shelf.
+- A shelf is a separate local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. A shelf can be anywhere on disk.
 
 ```markdown
 ---
@@ -74,39 +74,37 @@ Ask an agent, for example Pi or Claude, from this repository. The `library` skil
 Or run the script directly from the Library root:
 
 ```bash
-npm run --silent library -- find [text]   # filters: --type, --system, --repo, --external, --tag, --status, --all
-npm run --silent library -- show <id> [--section <name>]
-npm run --silent library -- list [--status <status>] [--stale [months]]
-npm run --silent library -- check
-npm run --silent library -- init
+npm run --silent library -- find [text] [--shelf <name>]   # filters: --type, --system, --repo, --external, --tag, --status, --all
+npm run --silent library -- show <id|shelf/id> [--section <name>] [--shelf <name>]
+npm run --silent library -- list [--status <status>] [--stale [months]] [--shelf <name>]
+npm run --silent library -- check [--shelf <name>]
+npm run --silent library -- shelves [--json]
+npm run --silent library -- init <name> [path] [--default]
 ```
 
-Find prints one line per entry. Add `--json` when another tool reads a result. Commit entries and tag changes in the data repository with `git -C data`.
+Find and list print qualified IDs such as `work/node-setup`. Add `--json` when another tool reads a result; JSON keeps `id` bare and adds `shelf`. A bare ID works with `show` when it occurs on one shelf. Use `<shelf>/<id>` when it is not unique. Each line in `shelves` reports the shelf name, default status, entry count, and Git status. No command prints a shelf path. Commit entries and tag changes on their shelf with `git -C <shelf-path>`.
 
 ## Requirements
 
 | Needs | Without it |
 | --- | --- |
 | Node 26 or later | The `library` script does not run. The Markdown entries stay readable. |
-| Git | `init` cannot create the `data/` repository, and approvals cannot be committed. |
+| Git | `init` cannot create a shelf, and approvals cannot be committed on it. |
 
 ## Setup
 
 ```bash
 cd "$NAUTILUS_HOME/nautilus-library"
 npm ci
-npm run library -- init
+npm run library -- init private
 npm run check
 ```
 
-`init` runs `git init data`, creates `data/entries/`, and copies the starter tags from `templates/tags.toml`. It creates only what is missing, never overwrites a file, and does not commit. Commit the starter tags once:
+`init <name>` creates a shelf at `local/shelves/<name>/` and registers it in the ignored `local/shelves.toml`. The first shelf becomes the default. Use `--default` to choose another default. Or give `init` an absolute or Library-root-relative path. It creates a Git repository, `entries/`, and starter `tags.toml` only when needed. It never overwrites a file and does not commit. A shelf that already has its own Git repository is only registered.
 
-```bash
-git -C data add tags.toml
-git -C data commit -m "Add starter tags"
-```
+Use `npm run library -- shelves` to see shelf names, entry counts, and status. Use `--shelf <name>` on `find`, `list`, `show`, and `check` to limit a command to one shelf. The commands never print shelf paths.
 
-The Library starts empty. Ask the `library` skill to draft entries, or write them from `templates/`. `data/` has no remote, so back it up yourself, for example in a private repository.
+The Library starts empty. Ask the `library` skill to draft entries, or write them from `templates/`. Each shelf has no remote by default, so back it up yourself. The old `data/` folder is not used. If it exists, `check` warns. Move entries by hand, register the folder with `init <name> <path>`, then remove `data/` when it is empty.
 
 Skills live in `.agents/skills/`. For Claude Code, link them into the ignored `.claude/skills/`:
 
