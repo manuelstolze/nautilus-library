@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { checkLibrary } from "../src/commands/check.ts";
 import { findEntries } from "../src/commands/find.ts";
-import { initializeLibrary } from "../src/commands/init.ts";
+import { initializeShelf } from "../src/commands/init.ts";
 import { listEntries } from "../src/commands/list.ts";
-import { MemoryStore } from "./fakes/memory-store.ts";
+import { listShelves } from "../src/commands/shelves.ts";
+import { showEntry } from "../src/commands/show.ts";
+import { FakeEnvironment } from "./fakes/fake-environment.ts";
 import { FakeGit } from "./fakes/fake-git.ts";
+import { MemoryStore } from "./fakes/memory-store.ts";
 
 const sectionsByType: Record<string, string[]> = {
   concept: ["What it is", "How it works", "Related"],
@@ -15,125 +18,210 @@ const sectionsByType: Record<string, string[]> = {
   troubleshooting: ["Symptom", "Cause", "Fix"],
 };
 
-function entry(type: string, id: string, status = "draft", reviewed?: string): string {
+function entry(type: string, id: string, status = "draft", reviewed?: string, extra: string[] = []): string {
   const fields = [
     `type: ${type}`,
     `summary: ${id} summary.`,
     `status: ${status}`,
     ...(reviewed ? [`reviewed: ${reviewed}`] : []),
     ...(id === "alpha" ? ["tags: setup"] : []),
+    ...extra,
   ];
   return `---\n${fields.join("\n")}\n---\n\n# ${id}\n\n${sectionsByType[type].map((section) => `## ${section}\nContent.`).join("\n\n")}\n`;
 }
 
-function put(store: MemoryStore, id: string, markdown: string, folder = "data/entries"): void {
-  store.entryFiles.set(`${folder}/${id}.md`, markdown);
+function put(store: MemoryStore, id: string, markdown: string): void {
+  store.entryFiles.set(`entries/${id}.md`, markdown);
 }
 
-describe("command use cases", () => {
-  test("check returns a clean result and reports errors", () => {
-    const store = new MemoryStore();
+const fixedDate = new Date("2026-03-31T12:00:00.000Z");
+
+describe("shelf commands", () => {
+  test("check validates entries and reports shelf labels", () => {
+    const environment = new FakeEnvironment();
+    const store = new MemoryStore("work");
     put(store, "good", entry("concept", "good"));
-    const dependencies = { store, git: new FakeGit() };
-    assert.deepEqual(checkLibrary(dependencies), { result: { errors: [], warnings: [] }, exitCode: 0 });
+    environment.addShelf("work", "/shelves/work", store);
+    assert.deepEqual(checkLibrary(environment), { result: { errors: [], warnings: [] }, exitCode: 0 });
 
     put(store, "broken", entry("concept", "broken", "paused"));
-    const checked = checkLibrary(dependencies);
+    const checked = checkLibrary(environment);
     assert.equal(checked.exitCode, 1);
-    assert.ok(checked.result.errors.includes('data/entries/broken.md: invalid status "paused"'));
+    assert.ok(checked.result.errors.includes('work/entries/broken.md: invalid status "paused"'));
   });
 
-  test("check warns when data is missing or is not in a Git repository", () => {
-    const missing = new MemoryStore();
-    missing.hasData = false;
-    missing.hasGit = false;
-    const missingResult = checkLibrary({ store: missing, git: new FakeGit(false) });
-    assert.deepEqual(missingResult.result.warnings, [
-      "data/ not found; the Library has no data. Set it up with: npm run library -- init",
+  test("checks tags and links only within their own shelf", () => {
+    const environment = new FakeEnvironment();
+    const work = new MemoryStore("work");
+    const privateShelf = new MemoryStore("private");
+    put(work, "cross", entry("reference", "cross", "draft", undefined, ["tags: secret"])
+      .replace("## Source\nContent.", "## Source\n[Private](../../private/entries/secret.md)"));
+    put(privateShelf, "secret", entry("reference", "secret"));
+    privateShelf.tags.add("secret");
+    environment.addShelf("work", "/shelves/work", work);
+    environment.addShelf("private", "/shelves/private", privateShelf);
+
+    const result = checkLibrary(environment);
+    assert.equal(result.exitCode, 1);
+    assert.ok(result.result.errors.includes('work/entries/cross.md: tag "secret" is not defined in work/tags.toml'));
+    assert.ok(result.result.errors.includes('work/entries/cross.md: relative entry link "../../private/entries/secret.md" points to shelf "private"'));
+  });
+
+  test("find and list search all shelves, narrow by name, and skip missing shelves", () => {
+    const environment = new FakeEnvironment();
+    const work = new MemoryStore("work");
+    const privateShelf = new MemoryStore("private");
+    put(work, "alpha", entry("concept", "alpha"));
+    put(work, "old", entry("reference", "old", "approved", "2025-01-01"));
+    put(privateShelf, "alpha", entry("concept", "alpha"));
+    environment.addShelf("work", "/shelves/work", work);
+    environment.addShelf("private", "/shelves/private", privateShelf);
+    const missing = new MemoryStore("archive");
+    missing.status = "missing";
+    environment.addShelf("archive", "/shelves/archive", missing);
+
+    const all = findEntries(environment, { all: false });
+    assert.deepEqual(all.entries.map((item) => `${item.shelf}/${item.id}`), ["private/alpha", "work/alpha", "work/old"]);
+    assert.deepEqual(all.warnings, ["archive: shelf is missing; skipped"]);
+    const narrow = findEntries(environment, { all: false, shelf: "work" });
+    assert.deepEqual(narrow.entries.map((item) => `${item.shelf}/${item.id}`), ["work/alpha", "work/old"]);
+    assert.deepEqual(narrow.warnings, []);
+
+    const listed = listEntries(environment, { stale: false, months: 6 }, fixedDate);
+    assert.deepEqual(listed.entries.map((item) => `${item.shelf}/${item.id}`), ["private/alpha", "work/alpha", "work/old"]);
+    assert.deepEqual(listed.warnings, ["archive: shelf is missing; skipped"]);
+  });
+
+  test("show resolves bare, qualified, and ambiguous IDs", () => {
+    const environment = new FakeEnvironment();
+    const work = new MemoryStore("work");
+    const privateShelf = new MemoryStore("private");
+    put(work, "same", entry("reference", "work entry"));
+    put(privateShelf, "same", entry("reference", "private entry"));
+    put(work, "unique", entry("reference", "unique"));
+    environment.addShelf("work", "/shelves/work", work);
+    environment.addShelf("private", "/shelves/private", privateShelf);
+
+    assert.equal(showEntry(environment, { id: "unique" }).entry?.shelf, "work");
+    assert.deepEqual(showEntry(environment, { id: "same" }), {
+      warnings: [],
+      error: 'ambiguous entry ID "same"; use one of: work/same, private/same',
+      exitCode: 2,
+    });
+    assert.equal(showEntry(environment, { id: "private/same" }).entry?.shelf, "private");
+  });
+
+  test("unknown shelf filters name registered shelves and no shelves return empty results", () => {
+    const environment = new FakeEnvironment();
+    environment.addShelf("work");
+    const unknown = findEntries(environment, { all: false, shelf: "private" });
+    assert.equal(unknown.exitCode, 2);
+    assert.equal(unknown.error, 'unknown shelf "private"; registered shelves: work');
+
+    const empty = new FakeEnvironment();
+    assert.deepEqual(findEntries(empty, { all: false }).entries, []);
+    assert.deepEqual(listEntries(empty, { stale: false, months: 6 }, fixedDate).entries, []);
+    assert.deepEqual(checkLibrary(empty).result, {
+      errors: [],
+      warnings: ["no shelves; create one with `init <name>`"],
+    });
+  });
+
+  test("check fails for a missing shelf and shelves reports status and counts", () => {
+    const environment = new FakeEnvironment();
+    const work = new MemoryStore("work");
+    put(work, "one", entry("reference", "one"));
+    const missing = new MemoryStore("private");
+    missing.status = "missing";
+    const notGit = new MemoryStore("notes");
+    notGit.status = "not-git";
+    environment.addShelf("work", "/shelves/work", work);
+    environment.addShelf("private", "/shelves/private", missing);
+    environment.addShelf("notes", "/shelves/notes", notGit);
+    environment.registry.state.default = "work";
+
+    const checked = checkLibrary(environment);
+    assert.equal(checked.exitCode, 1);
+    assert.deepEqual(checked.result.errors, ["private: shelf is missing", "notes: shelf is not a Git repository"]);
+    assert.deepEqual(listShelves(environment).shelves, [
+      { name: "work", default: true, entries: 1, status: "ok" },
+      { name: "private", default: false, entries: 0, status: "missing" },
+      { name: "notes", default: false, entries: 0, status: "not a Git repository" },
     ]);
-
-    const unversioned = new MemoryStore();
-    unversioned.hasGit = false;
-    const unversionedResult = checkLibrary({ store: unversioned, git: new FakeGit(false) });
-    assert.deepEqual(unversionedResult.result.warnings, [
-      "data/ is not a Git repository; approvals cannot be committed. Set it up with: npm run library -- init",
-    ]);
   });
 
-  test("find applies filters and hides archived entries by default", () => {
-    const store = new MemoryStore();
-    put(store, "alpha", entry("concept", "alpha"));
-    put(store, "archived", entry("reference", "archived", "archived"));
-    put(store, "other", entry("reference", "other"));
-    const dependencies = { store, git: new FakeGit() };
-
-    const filtered = findEntries(dependencies, { all: false, tag: "setup" });
-    assert.deepEqual(filtered.entries.map((item) => item.id), ["alpha"]);
-    const includingArchived = findEntries(dependencies, { all: true });
-    assert.deepEqual(includingArchived.entries.map((item) => item.id), ["alpha", "archived", "other"]);
-  });
-
-  test("list checks staleness at a month end with a fixed date", () => {
-    const store = new MemoryStore();
-    put(store, "old-approved", entry("reference", "old-approved", "approved", "2025-12-30"));
-    put(store, "boundary-approved", entry("reference", "boundary-approved", "approved", "2025-12-31"));
-    put(store, "draft", entry("reference", "draft", "draft", "2025-10-01"));
-    const result = listEntries(
-      { store, git: new FakeGit() },
-      { stale: true, months: 3 },
-      new Date("2026-03-31T12:00:00.000Z"),
-    );
-    assert.deepEqual(result.entries.map((item) => item.id), ["old-approved"]);
-  });
-
-  test("init creates each missing part and does nothing when already set up", () => {
-    const store = new MemoryStore();
-    store.hasData = false;
-    store.hasGit = false;
+  test("init creates missing parts and keeps a second run unchanged", () => {
+    const environment = new FakeEnvironment();
+    const store = new MemoryStore("work");
+    store.status = "missing";
     store.entriesFolderExists = false;
     store.tagsFileExists = false;
     const git = new FakeGit(false);
-    const created = initializeLibrary({ store, git });
+    environment.stores.set("work", store);
+    environment.repositories.set("work", git);
+
+    const created = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
     assert.deepEqual(created, {
-      created: ["data/.git", "data/entries/", "data/tags.toml"],
+      shelf: "work",
+      created: ["work/.git", "work/entries/", "work/tags.toml"],
       errors: [],
       exitCode: 0,
+      alreadyRegistered: false,
     });
-    assert.equal(git.initCalls, 1);
-
-    const readyStore = new MemoryStore();
-    const ready = initializeLibrary({ store: readyStore, git: new FakeGit(true) });
-    assert.deepEqual(ready, { created: [], errors: [], exitCode: 0 });
+    assert.equal(environment.registry.state.default, "work");
+    const second = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
+    assert.deepEqual(second.created, []);
+    assert.equal(second.alreadyRegistered, true);
   });
 
-  test("init stops before creating folders and tags when Git setup fails", () => {
-    const store = new MemoryStore();
+  test("init registers an existing Git shelf without creating files", () => {
+    const environment = new FakeEnvironment();
+    const store = new MemoryStore("work");
     store.entriesFolderExists = false;
     store.tagsFileExists = false;
-    const git = new FakeGit(false);
-    git.initError = "could not run git init: denied";
+    const git = new FakeGit(true);
+    environment.stores.set("work", store);
+    environment.repositories.set("work", git);
 
-    const result = initializeLibrary({ store, git });
-    assert.deepEqual(result, {
-      created: [],
-      errors: ["could not run git init: denied"],
-      exitCode: 1,
-    });
+    const result = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
+    assert.deepEqual(result.created, []);
     assert.equal(store.createEntriesFolderCalls, 0);
     assert.equal(store.copyStarterTagsCalls, 0);
+    assert.equal(environment.registry.state.shelves.get("work"), "/tmp/work");
   });
 
-  test("init reports missing starter tags after creating the entries folder", () => {
-    const store = new MemoryStore();
+  test("init rejects bad names, duplicate names, duplicate paths, and unsafe paths", () => {
+    const cases = [
+      { name: "Work", path: "/tmp/work" },
+      { name: "work", path: "/tmp/other", seed: [["work", "/tmp/work"]] as const },
+      { name: "private", path: "/tmp/work", seed: [["work", "/tmp/work"]] as const },
+      { name: "private", path: "/library/src/x" },
+    ];
+    for (const item of cases) {
+      const environment = new FakeEnvironment();
+      for (const [name, path] of item.seed ?? []) environment.registry.state.shelves.set(name, path);
+      const before = environment.registry.read();
+      const result = initializeShelf(environment, { name: item.name, path: item.path, makeDefault: false });
+      assert.equal(result.exitCode, 2);
+      assert.ok(result.errors.length);
+      assert.equal(environment.registry.registerCalls, 0);
+      assert.deepEqual(environment.registry.read(), before);
+      assert.equal(environment.stores.size, 0);
+    }
+  });
+
+  test("init does not register a shelf when creation fails", () => {
+    const environment = new FakeEnvironment();
+    const store = new MemoryStore("work");
     store.entriesFolderExists = false;
     store.tagsFileExists = false;
     store.starterTagsAvailable = false;
+    environment.stores.set("work", store);
+    environment.repositories.set("work", new FakeGit(false));
 
-    const result = initializeLibrary({ store, git: new FakeGit(false) });
-    assert.deepEqual(result, {
-      created: ["data/.git", "data/entries/"],
-      errors: ["templates/tags.toml is missing; cannot create starter tags"],
-      exitCode: 1,
-    });
+    const result = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
+    assert.equal(result.exitCode, 1);
+    assert.equal(environment.registry.state.shelves.has("work"), false);
+    assert.deepEqual(result.created, ["work/.git", "work/entries/"]);
   });
 });

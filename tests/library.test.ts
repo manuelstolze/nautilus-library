@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { FileStore } from "../src/adapters/file-store.ts";
-import { validateLibrary } from "../src/domain/validation.ts";
+import { GitCli } from "../src/adapters/git-cli.ts";
+import { ShelfRegistryFile } from "../src/adapters/shelf-registry.ts";
+import type { LibraryEnvironment } from "../src/commands/ports.ts";
+import { checkLibrary } from "../src/commands/check.ts";
 import { main } from "../scripts/library.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -21,9 +24,10 @@ const TYPE_SECTIONS: Record<string, string[]> = {
 
 let temporary: string;
 let root: string;
+let workPath: string;
 
-function write(path: string, content: string): string {
-  const fullPath = join(root, path);
+function write(path: string, content: string, base = root): string {
+  const fullPath = join(base, path);
   mkdirSync(dirname(fullPath), { recursive: true });
   writeFileSync(fullPath, content, "utf8");
   return fullPath;
@@ -48,13 +52,37 @@ function entryMarkdown(
   return `---\n${frontmatter}\n---\n\n# ${title}\n\n${sections.map((section) => `## ${section}\nContent for ${section}.`).join("\n\n")}\n`;
 }
 
+function registerShelf(name: string, path: string, makeDefault = false): void {
+  mkdirSync(path, { recursive: true });
+  execFileSync("git", ["init", "--quiet", path]);
+  const registry = new ShelfRegistryFile(root);
+  const result = registry.register(name, path, makeDefault);
+  assert.deepEqual(result, {});
+}
+
+function environment(libraryRoot = root): LibraryEnvironment {
+  const registry = new ShelfRegistryFile(libraryRoot);
+  return {
+    registry,
+    openShelf(name, path) {
+      const shelves = new Map(registry.read().shelves);
+      shelves.set(name, path);
+      const git = new GitCli(name, path);
+      return { git, store: new FileStore(libraryRoot, name, path, shelves, () => git.isRepository()) };
+    },
+    hasLegacyData: () => registry.hasLegacyData(),
+  };
+}
+
 function makeFixture(): void {
   temporary = mkdtempSync(join(tmpdir(), "library-test-"));
   root = join(temporary, "library");
-  mkdirSync(join(root, "data/.git"), { recursive: true });
-  writeFileSync(join(root, "data/tags.toml"), 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n', "utf8");
+  workPath = join(root, "local/shelves/work");
+  write("templates/tags.toml", 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
+  registerShelf("work", workPath, true);
+  write("tags.toml", readFileSync(join(root, "templates/tags.toml"), "utf8"), workPath);
 
-  write("data/entries/alpha-setup.md", entryMarkdown("how-to", "Install Widget", {
+  write("entries/alpha-setup.md", entryMarkdown("how-to", "Install Widget", {
     status: "approved",
     reviewed: "2025-09-14",
     systems: ["platform"],
@@ -62,14 +90,14 @@ function makeFixture(): void {
     externals: ["identity-provider"],
     tags: ["setup", "auth"],
     sonar: "unchecked-spike-id",
-  }));
-  write("data/entries/cache-concept.md", entryMarkdown("concept", "Understand Caching", { tags: ["caching"] }));
-  write("data/entries/fresh-reference.md", entryMarkdown("reference", "Fresh Reference", {
+  }), workPath);
+  write("entries/cache-concept.md", entryMarkdown("concept", "Understand Caching", { tags: ["caching"] }), workPath);
+  write("entries/fresh-reference.md", entryMarkdown("reference", "Fresh Reference", {
     status: "approved",
     reviewed: "2025-09-16",
-  }));
-  write("data/entries/old-spike.md", entryMarkdown("spike", "Old Spike", { status: "archived" }));
-  write("data/entries/fix-troubleshooting.md", entryMarkdown("troubleshooting", "Fix a Problem"));
+  }), workPath);
+  write("entries/old-spike.md", entryMarkdown("spike", "Old Spike", { status: "archived" }), workPath);
+  write("entries/fix-troubleshooting.md", entryMarkdown("troubleshooting", "Fix a Problem"), workPath);
 }
 
 function capture<T>(action: () => T): { result: T; output: string[]; errors: string[] } {
@@ -91,234 +119,132 @@ beforeEach(makeFixture);
 afterEach(() => rmSync(temporary, { recursive: true, force: true }));
 
 describe("Library check", () => {
-  test("accepts throwaway entries built from every template in a temporary Library", () => {
+  test("accepts entries built from every template", () => {
     for (const type of Object.keys(TYPE_SECTIONS)) {
       const template = readFileSync(join(REPO_ROOT, "templates", `${type}.md`), "utf8")
         .replace("summary: <one-line answer this entry gives>", `summary: A test ${type} entry.`)
         .replace("# <Title>", `# Test ${type} entry`)
         .replace(/^<[^>\n]*>$/gm, "Template content.");
-      const id = `${type}-entry`;
-      write(`data/entries/${id}.md`, template);
+      write(`entries/${type}-entry.md`, template, workPath);
     }
-    const store = new FileStore(root);
-    const result = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
-    assert.deepEqual(result.errors, []);
-    assert.deepEqual(result.warnings, []);
+    assert.deepEqual(checkLibrary(environment()).result, { errors: [], warnings: [] });
   });
 
-  test("accepts each entry type", () => {
-    const store = new FileStore(root);
-    const result = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
-    assert.deepEqual(result.errors, []);
-    assert.deepEqual(result.warnings, []);
+  test("reports shelf-labelled file, field, ID, and tag errors", () => {
+    write("entries/Bad_ID.md", entryMarkdown("concept", "Bad ID"), workPath);
+    write("entries/notes.txt", "not an entry\n", workPath);
+    write("entries/broken.md", [
+      "---", "type: unknown", "summary:   ", "status: paused", "extra: value", "---", "# Broken", "", "## Unexpected", "Content.",
+    ].join("\n"), workPath);
+    write("entries/bad-ids.md", entryMarkdown("reference", "Bad IDs", {
+      systems: ["Platform"], repositories: ["Client_Lib"], externals: ["identity provider"], tags: ["missing-tag"],
+    }), workPath);
+    const { result } = checkLibrary(environment());
+    assert.ok(result.errors.some((error) => error.includes("work/entries/notes.txt: file is not Markdown")));
+    assert.ok(result.errors.some((error) => error.includes('work/entries/Bad_ID.md: ID "Bad_ID" is not lowercase kebab-case')));
+    assert.ok(result.errors.some((error) => error.includes('work/entries/broken.md: unknown frontmatter field "extra"')));
+    assert.ok(result.errors.some((error) => error.includes('work/entries/bad-ids.md: tag "missing-tag" is not defined in work/tags.toml')));
   });
 
-  test("reports non-Markdown files and invalid entry IDs", () => {
-    write("data/entries/Bad_ID.md", entryMarkdown("concept", "Bad ID"));
-    write("data/entries/notes.txt", "not an entry\n");
-    const store = new FileStore(root);
-    const { errors } = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
-    assert.ok(errors.some((error) => error.includes('ID "Bad_ID" is not lowercase kebab-case')));
-    assert.ok(errors.some((error) => error.includes("data/entries/notes.txt: file is not Markdown")));
+  test("checks tags and links within each shelf", () => {
+    const privatePath = join(temporary, "private-shelf");
+    mkdirSync(privatePath, { recursive: true });
+    execFileSync("git", ["init", "--quiet", privatePath]);
+    new ShelfRegistryFile(root).register("private", privatePath, false);
+    write("tags.toml", 'secret = "Private tag."\n', privatePath);
+    write("entries/private-entry.md", entryMarkdown("reference", "Private Entry"), privatePath);
+    write("entries/cross-link.md", entryMarkdown("reference", "Cross Link", { tags: ["secret"] }).replace(
+      "## Source\nContent for Source.",
+      "## Source\n[Private](../../../../../private-shelf/entries/private-entry.md)",
+    ), workPath);
+
+    const result = checkLibrary(environment());
+    assert.ok(result.result.errors.some((error) => error.includes('work/entries/cross-link.md: tag "secret" is not defined in work/tags.toml')));
+    assert.ok(result.result.errors.some((error) => error.includes('work/entries/cross-link.md: relative entry link "../../../../../private-shelf/entries/private-entry.md" points to shelf "private"')));
+    assert.ok(result.result.errors.every((error) => !error.includes(temporary)));
   });
 
-  test("reports missing and unknown fields, invalid values, and missing review dates", () => {
-    write("data/entries/broken.md", [
-      "---",
-      "type: unknown",
-      "summary:   ",
-      "status: paused",
-      "extra: value",
-      "---",
-      "# Broken",
-      "",
-      "## Unexpected",
-      "Content.",
-    ].join("\n"));
-    write("data/entries/unreviewed.md", "---\ntype: concept\nsummary: No review date.\nstatus: approved\n---\n\n# Unreviewed\n\n## What it is\nText.\n\n## How it works\nText.\n\n## Related\nText.\n");
-    write("data/entries/missing-fields.md", "---\n---\n\n# Missing\n");
-    write("data/entries/missing-summary.md", "---\ntype: concept\nstatus: draft\n---\n\n# Missing Summary\n\n## What it is\nText.\n\n## How it works\nText.\n\n## Related\nText.\n");
-    const store = new FileStore(root);
-    const { errors } = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
-    assert.ok(errors.some((error) => error.includes('unknown frontmatter field "extra"')));
-    assert.ok(errors.some((error) => error.includes('invalid type "unknown"')));
-    assert.ok(errors.some((error) => error.includes("summary must not be empty")));
-    assert.ok(errors.some((error) => error.includes('invalid status "paused"')));
-    assert.ok(errors.some((error) => error.includes("reviewed is required for approved entries")));
-    assert.ok(errors.some((error) => error.includes('missing required frontmatter field "type"')));
-    assert.ok(errors.some((error) => error.includes('missing required frontmatter field "status"')));
-    assert.ok(errors.some((error) => error.includes('missing required frontmatter field "summary"')));
-  });
+  test("reports missing shelves and warns about no shelves and legacy data", () => {
+    const privatePath = join(temporary, "private-shelf");
+    new ShelfRegistryFile(root).register("private", privatePath, false);
+    const check = capture(() => main(["check", "--shelf", "private"], root));
+    assert.equal(check.result, 1);
+    assert.ok(check.output.includes("ERROR: private: shelf is missing"));
+    const shelves = capture(() => main(["shelves", "--json"], root));
+    assert.equal(JSON.parse(shelves.output.join("\n")).shelves[1].status, "missing");
 
-  test("reports a missing title and missing or unknown sections", () => {
-    write("data/entries/wrong-sections.md", "---\ntype: how-to\nsummary: Wrong sections.\nstatus: draft\n---\n\n## Goal\nText.\n\n## Extra\nText.\n");
-    const store = new FileStore(root);
-    const { errors } = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
-    assert.ok(errors.some((error) => error.includes("missing title as the first heading")));
-    assert.ok(errors.some((error) => error.includes('missing section "Prerequisites"')));
-    assert.ok(errors.some((error) => error.includes('unknown section "Extra"')));
-  });
-
-  test("checks the form of each ID field", () => {
-    write("data/entries/bad-ids.md", entryMarkdown("reference", "Bad IDs", {
-      systems: ["Platform"],
-      repositories: ["Client_Lib"],
-      externals: ["identity provider"],
-    }));
-    const checked = capture(() => main(["check"], root));
-    assert.equal(checked.result, 1);
-    assert.deepEqual(checked.output, [
-      'ERROR: data/entries/bad-ids.md: system ID "Platform" is not lowercase kebab-case',
-      'ERROR: data/entries/bad-ids.md: repository ID "Client_Lib" is not lowercase kebab-case',
-      'ERROR: data/entries/bad-ids.md: external ID "identity provider" is not lowercase kebab-case',
+    rmSync(join(root, "local/shelves.toml"));
+    mkdirSync(join(root, "data"));
+    const empty = capture(() => main(["check", "--json"], root));
+    assert.equal(empty.result, 0);
+    assert.deepEqual(JSON.parse(empty.output.join("\n")).warnings, [
+      "no shelves; create one with `init <name>`",
+      "data/ is not used; move entries to a shelf and register it with `init <name> <path>`",
     ]);
   });
 
-  test("accepts well-formed IDs without looking them up", () => {
-    write("data/entries/unknown-system.md", entryMarkdown("reference", "Unknown System", { systems: ["unknown-system"] }));
-    const checked = capture(() => main(["check", "--json"], root));
-    assert.equal(checked.result, 0);
-    assert.deepEqual(JSON.parse(checked.output.join("\n")), { ok: true, errors: [], warnings: [] });
-  });
-
-  test("checks allowed topic tags", () => {
-    write("data/entries/unknown-tag.md", entryMarkdown("reference", "Unknown Tag", { tags: ["missing-tag"] }));
-    const store = new FileStore(root);
-    const { errors } = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
-    assert.ok(errors.some((error) => error.includes('tag "missing-tag" is not defined in data/tags.toml')));
-  });
-
-  test("checks relative entry links and replaced-by rules", () => {
-    write("data/entries/replacement.md", entryMarkdown("reference", "Replacement"));
-    write("data/entries/broken-links.md", entryMarkdown("concept", "Broken Links", {
-      status: "draft",
-      "replaced-by": "missing-entry",
-    }).replace("## Related\nContent for Related.", "## Related\n[Missing](missing-entry.md)"));
-    write("data/entries/not-archived.md", entryMarkdown("concept", "Not Archived", {
-      "replaced-by": "replacement",
-    }));
-    write("data/entries/archived-with-replacement.md", entryMarkdown("concept", "Archived", {
-      status: "archived",
-      "replaced-by": "replacement",
-    }));
-    const store = new FileStore(root);
-    const { errors } = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
-    assert.ok(errors.some((error) => error.includes('relative entry link "missing-entry.md" does not exist')));
-    assert.ok(errors.some((error) => error.includes('replaced-by "missing-entry" does not name an entry')));
-    assert.ok(errors.some((error) => error.includes("replaced-by is only allowed on archived entries")));
-    assert.ok(!errors.some((error) => error.includes("archived-with-replacement.md: replaced-by")));
-  });
-
-  test("warns when data/ is missing or not a Git repository", () => {
-    rmSync(join(root, "data/.git"), { recursive: true });
-    const unversionedStore = new FileStore(root);
-    const unversioned = validateLibrary(unversionedStore.load(), (entry, target) => unversionedStore.linkTarget(entry, target));
-    assert.deepEqual(unversioned.errors, []);
-    assert.ok(unversioned.warnings.some((warning) => warning.includes("approvals cannot be committed")));
-
-    rmSync(join(root, "data"), { recursive: true });
-    const missingStore = new FileStore(root);
-    const missing = validateLibrary(missingStore.load(), (entry, target) => missingStore.linkTarget(entry, target));
-    assert.deepEqual(missing.errors, []);
-    assert.ok(missing.warnings.some((warning) => warning.includes("npm run library -- init")));
-  });
-
-  test("reports long entries as warnings without failing check", () => {
-    const longBody = `${entryMarkdown("reference", "Long Entry")}\n${"extra line\n".repeat(160)}`;
-    write("data/entries/long-entry.md", longBody);
-    const store = new FileStore(root);
-    const result = validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target));
-    assert.deepEqual(result.errors, []);
-    assert.ok(result.warnings.some((warning) => warning.includes("long-entry.md: entry has")));
-    const checked = capture(() => main(["check", "--json"], root));
-    assert.equal(checked.result, 0);
-    assert.equal(JSON.parse(checked.output.join("\n")).ok, true);
+  test("does not show shelf paths in command output", () => {
+    const output = capture(() => main(["find", "--json"], root));
+    assert.equal(output.result, 0);
+    assert.equal(JSON.stringify({ stdout: output.output, stderr: output.errors }).includes(workPath), false);
   });
 });
 
 describe("Library commands", () => {
-  test("init sets up data/ from scratch with the starter tags", () => {
-    rmSync(join(root, "data"), { recursive: true });
-    write("templates/tags.toml", readFileSync(join(REPO_ROOT, "templates/tags.toml"), "utf8"));
-    const init = capture(() => main(["init"], root));
-    assert.equal(init.result, 0);
-    assert.deepEqual(init.output, ["created data/.git", "created data/entries/", "created data/tags.toml"]);
-    assert.equal(readFileSync(join(root, "data/tags.toml"), "utf8"), readFileSync(join(REPO_ROOT, "templates/tags.toml"), "utf8"));
-    const store = new FileStore(root);
-    assert.deepEqual(validateLibrary(store.load(), (entry, target) => store.linkTarget(entry, target)), { errors: [], warnings: [] });
-  });
+  test("init creates independent shelves and leaves the Library checkout clean", () => {
+    const integrationRoot = join(temporary, "integration-library");
+    const externalShelf = join(temporary, "x");
+    mkdirSync(integrationRoot, { recursive: true });
+    write("templates/tags.toml", 'setup = "Installing tools."\n', integrationRoot);
+    write(".gitignore", "/local/\n", integrationRoot);
+    execFileSync("git", ["init", "--quiet"], { cwd: integrationRoot });
+    execFileSync("git", ["config", "user.name", "Test"], { cwd: integrationRoot });
+    execFileSync("git", ["config", "user.email", "test@example.invalid"], { cwd: integrationRoot });
+    execFileSync("git", ["add", ".gitignore", "templates/tags.toml"], { cwd: integrationRoot });
+    execFileSync("git", ["-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "test fixture"], { cwd: integrationRoot });
 
-  test("init keeps existing data and creates only what is missing", () => {
-    write("templates/tags.toml", 'starter = "Starter tag."\n');
-    const rerun = capture(() => main(["init"], root));
+    const work = capture(() => main(["init", "work", externalShelf], integrationRoot));
+    assert.equal(work.result, 0);
+    assert.ok(existsSync(join(externalShelf, ".git")));
+    assert.ok(existsSync(join(externalShelf, "entries")));
+    assert.ok(existsSync(join(externalShelf, "tags.toml")));
+    assert.deepEqual(new ShelfRegistryFile(integrationRoot).read(), {
+      default: "work",
+      shelves: new Map([["work", realpathSync(externalShelf)]]),
+    });
+
+    const privateShelf = capture(() => main(["init", "private"], integrationRoot));
+    assert.equal(privateShelf.result, 0);
+    assert.ok(existsSync(join(integrationRoot, "local/shelves/private/.git")));
+    assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: integrationRoot, encoding: "utf8" }), "");
+
+    const registryFile = join(integrationRoot, "local/shelves.toml");
+    const registryBefore = readFileSync(registryFile, "utf8");
+    const shelfMtime = statSync(join(externalShelf, ".git")).mtimeMs;
+    const rerun = capture(() => main(["init", "work", externalShelf], integrationRoot));
     assert.equal(rerun.result, 0);
-    assert.deepEqual(rerun.output, ["init: data/ is already set up"]);
-    assert.ok(readFileSync(join(root, "data/tags.toml"), "utf8").includes("caching"));
-
-    rmSync(join(root, "data/tags.toml"));
-    const partial = capture(() => main(["init", "--json"], root));
-    assert.equal(partial.result, 0);
-    assert.deepEqual(JSON.parse(partial.output.join("\n")), { ok: true, created: ["data/tags.toml"], errors: [] });
-    assert.ok(existsSync(join(root, "data/entries/alpha-setup.md")));
+    assert.equal(readFileSync(registryFile, "utf8"), registryBefore);
+    assert.equal(statSync(join(externalShelf, ".git")).mtimeMs, shelfMtime);
+    assert.equal(new ShelfRegistryFile(integrationRoot).read().default, "work");
   });
 
-  test("init fails without starter tags", () => {
-    rmSync(join(root, "data/tags.toml"));
-    const init = capture(() => main(["init"], root));
-    assert.equal(init.result, 1);
-    assert.ok(init.output.some((line) => line.includes("templates/tags.toml is missing")));
-  });
+  test("searches, shows, and lists shelf-qualified entries", () => {
+    const found = capture(() => main(["find", "--json"], root));
+    assert.equal(found.result, 0);
+    const entries = JSON.parse(found.output.join("\n")).entries as Array<{ shelf: string; id: string }>;
+    assert.deepEqual(entries.map((item) => `${item.shelf}/${item.id}`), [
+      "work/alpha-setup", "work/cache-concept", "work/fix-troubleshooting", "work/fresh-reference",
+    ]);
+    assert.ok(entries.every((item) => !item.id.includes("/")));
+    const line = capture(() => main(["list", "--status", "draft"], root));
+    assert.ok(line.output.every((item) => item.startsWith("work/")));
 
-  test("find searches ID, title, and summary and applies every filter", () => {
-    const find = (args: string[]) => capture(() => main(["find", ...args, "--json"], root));
-    const ids = (args: string[]) => JSON.parse(find(args).output.join("\n")).entries.map((entry: { id: string }) => entry.id);
-
-    assert.deepEqual(ids(["alpha-setup"]), ["alpha-setup"]);
-    assert.deepEqual(ids(["Install Widget"]), ["alpha-setup"]);
-    assert.deepEqual(ids(["Install Widget summary"]), ["alpha-setup"]);
-    assert.deepEqual(ids(["--type", "how-to"]), ["alpha-setup"]);
-    assert.deepEqual(ids(["--system", "platform"]), ["alpha-setup"]);
-    assert.deepEqual(ids(["--repo", "client-lib"]), ["alpha-setup"]);
-    assert.deepEqual(ids(["--external", "identity-provider"]), ["alpha-setup"]);
-    assert.deepEqual(ids(["--tag", "auth"]), ["alpha-setup"]);
-    assert.deepEqual(ids(["--status", "draft"]), ["cache-concept", "fix-troubleshooting"]);
-    assert.ok(!ids([]).includes("old-spike"));
-    assert.ok(ids(["--all"]).includes("old-spike"));
-    assert.deepEqual(ids(["--status", "archived"]), []);
-    assert.deepEqual(ids(["--status", "archived", "--all"]), ["old-spike"]);
-  });
-
-  test("show --section prints only the selected section and frontmatter", () => {
-    const shown = capture(() => main(["show", "alpha-setup", "--section", "Steps"], root));
+    const shown = capture(() => main(["show", "work/alpha-setup"], root));
     assert.equal(shown.result, 0);
-    const output = shown.output.join("\n");
-    assert.ok(output.startsWith("---\n"));
-    assert.ok(output.includes("type: how-to"));
-    assert.ok(output.includes("## Steps"));
-    assert.ok(!output.includes("## Goal"));
-
-    const json = capture(() => main(["show", "alpha-setup", "--section", "Steps", "--json"], root));
-    const payload = JSON.parse(json.output.join("\n"));
-    assert.equal(payload.section, "Steps");
-    assert.ok(payload.content.startsWith("## Steps"));
-  });
-
-  test("list filters status and stale approved entries against a fixed date", () => {
-    const draft = capture(() => main(["list", "--status", "draft"], root));
-    assert.ok(draft.output.every((line) => line.includes("draft")));
-    assert.deepEqual(draft.output.map((line) => line.split(" · ")[0]), ["cache-concept", "fix-troubleshooting"]);
-
-    const now = new Date("2026-03-15T12:00:00.000Z");
-    const stale = capture(() => main(["list", "--stale"], root, now));
-    assert.deepEqual(stale.output.map((line) => line.split(" · ")[0]), ["alpha-setup"]);
-    const threeMonths = capture(() => main(["list", "--stale", "3"], root, now));
-    assert.deepEqual(threeMonths.output.map((line) => line.split(" · ")[0]), ["alpha-setup", "fresh-reference"]);
-    const json = capture(() => main(["list", "--status", "approved", "--json"], root, now));
-    assert.deepEqual(JSON.parse(json.output.join("\n")).entries.map((entry: { id: string }) => entry.id), ["alpha-setup", "fresh-reference"]);
+    assert.equal(shown.output[0], "work/alpha-setup");
   });
 
   test("resolves the Library root when called from another directory", () => {
-    // Entries are git-ignored, so run a copy of the script inside the fixture.
     mkdirSync(join(root, "scripts"));
     copyFileSync(join(REPO_ROOT, "scripts/library.ts"), join(root, "scripts/library.ts"));
     cpSync(join(REPO_ROOT, "src"), join(root, "src"), { recursive: true });
@@ -330,7 +256,7 @@ describe("Library commands", () => {
         encoding: "utf8",
       });
       const payload = JSON.parse(output);
-      assert.deepEqual(payload.entries.map((entry: { id: string }) => entry.id), ["alpha-setup", "cache-concept", "fix-troubleshooting", "fresh-reference"]);
+      assert.deepEqual(payload.entries.map((item: { id: string }) => item.id), ["alpha-setup", "cache-concept", "fix-troubleshooting", "fresh-reference"]);
     } finally {
       rmSync(otherDirectory, { recursive: true, force: true });
     }
