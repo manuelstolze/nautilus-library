@@ -18,7 +18,7 @@ nautilus-library/
 │   ├── entries/<id>.md
 │   └── tags.toml
 ├── src/
-│   ├── domain/               # entry rules, parsing, validation, and queries
+│   ├── domain/               # entry rules, parsing, validation, queries, and transitions
 │   ├── commands/             # use cases and ports
 │   └── adapters/             # file, Git, and CLI adapters
 ├── scripts/library.ts        # command entry point
@@ -109,16 +109,16 @@ testing = "Testing software and systems."
 
 Only the owner approves, as [Rule I](../CONSTITUTION.md#i-only-the-owner-approves) requires.
 
-1. An agent drafts an entry with `status: draft`.
+1. An agent drafts an entry with `library add`, which sets `status: draft`.
 2. Drafts wait in the review queue. The agent may offer the owner a review of the drafts it wrote. The owner reviews the queue whenever they ask; `library list --status draft` lists the drafts.
-3. After approval, the agent sets `status: approved` and `reviewed` to the current date, then commits on the entry's shelf with `git -C <shelf-path>`.
+3. After the owner approves an entry, the agent runs `library approve <id>`. It sets `status: approved` and `reviewed` to the current date, and commits on the entry's shelf. The command cannot tell whether the owner approved; the `library` skill asks first.
 4. Drafts that were not approved stay drafts. `library list --status draft` shows them for a later review.
 
 ### Changes to approved entries
 
-Small fixes do not need a new approval. A small fix is a typo, a wording change that keeps the meaning, formatting, or a broken link. The shelf commit message names the fix, for example `✏️ fix(library): typo in node-setup`.
+Small fixes do not need a new approval. A small fix is a typo, a wording change that keeps the meaning, formatting, or a broken link. `library edit --small-fix` keeps the entry's status and commits `✏️ fix(library): small fix in <id>`.
 
-Any change in meaning sets the entry back to `draft` and needs a new approval. Re-approving sets a new `reviewed` date.
+Any change in meaning sets the entry back to `draft` and needs a new approval: `library edit` without `--small-fix` and `library retype` set an approved entry to `draft` and keep its `reviewed` date. Re-approving with `library approve` sets a new `reviewed` date.
 
 ### Staleness
 
@@ -136,6 +136,19 @@ Any change in meaning sets the entry back to `draft` and needs a new approval. R
 | `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. |
 | `shelves` | List shelf names, default status, entry counts, and status. `--json` prints the same fields. |
 | `init <name> [path] [--default]` | Create or register a shelf. Without a path, use `local/shelves/<name>/`. The first shelf becomes the default. |
+
+The write commands change one entry or the tags of one shelf. Each validates the result with the `check` rules of that shelf before it writes, and writes nothing when there are errors. Each write replaces the file atomically, then commits only that file on the shelf and leaves other changes on the shelf alone. Every write command takes `--shelf <name>` and `--json`. `add` and `tag add` use the default shelf without `--shelf`; the other commands find the entry as `show` does. Content comes from stdin.
+
+| Command | Purpose | Refuses | Commit message |
+| --- | --- | --- | --- |
+| `add <type> <id>` | Read a whole entry from stdin, set the type and `status: draft`, and remove `reviewed`. | An existing ID on the shelf or an ID that is not lowercase kebab-case. | `📝 docs(library): draft <id>` |
+| `edit <id> [--section <name>] [--small-fix]` | Replace the whole entry, or one section's content, from stdin. An approved entry becomes a `draft` and keeps `reviewed`; `--small-fix` keeps the status. | An archived entry, an unknown section, and a whole-entry edit that changes the type. | `📝 docs(library): change <id>`, or `✏️ fix(library): small fix in <id>` with `--small-fix` |
+| `retype <id> <type>` | Read the new title and sections from stdin, keep the other frontmatter, and set the new type and `status: draft`. | An archived entry and an unchanged type. | `📝 docs(library): retype <id> as <type>` |
+| `approve <id>` | Set `status: approved` and `reviewed` to today. Re-approving sets a new date. | An archived entry and an entry that fails the check. | `📝 docs(library): approve <id>` |
+| `archive <id> [--replaced-by <id>]` | Set `status: archived` and, when given, `replaced-by`. | An entry that is already archived, and a replacement that is not on the same shelf or is archived. | `📝 docs(library): archive <id>` |
+| `tag add <name> <meaning>` | Append `<name> = "<meaning>"` to the shelf's `tags.toml`, keeping all existing text. | A name that is not lowercase kebab-case, an existing name, and an empty meaning. | `📝 docs(library): add tag <name>` |
+
+A write command prints `<shelf>/<id> · <status>`, or with `--json` an object with `shelf`, `id`, and `status`; `tag add` prints the tag name and `added`. It never prints a path. Refusals and validation errors exit with code 1 and write nothing. Empty stdin, a missing shelf, an unknown or ambiguous entry ID, or invalid arguments exit with code 2 before anything is written. A shelf that is not a Git repository also exits with code 2. When the commit fails after the write, the command keeps the file, names the failed commit and its reason, and exits with code 1. A write that changes nothing writes and commits nothing.
 
 `check` reports:
 
@@ -155,12 +168,12 @@ Any change in meaning sets the entry back to `draft` and needs a new approval. R
 `.agents/skills/library/SKILL.md` tells agents how to:
 
 - Find knowledge with `find` and `show --section` before reading whole entries.
-- Draft an entry from its type's template and run `library check`.
+- Draft an entry from its type's template with `add`, after confirming the shelf with the owner.
 - Offer the owner a review of its drafts and review the queue when the owner asks.
-- Make small fixes, and set an entry back to `draft` when its meaning changes.
-- Archive an entry, with `replaced-by` when a newer entry exists.
+- Change entries with `edit` and `retype`, and use `--small-fix` only for small fixes.
+- Approve with `approve`, archive with `archive`, and add tags with `tag add`.
 
-Archiving and approving always need the owner's confirmation.
+The skill writes only through these commands. Approving, archiving, and adding a tag always need the owner's confirmation.
 
 ## Git
 
@@ -174,7 +187,7 @@ npm run library -- init private
 
 This creates `local/shelves/private/`, its Git repository, `entries/`, and starter `tags.toml`. The first registered shelf becomes the default. Use `npm run library -- shelves` to inspect registered names, entry counts, and status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf.
 
-`init <name> [path]` creates only missing parts when the path is not already a shelf. It never overwrites a file and does not commit. A path that already has its own Git repository is only registered. Commit from the shelf path, for example `git -C <shelf-path> add entries/node-setup.md` and `git -C <shelf-path> commit`. Shelves have no remote by default, so back them up yourself.
+`init <name> [path]` creates only missing parts when the path is not already a shelf. It never overwrites a file and does not commit. A path that already has its own Git repository is only registered. The write commands commit their own changes on the shelf. If such a commit fails, the change stays written, and the owner commits it on the shelf by hand. Shelves have no remote by default, so back them up yourself.
 
 The Library no longer reads `data/`. If that folder remains, `check` warns. Move entries by hand and register the old folder with `init <name> <path>`.
 
@@ -182,7 +195,6 @@ The Library no longer reads `data/`. If that folder remains, `check` warns. Move
 
 - Moving existing research from other projects.
 - Attachments such as diagrams or files.
-- Script commands that write entries. `init` creates shelves, but does not write entries.
 - Checking `sonar` IDs.
 
 ## Open points

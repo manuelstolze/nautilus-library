@@ -67,7 +67,7 @@ tags: setup
 Ask an agent, for example Pi or Claude, from this repository. The `library` skill handles the request:
 
 - "What do we know about `<topic>`?" finds matching entries and reads only the sections needed.
-- "Write down how to `<task>`" drafts an entry from its type's template and runs `library check`.
+- "Write down how to `<task>`" drafts an entry from its type's template with `library add`.
 - "Show the drafts" lists drafts awaiting review. The agent approves an entry only after you confirm it.
 - "Archive `<id>`" asks first, and points to a newer entry when there is one.
 
@@ -80,16 +80,24 @@ npm run --silent library -- list [--status <status>] [--stale [months]] [--shelf
 npm run --silent library -- check [--shelf <name>]
 npm run --silent library -- shelves [--json]
 npm run --silent library -- init <name> [path] [--default]
+npm run --silent library -- add <type> <id> [--shelf <name>] < entry.md
+npm run --silent library -- edit <id|shelf/id> [--section <name>] [--small-fix] < content.md
+npm run --silent library -- retype <id|shelf/id> <type> < body.md
+npm run --silent library -- approve <id|shelf/id>
+npm run --silent library -- archive <id|shelf/id> [--replaced-by <id>]
+npm run --silent library -- tag add <name> <meaning> [--shelf <name>]
 ```
 
-Find and list print qualified IDs such as `work/node-setup`. Add `--json` when another tool reads a result; JSON keeps `id` bare and adds `shelf`. A bare ID works with `show` when it occurs on one shelf. Use `<shelf>/<id>` when it is not unique. Each line in `shelves` reports the shelf name, default status, entry count, and Git status. No command prints a shelf path. Commit entries and tag changes on their shelf with `git -C <shelf-path>`.
+Find and list print qualified IDs such as `work/node-setup`. Add `--json` when another tool reads a result; JSON keeps `id` bare and adds `shelf`. A bare ID works with `show` when it occurs on one shelf. Use `<shelf>/<id>` when it is not unique. Each line in `shelves` reports the shelf name, default status, entry count, and Git status. No command prints a shelf path.
+
+`add`, `edit`, `retype`, `approve`, `archive`, and `tag add` write entries and tags. Each checks the result first and writes nothing when there are errors. It then commits only the file it changed on its shelf and prints `<shelf>/<id> · <status>`. Content comes from stdin. `edit --small-fix` keeps an entry's status; other edits and `retype` set an approved entry back to `draft`. See [docs/structure.md](docs/structure.md#the-library-script) for refusals and commit messages.
 
 ## Requirements
 
 | Needs | Without it |
 | --- | --- |
 | Node 26 or later | The `library` script does not run. The Markdown entries stay readable. |
-| Git | `init` cannot create a shelf, and approvals cannot be committed on it. |
+| Git | `init` cannot create a shelf, and the write commands cannot commit on it. |
 
 ## Setup
 
@@ -104,7 +112,7 @@ npm run check
 
 Use `npm run library -- shelves` to see shelf names, entry counts, and status. Use `--shelf <name>` on `find`, `list`, `show`, and `check` to limit a command to one shelf. The commands never print shelf paths.
 
-The Library starts empty. Ask the `library` skill to draft entries, or write them from `templates/`. Each shelf has no remote by default, so back it up yourself. The old `data/` folder is not used. If it exists, `check` warns. Move entries by hand, register the folder with `init <name> <path>`, then remove `data/` when it is empty.
+The Library starts empty. Ask the `library` skill to draft entries, or pipe an entry written from `templates/` to `add`. Each shelf has no remote by default, so back it up yourself. The old `data/` folder is not used. If it exists, `check` warns. Move entries by hand, register the folder with `init <name> <path>`, then remove `data/` when it is empty.
 
 Skills live in `.agents/skills/`. For Claude Code, link them into the ignored `.claude/skills/`:
 

@@ -8,7 +8,7 @@ import { ShelfRegistryFile } from "../src/adapters/shelf-registry.ts";
 import { main } from "../scripts/library.ts";
 
 type GoldenResult = { exitCode: number; stdout: string[]; stderr: string[] };
-type Case = { name: string; args: string[]; fixture?: FixtureOptions };
+type Case = { name: string; args: string[]; fixture?: FixtureOptions; stdin?: string };
 type FixtureOptions = {
   noShelves?: boolean;
   missingPrivate?: boolean;
@@ -20,6 +20,8 @@ type FixtureOptions = {
 };
 
 const GOLDEN_PATH = new URL("./golden/outputs.json", import.meta.url);
+const NEW_ENTRY = "---\ntype: how-to\nsummary: Set up Node.\nstatus: draft\ntags: setup\n---\n\n# Set up Node\n\n## Goal\nNode runs.\n\n## Prerequisites\nNone.\n\n## Steps\nInstall it.\n\n## Check\nRun it.\n";
+const RETYPED_BODY = "# Caching fails\n\n## Symptom\nStale data.\n\n## Cause\nNo expiry.\n\n## Fix\nSet an expiry.\n";
 const CASES: Case[] = [
   { name: "find-all-shelves", args: ["find"] },
   { name: "find-text", args: ["find", "Widget"] },
@@ -55,6 +57,22 @@ const CASES: Case[] = [
   { name: "usage-missing-show-id", args: ["show"] },
   { name: "usage-init-missing-name", args: ["init"] },
   { name: "usage-unknown-option", args: ["find", "--unknown"] },
+  { name: "add-entry", args: ["add", "how-to", "node-setup"], stdin: NEW_ENTRY },
+  { name: "add-duplicate", args: ["add", "how-to", "cache-concept"], stdin: NEW_ENTRY },
+  { name: "add-empty-stdin", args: ["add", "how-to", "node-setup"], stdin: "" },
+  { name: "edit-section", args: ["edit", "work/alpha-setup", "--section", "Goal"], stdin: "A new goal.\n" },
+  { name: "edit-small-fix", args: ["edit", "work/alpha-setup", "--section", "Goal", "--small-fix"], stdin: "A fixed goal.\n" },
+  { name: "edit-archived", args: ["edit", "old-spike", "--section", "Answer"], stdin: "New answer.\n" },
+  { name: "edit-ambiguous", args: ["edit", "alpha-setup", "--section", "Goal"], stdin: "A new goal.\n" },
+  { name: "retype-entry", args: ["retype", "cache-concept", "troubleshooting"], stdin: RETYPED_BODY },
+  { name: "retype-unchanged", args: ["retype", "cache-concept", "concept"], stdin: RETYPED_BODY },
+  { name: "approve-entry", args: ["approve", "fix-troubleshooting"] },
+  { name: "approve-archived", args: ["approve", "old-spike"] },
+  { name: "archive-entry", args: ["archive", "fix-troubleshooting", "--replaced-by", "fresh-reference"] },
+  { name: "archive-foreign-replacement", args: ["archive", "fix-troubleshooting", "--replaced-by", "private/private-entry"] },
+  { name: "tag-add", args: ["tag", "add", "billing", "Billing and invoices."] },
+  { name: "tag-add-duplicate", args: ["tag", "add", "setup", "Again."] },
+  { name: "usage-add-missing-id", args: ["add", "how-to"] },
 ];
 
 let temporary: string;
@@ -102,6 +120,9 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelfPaths: 
   shelfPaths.push(workPath);
   mkdirSync(workPath, { recursive: true });
   execFileSync("git", ["init", "--quiet", workPath]);
+  for (const [key, value] of [["user.name", "Test"], ["user.email", "test@example.invalid"], ["commit.gpgsign", "false"]]) {
+    execFileSync("git", ["-C", workPath, "config", key, value]);
+  }
   const registry = new ShelfRegistryFile(root);
   registry.register("work", workPath, true);
   write(root, "local/shelves/work/tags.toml", options.errors ? "not valid TOML = [\n" : 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
@@ -144,7 +165,7 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelfPaths: 
   return { root, shelfPaths };
 }
 
-function capture(root: string, shelfPaths: string[], args: string[]): GoldenResult {
+function capture(root: string, shelfPaths: string[], args: string[], stdin = ""): GoldenResult {
   const stdout: string[] = [];
   const stderr: string[] = [];
   const originalLog = console.log;
@@ -152,7 +173,7 @@ function capture(root: string, shelfPaths: string[], args: string[]): GoldenResu
   console.log = (...values: unknown[]) => stdout.push(values.map(String).join(" "));
   console.error = (...values: unknown[]) => stderr.push(values.map(String).join(" "));
   try {
-    const exitCode = main(args, root, new Date("2026-03-31T12:00:00.000Z"));
+    const exitCode = main(args, root, new Date("2026-03-31T12:00:00.000Z"), { readStdin: () => stdin });
     const output = [...stdout, ...stderr].join("\n");
     assert.equal(output.includes(root), false, `command output contains the Library root: ${output}`);
     for (const path of shelfPaths) assert.equal(output.includes(path), false, `command output contains a shelf path: ${output}`);
@@ -169,7 +190,7 @@ test("matches command output without exposing Library or shelf paths", () => {
     for (const json of [false, true]) {
       const { root, shelfPaths } = makeFixture(item.fixture);
       const args = json ? [...item.args, "--json"] : item.args;
-      actual[`${item.name}:${json ? "json" : "text"}`] = capture(root, shelfPaths, args);
+      actual[`${item.name}:${json ? "json" : "text"}`] = capture(root, shelfPaths, args, item.stdin);
     }
   }
 

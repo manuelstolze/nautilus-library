@@ -472,14 +472,14 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "usage: library <find|show|list|check|init|shelves> [arguments] [--json]"
+      "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]"
     ]
   },
   "usage-unknown-command:json": {
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "usage: library <find|show|list|check|init|shelves> [arguments] [--json]"
+      "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]"
     ]
   },
   "usage-missing-show-id:text": {
@@ -522,6 +522,230 @@
     "stdout": [],
     "stderr": [
       "unknown option for find: --unknown"
+    ]
+  },
+  "add-entry:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/node-setup · draft"
+    ],
+    "stderr": []
+  },
+  "add-entry:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"node-setup\",\n  \"status\": \"draft\"\n}"
+    ],
+    "stderr": []
+  },
+  "add-duplicate:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: entry work/cache-concept already exists"
+    ]
+  },
+  "add-duplicate:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"errors\": [\n    \"entry work/cache-concept already exists\"\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "add-empty-stdin:text": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "add reads its content from stdin, but stdin is empty"
+    ]
+  },
+  "add-empty-stdin:json": {
+    "exitCode": 2,
+    "stdout": [
+      "{\n  \"error\": \"add reads its content from stdin, but stdin is empty\"\n}"
+    ],
+    "stderr": []
+  },
+  "edit-section:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/alpha-setup · draft"
+    ],
+    "stderr": []
+  },
+  "edit-section:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"alpha-setup\",\n  \"status\": \"draft\"\n}"
+    ],
+    "stderr": []
+  },
+  "edit-small-fix:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/alpha-setup · approved"
+    ],
+    "stderr": []
+  },
+  "edit-small-fix:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"alpha-setup\",\n  \"status\": \"approved\"\n}"
+    ],
+    "stderr": []
+  },
+  "edit-archived:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: cannot edit work/old-spike: the entry is archived"
+    ]
+  },
+  "edit-archived:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"old-spike\",\n  \"errors\": [\n    \"cannot edit work/old-spike: the entry is archived\"\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "edit-ambiguous:text": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"
+    ]
+  },
+  "edit-ambiguous:json": {
+    "exitCode": 2,
+    "stdout": [
+      "{\n  \"error\": \"ambiguous entry ID \\\"alpha-setup\\\"; use one of: work/alpha-setup, private/alpha-setup\"\n}"
+    ],
+    "stderr": []
+  },
+  "retype-entry:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/cache-concept · draft"
+    ],
+    "stderr": []
+  },
+  "retype-entry:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"status\": \"draft\"\n}"
+    ],
+    "stderr": []
+  },
+  "retype-unchanged:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: work/cache-concept already has type concept"
+    ]
+  },
+  "retype-unchanged:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"errors\": [\n    \"work/cache-concept already has type concept\"\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "approve-entry:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/fix-troubleshooting · approved"
+    ],
+    "stderr": []
+  },
+  "approve-entry:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"fix-troubleshooting\",\n  \"status\": \"approved\"\n}"
+    ],
+    "stderr": []
+  },
+  "approve-archived:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: cannot approve work/old-spike: the entry is archived"
+    ]
+  },
+  "approve-archived:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"old-spike\",\n  \"errors\": [\n    \"cannot approve work/old-spike: the entry is archived\"\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "archive-entry:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/fix-troubleshooting · archived"
+    ],
+    "stderr": []
+  },
+  "archive-entry:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"fix-troubleshooting\",\n  \"status\": \"archived\"\n}"
+    ],
+    "stderr": []
+  },
+  "archive-foreign-replacement:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: the replacement is not an entry on shelf \"work\""
+    ]
+  },
+  "archive-foreign-replacement:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"fix-troubleshooting\",\n  \"errors\": [\n    \"the replacement is not an entry on shelf \\\"work\\\"\"\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "tag-add:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/billing · added"
+    ],
+    "stderr": []
+  },
+  "tag-add:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"billing\",\n  \"status\": \"added\"\n}"
+    ],
+    "stderr": []
+  },
+  "tag-add-duplicate:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: tag \"setup\" already exists"
+    ]
+  },
+  "tag-add-duplicate:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"setup\",\n  \"errors\": [\n    \"tag \\\"setup\\\" already exists\"\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "usage-add-missing-id:text": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "usage: library add <type> <id> [--shelf <name>] [--json] < entry.md"
+    ]
+  },
+  "usage-add-missing-id:json": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "usage: library add <type> <id> [--shelf <name>] [--json] < entry.md"
     ]
   }
 }

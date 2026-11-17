@@ -13,8 +13,18 @@ import type { InitResult } from "../commands/init.ts";
 import type { ListResult } from "../commands/list.ts";
 import type { ShelvesResult } from "../commands/shelves.ts";
 import type { ShowResult } from "../commands/show.ts";
+import type { WriteResult } from "../commands/write.ts";
 
-export type Command = "find" | "show" | "list" | "check" | "init" | "shelves";
+const COMMANDS = ["find", "show", "list", "check", "init", "shelves", "add", "edit", "retype", "approve", "archive", "tag"] as const;
+export type Command = (typeof COMMANDS)[number];
+export const WRITE_USAGE: Record<"add" | "edit" | "retype" | "approve" | "archive" | "tag", string> = {
+  add: "usage: library add <type> <id> [--shelf <name>] [--json] < entry.md",
+  edit: "usage: library edit <id|shelf/id> [--section <name>] [--small-fix] [--shelf <name>] [--json] < content.md",
+  retype: "usage: library retype <id|shelf/id> <type> [--shelf <name>] [--json] < body.md",
+  approve: "usage: library approve <id|shelf/id> [--shelf <name>] [--json]",
+  archive: "usage: library archive <id|shelf/id> [--replaced-by <id>] [--shelf <name>] [--json]",
+  tag: "usage: library tag add <name> <meaning> [--shelf <name>] [--json]",
+};
 export type Options = {
   command: Command;
   json: boolean;
@@ -34,6 +44,9 @@ export type Options = {
   name?: string;
   path?: string;
   makeDefault: boolean;
+  smallFix: boolean;
+  replacedBy?: string;
+  meaning?: string;
 };
 
 function errorMessage(error: unknown): string {
@@ -46,11 +59,11 @@ function printJson(value: unknown): void {
 
 export function parseArgs(argv: string[]): Options {
   const [commandValue, ...rest] = argv;
-  if (!["find", "show", "list", "check", "init", "shelves"].includes(commandValue)) {
-    throw new Error("usage: library <find|show|list|check|init|shelves> [arguments] [--json]");
+  if (!(COMMANDS as readonly string[]).includes(commandValue)) {
+    throw new Error("usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]");
   }
   const command = commandValue as Command;
-  const options: Options = { command, json: false, all: false, stale: false, months: 6, makeDefault: false };
+  const options: Options = { command, json: false, all: false, stale: false, months: 6, makeDefault: false, smallFix: false };
   const positional: string[] = [];
   const values = new Map<string, string>();
   const valueOptions: Record<Command, string[]> = {
@@ -60,6 +73,12 @@ export function parseArgs(argv: string[]): Options {
     check: ["--shelf"],
     init: [],
     shelves: [],
+    add: ["--shelf"],
+    edit: ["--section", "--shelf"],
+    retype: ["--shelf"],
+    approve: ["--shelf"],
+    archive: ["--replaced-by", "--shelf"],
+    tag: ["--shelf"],
   };
 
   for (let index = 0; index < rest.length; index += 1) {
@@ -70,6 +89,10 @@ export function parseArgs(argv: string[]): Options {
     }
     if (argument === "--default" && command === "init") {
       options.makeDefault = true;
+      continue;
+    }
+    if (argument === "--small-fix" && command === "edit") {
+      options.smallFix = true;
       continue;
     }
     if (argument === "--all" && command === "find") {
@@ -121,6 +144,22 @@ export function parseArgs(argv: string[]): Options {
     if (positional.length < 1 || positional.length > 2) throw new Error("init requires a shelf name and accepts one optional path");
     options.name = positional[0];
     options.path = positional[1];
+  } else if (command === "add") {
+    if (positional.length !== 2) throw new Error(WRITE_USAGE.add);
+    [options.type, options.id] = positional;
+    if (!ENTRY_TYPES.has(options.type as EntryType)) throw new Error("invalid type");
+  } else if (command === "retype") {
+    if (positional.length !== 2) throw new Error(WRITE_USAGE.retype);
+    [options.id, options.type] = positional;
+    if (!ENTRY_TYPES.has(options.type as EntryType)) throw new Error("invalid type");
+  } else if (command === "edit" || command === "approve" || command === "archive") {
+    if (positional.length !== 1) throw new Error(WRITE_USAGE[command]);
+    options.id = positional[0];
+    options.section = values.get("--section");
+    options.replacedBy = values.get("--replaced-by");
+  } else if (command === "tag") {
+    if (positional.length !== 3 || positional[0] !== "add") throw new Error(WRITE_USAGE.tag);
+    [, options.name, options.meaning] = positional;
   } else if (positional.length) {
     throw new Error(`${command} accepts no positional arguments`);
   }
@@ -219,6 +258,24 @@ export function renderShelves(result: ShelvesResult, json: boolean): number {
       const count = `${shelf.entries} ${shelf.entries === 1 ? "entry" : "entries"}`;
       console.log(`${shelf.name}${isDefault} · ${count} · ${shelf.status}`);
     }
+  }
+  return result.exitCode;
+}
+
+/** Prints `<shelf>/<id> · <status>`, or JSON with `shelf`, `id`, and `status`, and any errors. */
+export function renderWrite(result: WriteResult, json: boolean): number {
+  printWarnings(result.warnings);
+  if (result.error) return renderError(result.error, json);
+  if (json) {
+    const output: Record<string, unknown> = {};
+    if (result.shelf !== undefined) output.shelf = result.shelf;
+    if (result.id !== undefined) output.id = result.id;
+    if (result.status !== undefined) output.status = result.status;
+    if (result.errors.length) output.errors = result.errors;
+    printJson(output);
+  } else {
+    if (result.status !== undefined) console.log(`${result.shelf}/${result.id} · ${result.status}`);
+    for (const error of result.errors) console.error(`ERROR: ${error}`);
   }
   return result.exitCode;
 }

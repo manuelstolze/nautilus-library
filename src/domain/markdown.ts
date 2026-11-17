@@ -1,4 +1,10 @@
-import { LIST_FIELDS, type Frontmatter, type Section } from "./entry.ts";
+import { LIST_FIELDS, entryFile, type Entry, type FieldValue, type Frontmatter, type Section } from "./entry.ts";
+
+export function parseFieldValue(key: string, value: string): FieldValue {
+  return LIST_FIELDS.has(key)
+    ? value.split(",").map((item) => item.trim()).filter(Boolean)
+    : value;
+}
 
 export function readFrontmatter(raw: string, label: string, errors: string[]): {
   frontmatter: Frontmatter;
@@ -34,9 +40,7 @@ export function readFrontmatter(raw: string, label: string, errors: string[]): {
       errors.push(`${label}: duplicate frontmatter field ${JSON.stringify(key)}`);
       continue;
     }
-    frontmatter[key] = LIST_FIELDS.has(key)
-      ? value.split(",").map((item) => item.trim()).filter(Boolean)
-      : value;
+    frontmatter[key] = parseFieldValue(key, value);
   }
 
   return {
@@ -46,10 +50,11 @@ export function readFrontmatter(raw: string, label: string, errors: string[]): {
   };
 }
 
-export function markdownStructure(body: string): { title: string | null; sections: Section[] } {
-  const lines = body.split("\n");
+export type SectionRange = { name: string; start: number; end: number };
+
+function headings(lines: string[]): Array<{ level: number; name: string; line: number }> {
   let fence: "```" | "~~~" | null = null;
-  const headings: Array<{ level: number; name: string; line: number }> = [];
+  const found: Array<{ level: number; name: string; line: number }> = [];
   for (const [index, line] of lines.entries()) {
     const fenceMatch = line.match(/^\s*(```|~~~)/);
     if (fenceMatch) {
@@ -59,17 +64,79 @@ export function markdownStructure(body: string): { title: string | null; section
     }
     if (fence) continue;
     const match = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
-    if (match) headings.push({ level: match[1].length, name: match[2].trim(), line: index });
+    if (match) found.push({ level: match[1].length, name: match[2].trim(), line: index });
   }
+  return found;
+}
 
-  const title = headings[0]?.level === 1 && headings[0].name ? headings[0].name : null;
-  const sectionHeads = headings.filter((heading) => heading.level === 2);
-  const sections = sectionHeads.map((heading, index) => {
-    const next = sectionHeads[index + 1];
-    return {
-      name: heading.name,
-      content: lines.slice(heading.line, next?.line ?? lines.length).join("\n").trimEnd(),
-    };
-  });
+/** Returns each second-level section as a line range of the body: the heading line up to the next section. */
+export function sectionRanges(body: string): SectionRange[] {
+  const lines = body.split("\n");
+  const sectionHeads = headings(lines).filter((heading) => heading.level === 2);
+  return sectionHeads.map((heading, index) => ({
+    name: heading.name,
+    start: heading.line,
+    end: sectionHeads[index + 1]?.line ?? lines.length,
+  }));
+}
+
+export function markdownStructure(body: string): { title: string | null; sections: Section[] } {
+  const lines = body.split("\n");
+  const found = headings(lines);
+  const title = found[0]?.level === 1 && found[0].name ? found[0].name : null;
+  const sections = sectionRanges(body).map((range) => ({
+    name: range.name,
+    content: lines.slice(range.start, range.end).join("\n").trimEnd(),
+  }));
   return { title, sections };
+}
+
+/** Parses Markdown text into an entry on a shelf. Parse errors are added to `errors`. */
+export function parseEntry(shelf: string, id: string, raw: string, errors: string[]): Entry {
+  const file = `${shelf}/${entryFile(id)}`;
+  const parsed = readFrontmatter(raw, file, errors);
+  return { shelf, id, file, raw, ...parsed, ...markdownStructure(parsed.body) };
+}
+
+function formatFieldValue(value: FieldValue): string {
+  return Array.isArray(value) ? value.join(", ") : value;
+}
+
+function sameFieldValue(left: FieldValue, right: FieldValue): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/**
+ * Writes `frontmatter` back into the layout of `frontmatterRaw`. Lines of unchanged
+ * fields, blank lines, and lines that are not fields stay as they are. A changed field
+ * replaces its line, a removed field drops its line, and a new field is added last.
+ */
+export function serializeFrontmatter(frontmatterRaw: string, frontmatter: Frontmatter): string {
+  const lines = frontmatterRaw ? frontmatterRaw.split("\n") : ["---", "---", ""];
+  const close = lines.findIndex((line, index) => index > 0 && line.trim() === "---");
+  const output = [lines[0]];
+  const seen = new Set<string>();
+  for (const line of lines.slice(1, close)) {
+    const colon = line.indexOf(":");
+    const key = colon > 0 ? line.slice(0, colon).trim() : "";
+    if (!key || seen.has(key)) {
+      output.push(line);
+      continue;
+    }
+    seen.add(key);
+    if (!Object.hasOwn(frontmatter, key)) continue;
+    const value = frontmatter[key];
+    const original = parseFieldValue(key, line.slice(colon + 1).trim());
+    output.push(sameFieldValue(original, value) ? line : `${key}: ${formatFieldValue(value)}`);
+  }
+  for (const [key, value] of Object.entries(frontmatter)) {
+    if (!seen.has(key)) output.push(`${key}: ${formatFieldValue(value)}`);
+  }
+  output.push(...lines.slice(close));
+  return output.join("\n");
+}
+
+/** Writes an entry back to Markdown, keeping its field order and unchanged text. */
+export function serializeEntry(entry: Pick<Entry, "frontmatterRaw" | "frontmatter" | "body">): string {
+  return serializeFrontmatter(entry.frontmatterRaw, entry.frontmatter) + entry.body;
 }
