@@ -20,11 +20,24 @@ export interface LibraryStore {
   linkTarget(entry: Entry, target: string): LinkFact;
   createEntriesFolder(): { created: boolean; error?: string };
   copyStarterTags(): { created: boolean; error?: string };
+  /** The raw text of the shelf's tags.toml, or "" when the file is missing. */
+  readTags(): { text: string; error?: string };
+  /** Writes an entry atomically: the old file stays whole until the new one replaces it. */
+  writeEntry(id: string, raw: string): { error?: string };
+  /** Writes the shelf's tags.toml atomically. */
+  writeTags(text: string): { error?: string };
 }
 
 export interface GitRepository {
   isRepository(): boolean;
   init(): { created: boolean; error?: string };
+  /** Stages and commits only this file, relative to the shelf, and leaves other changes alone. */
+  commit(relativeFile: string, message: string): { error?: string };
+}
+
+/** Text that a command reads, such as standard input. */
+export interface Input {
+  readStdin(): string;
 }
 
 export type ShelfAdapters = { store: LibraryStore; git: GitRepository };

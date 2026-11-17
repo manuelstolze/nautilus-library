@@ -24,6 +24,36 @@ export class GitCli implements GitRepository {
     }
   }
 
+  commit(relativeFile: string, message: string): { error?: string } {
+    const add = this.git(["add", "--", relativeFile]);
+    if (add.error) return { error: `could not stage ${this.shelfName}/${relativeFile}: ${add.error}` };
+    const commit = this.git(["commit", "--quiet", "--only", "-m", message, "--", relativeFile]);
+    if (commit.error) return { error: `could not commit ${this.shelfName}/${relativeFile}: ${commit.error}` };
+    return {};
+  }
+
+  /** Runs Git in the shelf and returns its error output with the shelf path left out. */
+  private git(args: string[]): { error?: string } {
+    const result = spawnSync("git", ["-C", this.shelfPath, ...args], { encoding: "utf8" });
+    if (!result.error && result.status === 0) return {};
+    const output = (result.stderr || result.stdout || "").trim() || (result.error ? "git could not run" : `git exited with ${result.status}`);
+    return { error: this.withoutPaths(output.split("\n").slice(0, 5).join(" ")) };
+  }
+
+  private withoutPaths(text: string): string {
+    const paths = [this.shelfPath];
+    try {
+      paths.push(realpathSync(this.shelfPath));
+    } catch {
+      // The shelf path does not resolve; its plain form is enough.
+    }
+    let clean = text;
+    for (const path of paths.sort((left, right) => right.length - left.length)) {
+      clean = clean.split(path).join(`<shelf ${this.shelfName}>`);
+    }
+    return clean;
+  }
+
   init(): { created: boolean; error?: string } {
     if (this.isRepository()) return { created: false };
     if (existsSync(resolve(this.shelfPath, ".git"))) {

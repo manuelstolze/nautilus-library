@@ -1,4 +1,5 @@
-import { checkIdForm, type Entry } from "../../src/domain/entry.ts";
+import { parse as parseToml } from "smol-toml";
+import { checkIdForm, entryFile, type Entry } from "../../src/domain/entry.ts";
 import { markdownStructure, readFrontmatter } from "../../src/domain/markdown.ts";
 import type { ShelfSnapshot, ShelfStatus } from "../../src/domain/library.ts";
 import type { LinkFact } from "../../src/domain/validation.ts";
@@ -13,6 +14,10 @@ export class MemoryStore implements LibraryStore {
   starterTagsAvailable = true;
   createEntriesFolderCalls = 0;
   copyStarterTagsCalls = 0;
+  /** Raw tags.toml text; when unset, it is built from `tags`. */
+  tagsText?: string;
+  writeError?: string;
+  readonly writes: string[] = [];
 
   constructor(public readonly name = "work") {}
 
@@ -83,5 +88,27 @@ export class MemoryStore implements LibraryStore {
     this.tags.clear();
     this.tags.add("setup");
     return { created: true };
+  }
+
+  readTags(): { text: string; error?: string } {
+    if (!this.tagsFileExists) return { text: "" };
+    return { text: this.tagsText ?? [...this.tags].map((tag) => `${tag} = "${tag} meaning."\n`).join("") };
+  }
+
+  writeEntry(id: string, raw: string): { error?: string } {
+    if (this.writeError) return { error: this.writeError };
+    this.entryFiles.set(entryFile(id), raw);
+    this.writes.push(entryFile(id));
+    return {};
+  }
+
+  writeTags(text: string): { error?: string } {
+    if (this.writeError) return { error: this.writeError };
+    this.tagsText = text;
+    this.tagsFileExists = true;
+    this.tags.clear();
+    for (const tag of Object.keys(parseToml(text))) this.tags.add(tag);
+    this.writes.push("tags.toml");
+    return {};
   }
 }

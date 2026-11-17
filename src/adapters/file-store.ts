@@ -1,7 +1,8 @@
-import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseToml } from "smol-toml";
-import { checkIdForm, type Entry } from "../domain/entry.ts";
+import { TAGS_FILE, checkIdForm, entryFile, type Entry } from "../domain/entry.ts";
 import { markdownStructure, readFrontmatter } from "../domain/markdown.ts";
 import type { ShelfSnapshot } from "../domain/library.ts";
 import type { LinkFact } from "../domain/validation.ts";
@@ -71,7 +72,8 @@ export class FileStore implements LibraryStore {
   }
 
   linkTarget(entry: Entry, target: string): LinkFact {
-    const source = this.paths.get(entry);
+    const source = this.paths.get(entry)
+      ?? (entry.shelf === this.shelfName ? join(this.shelfRoot, entryFile(entry.id)) : undefined);
     if (!source) return { insideEntries: false, exists: false };
     const file = target.split(/[?#]/, 1)[0];
     const destination = resolve(dirname(source), file);
@@ -136,9 +138,42 @@ export class FileStore implements LibraryStore {
     }
   }
 
+  readTags(): { text: string; error?: string } {
+    const path = join(this.shelfRoot, TAGS_FILE);
+    if (!existsSync(path)) return { text: "" };
+    try {
+      return { text: readFileSync(path, "utf8") };
+    } catch {
+      return { text: "", error: `${this.shelfName}/${TAGS_FILE}: cannot read tags` };
+    }
+  }
+
+  writeEntry(id: string, raw: string): { error?: string } {
+    return this.writeAtomically(entryFile(id), raw);
+  }
+
+  writeTags(text: string): { error?: string } {
+    return this.writeAtomically(TAGS_FILE, text);
+  }
+
+  /** Writes a temporary file next to the target and renames it, so no half-written file remains. */
+  private writeAtomically(relativeFile: string, text: string): { error?: string } {
+    const path = join(this.shelfRoot, relativeFile);
+    const temporary = join(dirname(path), `.${basename(path)}.${randomBytes(6).toString("hex")}.tmp`);
+    try {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(temporary, text, { encoding: "utf8", flag: "wx" });
+      renameSync(temporary, path);
+      return {};
+    } catch {
+      rmSync(temporary, { force: true });
+      return { error: `could not write ${this.shelfName}/${relativeFile}` };
+    }
+  }
+
   private loadTags(tags: Set<string>, loadErrors: string[]): void {
-    const path = join(this.shelfRoot, "tags.toml");
-    const label = `${this.shelfName}/tags.toml`;
+    const path = join(this.shelfRoot, TAGS_FILE);
+    const label = `${this.shelfName}/${TAGS_FILE}`;
     if (!existsSync(path)) {
       loadErrors.push(`${label} is missing`);
       return;
