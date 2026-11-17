@@ -79,7 +79,7 @@ npm run library -- init <name>
 
 The first shelf is the default. Use `--default` to select another one. `npm run library -- shelves` lists shelf names, default status, entry counts, and Git status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to limit a command to one shelf. Text output uses `<shelf>/<id>`; JSON keeps `id` bare and adds `shelf`.
 
-Each shelf is an independent local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. Create entries from the template for their type. Keep one entry per file in `<shelf-path>/entries/`. The file name is the ID. Write a summary that is useful on its own, and keep entries under about 150 lines. Use only tags listed in that shelf's `tags.toml`. Commit entry and tag changes with `git -C <shelf-path>`.
+Each shelf is an independent local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. Write entries from the template for their type. The ID is the entry's file name on its shelf. Write a summary that is useful on its own, and keep entries under about 150 lines. Use only tags listed in that shelf's `tags.toml`. Write and commit entries and tags with the `library` write commands: `add`, `edit`, `retype`, `approve`, `archive`, and `tag add`. Each commits only the file it changed on its shelf.
 
 Approval, small fixes, and archiving follow [rule I of the constitution](./CONSTITUTION.md#i-only-the-owner-approves).
 
