@@ -157,10 +157,16 @@ describe("Library check", () => {
       "## Source\nContent for Source.",
       "## Source\n[Private](../../../../../private-shelf/entries/private-entry.md)",
     ), workPath);
+    write("entries/symlink-link.md", entryMarkdown("reference", "Symlink Link").replace(
+      "## Source\nContent for Source.",
+      "## Source\n[Private](linked.md)",
+    ), workPath);
+    symlinkSync(join(privatePath, "entries/private-entry.md"), join(workPath, "entries/linked.md"));
 
     const result = checkLibrary(environment());
     assert.ok(result.result.errors.some((error) => error.includes('work/entries/cross-link.md: tag "secret" is not defined in work/tags.toml')));
     assert.ok(result.result.errors.some((error) => error.includes('work/entries/cross-link.md: relative entry link "../../../../../private-shelf/entries/private-entry.md" points to shelf "private"')));
+    assert.ok(result.result.errors.some((error) => error.includes('work/entries/symlink-link.md: relative entry link "linked.md" points to shelf "private"')));
     assert.ok(result.result.errors.every((error) => !error.includes(temporary)));
   });
 

@@ -1,5 +1,5 @@
-import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseToml } from "smol-toml";
 import { checkIdForm, type Entry } from "../domain/entry.ts";
 import { markdownStructure, readFrontmatter } from "../domain/markdown.ts";
@@ -14,6 +14,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isInside(folder: string, path: string): boolean {
   const offset = relative(folder, path);
   return offset === "" || (offset !== ".." && !offset.startsWith(`..${sep}`) && !isAbsolute(offset));
+}
+
+function realPathOrOriginal(path: string): string {
+  const absolute = resolve(path);
+  let existing = absolute;
+  const suffix: string[] = [];
+  while (!existsSync(existing)) {
+    const parent = dirname(existing);
+    if (parent === existing) return absolute;
+    suffix.unshift(basename(existing));
+    existing = parent;
+  }
+  try {
+    return resolve(realpathSync(existing), ...suffix);
+  } catch {
+    return absolute;
+  }
 }
 
 export class FileStore implements LibraryStore {
@@ -58,19 +75,18 @@ export class FileStore implements LibraryStore {
     if (!source) return { insideEntries: false, exists: false };
     const file = target.split(/[?#]/, 1)[0];
     const destination = resolve(dirname(source), file);
-    const entriesFolder = join(this.shelfRoot, "entries");
-    if (isInside(entriesFolder, destination)) {
+    const destinationForMatch = realPathOrOriginal(destination);
+    const targetShelf = [...this.otherShelves]
+      .filter(([, path]) => isInside(realPathOrOriginal(join(path, "entries")), destinationForMatch))
+      .sort((left, right) => realPathOrOriginal(join(right[1], "entries")).length - realPathOrOriginal(join(left[1], "entries")).length)[0];
+    if (targetShelf && targetShelf[0] !== this.shelfName) {
+      return { insideEntries: false, exists: false, targetShelf: targetShelf[0] };
+    }
+    if (targetShelf) {
       try {
         return { insideEntries: true, exists: existsSync(destination) && statSync(destination).isFile() };
       } catch {
         return { insideEntries: true, exists: false };
-      }
-    }
-
-    for (const [name, path] of this.otherShelves) {
-      if (name === this.shelfName) continue;
-      if (isInside(join(path, "entries"), destination)) {
-        return { insideEntries: false, exists: false, targetShelf: name };
       }
     }
     return { insideEntries: false, exists: false };
