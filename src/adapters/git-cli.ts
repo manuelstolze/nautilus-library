@@ -28,8 +28,23 @@ export class GitCli implements GitRepository {
     const add = this.git(["add", "--", relativeFile]);
     if (add.error) return { error: `could not stage ${this.shelfName}/${relativeFile}: ${add.error}` };
     const commit = this.git(["commit", "--quiet", "--only", "-m", message, "--", relativeFile]);
-    if (commit.error) return { error: `could not commit ${this.shelfName}/${relativeFile}: ${commit.error}` };
+    if (commit.error) {
+      this.unstage(relativeFile);
+      return { error: `could not commit ${this.shelfName}/${relativeFile}: ${commit.error}` };
+    }
     return {};
+  }
+
+  hasUncommittedChanges(relativeFile: string): boolean {
+    const result = spawnSync("git", ["-C", this.shelfPath, "status", "--porcelain", "--", relativeFile], { encoding: "utf8" });
+    return Boolean(result.error) || result.status !== 0 || result.stdout.trim() !== "";
+  }
+
+  /** Puts the index entry of a file back to its last commit, or removes it when it has none. */
+  private unstage(relativeFile: string): void {
+    if (this.git(["reset", "--quiet", "--", relativeFile]).error) {
+      this.git(["rm", "--cached", "--quiet", "--", relativeFile]);
+    }
   }
 
   /** Runs Git in the shelf and returns its error output with the shelf path left out. */

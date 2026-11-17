@@ -92,11 +92,20 @@ export class MemoryStore implements LibraryStore {
 
   readTags(): { text: string; error?: string } {
     if (!this.tagsFileExists) return { text: "" };
-    return { text: this.tagsText ?? [...this.tags].map((tag) => `${tag} = "${tag} meaning."\n`).join("") };
+    const text = this.tagsText ?? [...this.tags].map((tag) => `${tag} = "${tag} meaning."\n`).join("");
+    try {
+      parseToml(text);
+      return { text };
+    } catch {
+      return { text, error: `${this.name}/tags.toml: invalid TOML` };
+    }
   }
 
-  writeEntry(id: string, raw: string): { error?: string } {
+  writeEntry(id: string, raw: string, options: { create?: boolean } = {}): { error?: string } {
     if (this.writeError) return { error: this.writeError };
+    if (options.create && this.entryFiles.has(entryFile(id))) {
+      return { error: `could not write ${this.name}/${entryFile(id)}: the file already exists` };
+    }
     this.entryFiles.set(entryFile(id), raw);
     this.writes.push(entryFile(id));
     return {};

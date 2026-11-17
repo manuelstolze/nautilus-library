@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseToml } from "smol-toml";
 import { TAGS_FILE, checkIdForm, entryFile, type Entry } from "../domain/entry.ts";
@@ -40,7 +40,6 @@ export class FileStore implements LibraryStore {
   private readonly shelfRoot: string;
   private readonly otherShelves: ReadonlyMap<string, string>;
   private readonly isRepository: () => boolean;
-  private paths = new Map<Entry, string>();
 
   constructor(
     root: string,
@@ -60,7 +59,6 @@ export class FileStore implements LibraryStore {
     const entries: Entry[] = [];
     const loadErrors: string[] = [];
     const tags = new Set<string>();
-    this.paths = new Map();
     if (!existsSync(this.shelfRoot)) {
       return { name: this.shelfName, status: "missing", entries, tags, loadErrors };
     }
@@ -72,9 +70,8 @@ export class FileStore implements LibraryStore {
   }
 
   linkTarget(entry: Entry, target: string): LinkFact {
-    const source = this.paths.get(entry)
-      ?? (entry.shelf === this.shelfName ? join(this.shelfRoot, entryFile(entry.id)) : undefined);
-    if (!source) return { insideEntries: false, exists: false };
+    if (entry.shelf !== this.shelfName) return { insideEntries: false, exists: false };
+    const source = join(this.shelfRoot, entryFile(entry.id));
     const file = target.split(/[?#]/, 1)[0];
     const destination = resolve(dirname(source), file);
     const destinationForMatch = realPathOrOriginal(destination);
@@ -141,33 +138,47 @@ export class FileStore implements LibraryStore {
   readTags(): { text: string; error?: string } {
     const path = join(this.shelfRoot, TAGS_FILE);
     if (!existsSync(path)) return { text: "" };
+    let text: string;
     try {
-      return { text: readFileSync(path, "utf8") };
+      text = readFileSync(path, "utf8");
     } catch {
       return { text: "", error: `${this.shelfName}/${TAGS_FILE}: cannot read tags` };
     }
+    const errors: string[] = [];
+    this.parseTags(text, new Set(), errors);
+    return errors.length ? { text, error: errors[0] } : { text };
   }
 
-  writeEntry(id: string, raw: string): { error?: string } {
-    return this.writeAtomically(entryFile(id), raw);
+  writeEntry(id: string, raw: string, options: { create?: boolean } = {}): { error?: string } {
+    return this.writeAtomically(entryFile(id), raw, options.create ?? false);
   }
 
   writeTags(text: string): { error?: string } {
-    return this.writeAtomically(TAGS_FILE, text);
+    return this.writeAtomically(TAGS_FILE, text, false);
   }
 
-  /** Writes a temporary file next to the target and renames it, so no half-written file remains. */
-  private writeAtomically(relativeFile: string, text: string): { error?: string } {
+  /**
+   * Writes a temporary file next to the target and renames it, so no half-written file
+   * remains. With `create`, it links the temporary file instead, which fails when the
+   * target already exists.
+   */
+  private writeAtomically(relativeFile: string, text: string, create: boolean): { error?: string } {
     const path = join(this.shelfRoot, relativeFile);
     const temporary = join(dirname(path), `.${basename(path)}.${randomBytes(6).toString("hex")}.tmp`);
     try {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(temporary, text, { encoding: "utf8", flag: "wx" });
-      renameSync(temporary, path);
+      if (create) {
+        linkSync(temporary, path);
+        rmSync(temporary, { force: true });
+      } else {
+        renameSync(temporary, path);
+      }
       return {};
-    } catch {
+    } catch (error) {
       rmSync(temporary, { force: true });
-      return { error: `could not write ${this.shelfName}/${relativeFile}` };
+      const exists = (error as { code?: string }).code === "EEXIST";
+      return { error: `could not write ${this.shelfName}/${relativeFile}${exists ? ": the file already exists" : ""}` };
     }
   }
 
@@ -185,20 +196,25 @@ export class FileStore implements LibraryStore {
       loadErrors.push(`${label}: cannot read tags`);
       return;
     }
+    this.parseTags(source, tags, loadErrors);
+  }
+
+  private parseTags(source: string, tags: Set<string>, errors: string[]): void {
+    const label = `${this.shelfName}/${TAGS_FILE}`;
     try {
       const parsed: unknown = parseToml(source);
       if (!isRecord(parsed)) {
-        loadErrors.push(`${label}: expected a TOML table`);
+        errors.push(`${label}: expected a TOML table`);
         return;
       }
       for (const [tag, description] of Object.entries(parsed)) {
         tags.add(tag);
         if (typeof description !== "string") {
-          loadErrors.push(`${label}: description for ${JSON.stringify(tag)} must be a string`);
+          errors.push(`${label}: description for ${JSON.stringify(tag)} must be a string`);
         }
       }
     } catch {
-      loadErrors.push(`${label}: invalid TOML`);
+      errors.push(`${label}: invalid TOML`);
     }
   }
 
@@ -232,7 +248,6 @@ export class FileStore implements LibraryStore {
         loadErrors.push(...parseErrors);
         const entry: Entry = { shelf: this.shelfName, id, file: label, raw, ...parsed, ...structure };
         entries.push(entry);
-        this.paths.set(entry, path);
       } catch {
         loadErrors.push(`${label}: cannot read entry`);
       }
