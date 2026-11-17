@@ -1,6 +1,6 @@
 # Library structure
 
-The Library is the knowledge catalog of Nautilus. It holds short, approved entries about what the owner has learned: concepts, how-tos, spike results, reference facts, and troubleshooting notes. Any coding agent can use it, for example Pi or Claude.
+The Library is the knowledge catalog of Nautilus. It holds short, approved entries about what the owner has learned: concepts, how-tos, spike results, reference facts, troubleshooting notes, contacts, meetings, and snippets. Any coding agent can use it, for example Pi or Claude.
 
 The Library keeps results, not working material. Investigations happen in `nautilus-sonar`. Their sources, drafts, and reviews stay there, and the Library entry links back to the spike.
 
@@ -59,7 +59,7 @@ tags: setup
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `type` | yes | `concept`, `how-to`, `spike`, `reference`, or `troubleshooting`. |
+| `type` | yes | `concept`, `how-to`, `spike`, `reference`, `troubleshooting`, `contact`, `meeting`, or `snippet`. |
 | `summary` | yes | One line that says what the entry answers. `find` prints it, so it must be useful on its own. |
 | `status` | yes | `draft`, `approved`, or `archived`. |
 | `reviewed` | when approved | Date of the latest approval, for example `2026-11-10`. |
@@ -69,6 +69,9 @@ tags: setup
 | `tags` | no | Topic tags from the entry's shelf `tags.toml`. |
 | `sonar` | no | ID of the Sonar spike an entry came from. Used mainly by `spike` entries. |
 | `replaced-by` | no | ID of the entry that replaces an archived one. |
+| `contacts` | no | IDs of `contact` entries on the same shelf, for the people the entry concerns. Allowed on every type. |
+| `date` | on meetings | Date of the meeting, for example `2026-11-16`. Only on `meeting` entries. |
+| `attendees` | no | Names of people at the meeting who have no contact entry, in free text. Only on `meeting` entries. |
 
 Entries link to other entries on the same shelf with ordinary relative Markdown links, for example `[Node setup](node-setup.md)`. A link to an entry on another shelf is an error.
 
@@ -81,8 +84,15 @@ Entries link to other entries on the same shelf with ordinary relative Markdown 
 | `spike` | Question · Answer · Evidence · Limits |
 | `reference` | Facts · Source |
 | `troubleshooting` | Symptom · Cause · Fix |
+| `contact` | Role · Reach · Ask about |
+| `meeting` | Topics · Decisions · Actions |
+| `snippet` | Purpose · Code · Notes |
 
 Each section is a second-level heading with exactly this name. A `spike` entry summarizes its key sources under *Evidence* in a few lines, so it can be read without opening Sonar.
+
+- A `contact` is about one person. Its title is the person's name, and *Ask about* lists what to ask them. Contact details are personal data, so they stay on the owner's local shelves, which have no remote unless the owner adds one. [ADR 0003](adr/0003-contacts-live-in-the-library.md) records why contacts live in the Library and not in `nautilus-charts`.
+- A `meeting` records one meeting on its `date`. People with a contact entry go in `contacts`; others go in `attendees`.
+- A `snippet` holds reusable code or a command under *Code*, in a fenced code block that starts with ```` ``` ```` or `~~~`. An indented code block does not count.
 
 ### Length
 
@@ -122,7 +132,7 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 
 ### Staleness
 
-`library list --stale [months]` shows approved entries whose `reviewed` date is older than the given number of months, by default 6. Re-approving an entry after checking it clears it from the list.
+`library list --stale [months]` shows approved entries whose `reviewed` date is older than the given number of months, by default 6. Re-approving an entry after checking it clears it from the list. Meetings never go stale: a meeting records what happened on its date, so `--stale` never lists a `meeting` entry.
 
 ## The `library` script
 
@@ -130,7 +140,7 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 
 | Command | Purpose |
 | --- | --- |
-| `find [text]` | Find entries by text in the ID, title, and summary. Filters: `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--all`, and `--shelf <name>`. Prints `<shelf>/<id> · type · status · summary`. |
+| `find [text]` | Find entries by text in the ID, title, and summary. Filters: `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, `--all`, and `--shelf <name>`. `--contact <id>` finds the entries whose `contacts` field names the ID. Prints `<shelf>/<id> · type · status · summary`. |
 | `show <id>` | Show an entry. A bare ID must be unique; use `<shelf>/<id>` when it is not. `--shelf <name>` narrows the search. `--section <name>` prints only that section and the frontmatter. |
 | `list` | List entries across shelves. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. `--shelf <name>` narrows the list. |
 | `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. |
@@ -155,7 +165,10 @@ A write command prints `<shelf>/<id> · <status>`, or with `--json` an object wi
 - File names that are not kebab-case IDs, and files in `<shelf>/entries/` that are not Markdown.
 - Missing or unknown frontmatter fields, an invalid type or status, an empty summary, and a `reviewed` date that is missing on an approved entry.
 - Missing or unknown sections for the entry's type, and a missing title.
+- A `meeting` without a `date`, a `date` that is not a `YYYY-MM-DD` calendar date, and `date` or `attendees` on another type.
+- A `snippet` whose *Code* section holds no fenced code block.
 - System, repository, and external IDs that are not lowercase kebab-case.
+- `contacts` IDs that are not lowercase kebab-case, that name no entry on the same shelf, or that name an entry that is not a `contact`.
 - Tags that are not in that shelf's `tags.toml`.
 - Relative links to entries that do not exist, a `replaced-by` that names no entry, and `replaced-by` on an entry that is not archived.
 - Entries longer than about 150 lines, as warnings.

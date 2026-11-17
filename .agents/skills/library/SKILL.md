@@ -5,7 +5,7 @@ description: Find, draft, review, update, and archive knowledge entries in the N
 
 # Library
 
-Use this skill when you need knowledge stored in the Nautilus Library. The Library holds short entries about concepts, procedures, investigation results, reference facts, and troubleshooting.
+Use this skill when you need knowledge stored in the Nautilus Library. The Library holds short entries about concepts, procedures, investigation results, reference facts, troubleshooting, contacts, meetings, and snippets.
 
 ## Find and read
 
@@ -15,7 +15,7 @@ Run commands from the Library root:
 npm run --silent library -- find <text>
 ```
 
-Find searches all shelves by default. Each result names its shelf and uses a qualified ID such as `work/node-setup`. Narrow results with `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, or `--shelf <name>`. Use `--all` to include archived entries. Add `--json` when another tool must read the result; JSON keeps `id` bare and adds `shelf`.
+Find searches all shelves by default. Each result names its shelf and uses a qualified ID such as `work/node-setup`. Narrow results with `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, or `--shelf <name>`. `--contact <id>` finds the entries that name a contact, such as the meetings with that person. Use `--all` to include archived entries. Add `--json` when another tool must read the result; JSON keeps `id` bare and adds `shelf`.
 
 Read one result with `show <id>`. Use `<shelf>/<id>` if the bare ID is not unique. Read only one section with:
 
@@ -54,7 +54,9 @@ ENTRY
 
 1. Confirm the target shelf with the owner before drafting. Use the default shelf unless the owner names another shelf; `npm run --silent library -- shelves` lists them. If no shelf is registered, ask the owner to choose or create one. Ask the owner before using `npm run --silent library -- init <name>`. That command creates only missing parts and never overwrites a file.
 2. Search for the topic and related entries first. Check all shelves so that the new entry will not repeat existing knowledge.
-3. Start from the matching file in `templates/`: `concept.md`, `how-to.md`, `spike.md`, `reference.md`, or `troubleshooting.md`. Keep the required section names and order. Add only the fields that apply. Use tags from that shelf; when a new tag is needed, see *Add a tag*. When the entry refers to systems, repositories, or externals, add their IDs in lowercase kebab-case.
+3. Start from the matching file in `templates/`: `concept.md`, `how-to.md`, `spike.md`, `reference.md`, `troubleshooting.md`, `contact.md`, `meeting.md`, or `snippet.md`. Keep the required section names and order. Add only the fields that apply. Use tags from that shelf; when a new tag is needed, see *Add a tag*. When the entry refers to systems, repositories, or externals, add their IDs in lowercase kebab-case.
+   - Use `contact` for a person and what to ask them about, with the person's name as the title. Use `meeting` for one meeting's topics, decisions, and actions, with its `date` as `YYYY-MM-DD`. Use `snippet` for reusable code or a command, in a fenced code block under *Code*.
+   - Name people who have a contact entry on the same shelf in `contacts`, on any type. Before naming one, check that the contact exists with `npm run --silent library -- find --type contact --shelf <name>`. On a meeting, name everyone else in `attendees`, in free text.
 4. Pipe the whole entry to `add <type> <id>`, with a lowercase kebab-case ID and `--shelf <name>` when it is not the default shelf. The command sets `status: draft` and refuses an ID that already exists on the shelf.
 5. Leave each new entry as a draft in the review queue. Offer the owner a review of the session's drafts. When the owner asks to review drafts, list them with `npm run --silent library -- list --status draft` and ask about each one. Leave each unapproved entry as a draft.
 

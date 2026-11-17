@@ -14,7 +14,7 @@
   </picture>
 </p>
 
-The Library holds short, approved entries about what the owner has learned: concepts, how-tos, spike results, reference facts, and troubleshooting notes. Entries can refer to systems, repositories, and externals by ID.
+The Library holds short, approved entries about what the owner has learned: concepts, how-tos, spike results, reference facts, troubleshooting notes, contacts, meetings, and snippets. Entries can refer to systems, repositories, and externals by ID, and name the contacts they concern.
 
 ## Service map
 
@@ -39,11 +39,16 @@ The Bridge looks up knowledge in the Library while it specifies a change, and wo
 | `spike` | The result of an investigation | Question · Answer · Evidence · Limits |
 | `reference` | Facts to look up | Facts · Source |
 | `troubleshooting` | A problem and its fix | Symptom · Cause · Fix |
+| `contact` | A person and what to ask them about; the title is their name | Role · Reach · Ask about |
+| `meeting` | A dated record of one meeting | Topics · Decisions · Actions |
+| `snippet` | Reusable code or a command and its purpose | Purpose · Code · Notes |
 
 - Each shelf stores one Markdown file per entry in `<shelf-path>/entries/`. The file name is the ID, in lowercase kebab-case.
 - Each entry starts with frontmatter, then a title and the sections of its type. `templates/` holds one template per type.
 - An agent writes an entry as a `draft`. Only the owner approves it, which sets `status: approved` and the `reviewed` date.
 - Each shelf has its own `tags.toml`. Tags on one shelf do not apply to another shelf.
+- Any entry can name people in `contacts`, a list of IDs of `contact` entries on its own shelf. A `meeting` needs a `date`, such as `2026-11-16`, and names people without a contact entry in `attendees`. Meetings never go stale. A snippet's *Code* section holds a fenced code block.
+- Contact details are personal data. They stay on your local shelves, which have no remote unless you add one.
 - A shelf is a separate local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. A shelf can be anywhere on disk.
 
 ```markdown
@@ -74,7 +79,7 @@ Ask an agent, for example Pi or Claude, from this repository. The `library` skil
 Or run the script directly from the Library root:
 
 ```bash
-npm run --silent library -- find [text] [--shelf <name>]   # filters: --type, --system, --repo, --external, --tag, --status, --all
+npm run --silent library -- find [text] [--shelf <name>]   # filters: --type, --system, --repo, --external, --tag, --status, --contact, --all
 npm run --silent library -- show <id|shelf/id> [--section <name>] [--shelf <name>]
 npm run --silent library -- list [--status <status>] [--stale [months]] [--shelf <name>]
 npm run --silent library -- check [--shelf <name>]
