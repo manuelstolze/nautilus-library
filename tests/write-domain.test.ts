@@ -223,7 +223,7 @@ describe("validateEntry", () => {
   const context = (overrides: Partial<ShelfContext> = {}): ShelfContext => ({
     shelf: "work",
     tags: new Set(["setup"]),
-    entryIds: new Set(["node-setup"]),
+    entryTypes: new Map([["node-setup", "how-to"]]),
     linkFacts: (_entry, target) => ({ insideEntries: true, exists: target === "node-setup.md" }),
     ...overrides,
   });

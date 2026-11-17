@@ -403,6 +403,42 @@ describe("meeting fields and snippet code", () => {
   });
 });
 
+describe("contacts field", () => {
+  const troubleshooting = (contacts?: string[]): Entry => makeEntry(
+    "login-fails",
+    { type: "troubleshooting", summary: "Login fails.", status: "draft", ...(contacts ? { contacts } : {}) },
+    "# Login fails\n\n## Symptom\nx\n\n## Cause\nx\n\n## Fix\nx",
+  );
+  const onShelf = (shelf: string, entry: Entry): Entry => ({ ...entry, shelf, file: `${shelf}/entries/${entry.id}.md` });
+
+  test("passes when every ID names a contact on the same shelf", () => {
+    assert.deepEqual(check(troubleshooting(["jane-doe"]), contactEntry()), []);
+    assert.deepEqual(check(meetingEntry("sync", { contacts: ["jane-doe", "max-muster"] }), contactEntry(), contactEntry("max-muster")), []);
+    assert.deepEqual(check(troubleshooting()), []);
+  });
+
+  test("reports a missing ID, a contact on another shelf only, a non-contact, and a bad form", () => {
+    const missing = check(troubleshooting(["jane-doe"]));
+    assert.deepEqual(missing, ['work/entries/login-fails.md: contact "jane-doe" does not name an entry on shelf "work"']);
+
+    const otherShelf = validateLibrary(
+      snapshot([troubleshooting(["jane-doe"]), onShelf("private", contactEntry())]),
+      () => ({ insideEntries: false, exists: false }),
+    ).errors;
+    assert.deepEqual(otherShelf, ['work/entries/login-fails.md: contact "jane-doe" does not name an entry on shelf "work"']);
+
+    const howTo = makeEntry("jane-doe", { type: "how-to", summary: "Not a person.", status: "draft" },
+      "# Jane Doe\n\n## Goal\nx\n\n## Prerequisites\nx\n\n## Steps\nx\n\n## Check\nx");
+    assert.deepEqual(check(troubleshooting(["jane-doe"]), howTo), [
+      'work/entries/login-fails.md: contact "jane-doe" is a how-to entry, not a contact',
+    ]);
+
+    assert.deepEqual(check(troubleshooting(["Jane Doe"]), contactEntry()), [
+      'work/entries/login-fails.md: contact ID "Jane Doe" is not lowercase kebab-case',
+    ]);
+  });
+});
+
 describe("domain queries", () => {
   test("applies every find filter and hides archived entries by default", () => {
     const entry = makeEntry("alpha", {

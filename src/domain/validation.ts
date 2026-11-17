@@ -2,6 +2,7 @@ import {
   ALLOWED_FIELDS,
   ENTRY_STATUSES,
   ENTRY_TYPES,
+  ID_PATTERN,
   REQUIRED_FIELDS,
   SECTIONS,
   TYPE_ONLY_FIELDS,
@@ -62,11 +63,17 @@ export function hasFencedBlock(text: string): boolean {
 export type ShelfContext = {
   shelf: string;
   tags: ReadonlySet<string>;
-  entryIds: ReadonlySet<string>;
+  /** The type of each entry on the shelf, by ID. */
+  entryTypes: ReadonlyMap<string, string | undefined>;
   linkFacts: LinkFacts;
 };
 
-/** Checks one entry against its shelf's tags and entry IDs. */
+/** Maps each entry's ID to its type. */
+export function entryTypesOf(entries: readonly Entry[]): Map<string, string | undefined> {
+  return new Map(entries.map((entry) => [entry.id, scalar(entry.frontmatter, "type")]));
+}
+
+/** Checks one entry against its shelf's tags and entries. */
 export function validateEntry(entry: Entry, context: ShelfContext): CheckResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -137,6 +144,16 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
   ] as const) {
     for (const id of stringList(fields, field)) checkIdForm(file, `${kind} ID`, id, errors);
   }
+  for (const id of stringList(fields, "contacts")) {
+    if (!ID_PATTERN.test(id)) {
+      checkIdForm(file, "contact ID", id, errors);
+    } else if (!context.entryTypes.has(id)) {
+      errors.push(`${file}: contact ${JSON.stringify(id)} does not name an entry on shelf ${JSON.stringify(context.shelf)}`);
+    } else if (context.entryTypes.get(id) !== "contact") {
+      const kind = context.entryTypes.get(id) ?? "untyped";
+      errors.push(`${file}: contact ${JSON.stringify(id)} is a ${kind} entry, not a contact`);
+    }
+  }
   for (const tag of stringList(fields, "tags")) {
     if (!context.tags.has(tag)) {
       errors.push(`${file}: tag ${JSON.stringify(tag)} is not defined in ${context.shelf}/tags.toml`);
@@ -145,7 +162,7 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
 
   const replacedBy = scalar(fields, "replaced-by");
   if ("replaced-by" in fields) {
-    if (!replacedBy || !context.entryIds.has(replacedBy)) {
+    if (!replacedBy || !context.entryTypes.has(replacedBy)) {
       errors.push(`${file}: replaced-by ${JSON.stringify(replacedBy ?? "")} does not name an entry`);
     }
     if (status !== "archived") errors.push(`${file}: replaced-by is only allowed on archived entries`);
@@ -181,7 +198,7 @@ export function validateLibrary(snapshot: Snapshot, linkFacts: LinkFacts): Check
     const context: ShelfContext = {
       shelf: shelf.name,
       tags: shelf.tags,
-      entryIds: new Set(shelf.entries.map((entry) => entry.id)),
+      entryTypes: entryTypesOf(shelf.entries),
       linkFacts,
     };
     for (const entry of shelf.entries) {
