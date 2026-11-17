@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { GitRepository } from "../commands/ports.ts";
 
@@ -13,10 +13,15 @@ export class GitCli implements GitRepository {
   }
 
   isRepository(): boolean {
-    const result = spawnSync("git", ["-C", this.shelfPath, "rev-parse", "--is-inside-work-tree"], {
+    const result = spawnSync("git", ["-C", this.shelfPath, "rev-parse", "--show-toplevel"], {
       encoding: "utf8",
     });
-    return !result.error && result.status === 0 && result.stdout.trim() === "true";
+    if (result.error || result.status !== 0) return false;
+    try {
+      return resolve(result.stdout.trim()) === realpathSync(this.shelfPath);
+    } catch {
+      return false;
+    }
   }
 
   init(): { created: boolean; error?: string } {

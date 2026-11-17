@@ -1,0 +1,47 @@
+import type { LibraryEnvironment, ShelfAdapters } from "./ports.ts";
+import type { ShelfSnapshot } from "../domain/library.ts";
+
+export type LoadedShelf = {
+  name: string;
+  path: string;
+  adapters: ShelfAdapters;
+  snapshot: ShelfSnapshot;
+};
+
+export type ShelfSelection = {
+  shelves: LoadedShelf[];
+  warnings: string[];
+  error?: string;
+};
+
+export function loadShelves(
+  environment: LibraryEnvironment,
+  selectedName?: string,
+  skipMissing = false,
+): ShelfSelection {
+  const registry = environment.registry.read();
+  const registeredNames = [...registry.shelves.keys()];
+  if (selectedName && !registry.shelves.has(selectedName)) {
+    const names = registeredNames.length ? registeredNames.join(", ") : "(none)";
+    return {
+      shelves: [],
+      warnings: [],
+      error: `unknown shelf ${JSON.stringify(selectedName)}; registered shelves: ${names}`,
+    };
+  }
+
+  const selected = selectedName ? [selectedName] : registeredNames;
+  const shelves: LoadedShelf[] = [];
+  const warnings: string[] = [];
+  for (const name of selected) {
+    const path = registry.shelves.get(name)!;
+    const adapters = environment.openShelf(name, path);
+    const snapshot = adapters.store.load();
+    if (skipMissing && snapshot.status === "missing") {
+      warnings.push(`${name}: shelf is missing; skipped`);
+      continue;
+    }
+    shelves.push({ name, path, adapters, snapshot });
+  }
+  return { shelves, warnings };
+}

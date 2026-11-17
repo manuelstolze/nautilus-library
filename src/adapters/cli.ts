@@ -8,15 +8,19 @@ import {
   summaryOf,
 } from "../domain/entry.ts";
 import type { CheckCommandResult } from "../commands/check.ts";
+import type { FindResult } from "../commands/find.ts";
 import type { InitResult } from "../commands/init.ts";
 import type { ListResult } from "../commands/list.ts";
+import type { ShelvesResult } from "../commands/shelves.ts";
 import type { ShowResult } from "../commands/show.ts";
 
-export type Command = "find" | "show" | "list" | "check" | "init";
+export type Command = "find" | "show" | "list" | "check" | "init" | "shelves";
 export type Options = {
   command: Command;
   json: boolean;
   all: boolean;
+  stale: boolean;
+  months: number;
   text?: string;
   id?: string;
   section?: string;
@@ -26,8 +30,10 @@ export type Options = {
   external?: string;
   tag?: string;
   status?: string;
-  stale: boolean;
-  months: number;
+  shelf?: string;
+  name?: string;
+  path?: string;
+  makeDefault: boolean;
 };
 
 function errorMessage(error: unknown): string {
@@ -40,25 +46,30 @@ function printJson(value: unknown): void {
 
 export function parseArgs(argv: string[]): Options {
   const [commandValue, ...rest] = argv;
-  if (!["find", "show", "list", "check", "init"].includes(commandValue)) {
-    throw new Error("usage: library <find|show|list|check|init> [arguments] [--json]");
+  if (!["find", "show", "list", "check", "init", "shelves"].includes(commandValue)) {
+    throw new Error("usage: library <find|show|list|check|init|shelves> [arguments] [--json]");
   }
   const command = commandValue as Command;
-  const options: Options = { command, json: false, all: false, stale: false, months: 6 };
+  const options: Options = { command, json: false, all: false, stale: false, months: 6, makeDefault: false };
   const positional: string[] = [];
   const values = new Map<string, string>();
   const valueOptions: Record<Command, string[]> = {
-    find: ["--type", "--system", "--repo", "--external", "--tag", "--status"],
-    show: ["--section"],
-    list: ["--status"],
-    check: [],
+    find: ["--type", "--system", "--repo", "--external", "--tag", "--status", "--shelf"],
+    show: ["--section", "--shelf"],
+    list: ["--status", "--shelf"],
+    check: ["--shelf"],
     init: [],
+    shelves: [],
   };
 
   for (let index = 0; index < rest.length; index += 1) {
     const argument = rest[index];
     if (argument === "--json") {
       options.json = true;
+      continue;
+    }
+    if (argument === "--default" && command === "init") {
+      options.makeDefault = true;
       continue;
     }
     if (argument === "--all" && command === "find") {
@@ -86,6 +97,7 @@ export function parseArgs(argv: string[]): Options {
     positional.push(argument);
   }
 
+  options.shelf = values.get("--shelf");
   if (command === "find") {
     if (positional.length > 1) throw new Error("find accepts at most one text value");
     options.text = positional[0];
@@ -105,6 +117,10 @@ export function parseArgs(argv: string[]): Options {
     if (positional.length) throw new Error("list accepts no positional arguments");
     options.status = values.get("--status");
     if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new Error(`invalid status filter: ${options.status}`);
+  } else if (command === "init") {
+    if (positional.length < 1 || positional.length > 2) throw new Error("init requires a shelf name and accepts one optional path");
+    options.name = positional[0];
+    options.path = positional[1];
   } else if (positional.length) {
     throw new Error(`${command} accepts no positional arguments`);
   }
@@ -122,6 +138,10 @@ export function renderError(message: string, json: boolean): number {
   return 2;
 }
 
+function printWarnings(warnings: string[]): void {
+  for (const warning of warnings) console.error(`WARNING: ${warning}`);
+}
+
 function printEntryList(entries: Entry[], json: boolean): void {
   if (json) {
     printJson({ entries: entries.map(summaryOf) });
@@ -130,21 +150,28 @@ function printEntryList(entries: Entry[], json: boolean): void {
   for (const entry of entries) console.log(compactEntry(entry));
 }
 
-export function renderFind(entries: Entry[], json: boolean): void {
-  printEntryList(entries, json);
+export function renderFind(result: FindResult, json: boolean): number {
+  printWarnings(result.warnings);
+  if (result.error) return renderError(result.error, json);
+  printEntryList(result.entries, json);
+  return result.exitCode;
 }
 
 export function renderList(result: ListResult, json: boolean): number {
+  printWarnings(result.warnings);
+  if (result.error) return renderError(result.error, json);
   printEntryList(result.entries, json);
   return result.exitCode;
 }
 
 export function renderShow(result: ShowResult, json: boolean): number {
+  printWarnings(result.warnings);
   if (result.error) return renderError(result.error, json);
   const entry = result.entry!;
   if (json) {
     const output: Record<string, unknown> = {
       id: entry.id,
+      shelf: entry.shelf,
       frontmatter: entry.frontmatter,
       title: entry.title,
       content: result.content,
@@ -152,12 +179,14 @@ export function renderShow(result: ShowResult, json: boolean): number {
     if (result.section) output.section = result.section;
     printJson(output);
   } else {
+    console.log(`${entry.shelf}/${entry.id}`);
     console.log(result.section ? `${entry.frontmatterRaw}\n${result.content}` : entry.raw.trimEnd());
   }
   return result.exitCode;
 }
 
 export function renderCheck(result: CheckCommandResult, json: boolean): number {
+  if (result.error) return renderError(result.error, json);
   if (json) {
     printJson({ ok: result.result.errors.length === 0, ...result.result });
   } else {
@@ -170,12 +199,26 @@ export function renderCheck(result: CheckCommandResult, json: boolean): number {
 
 export function renderInit(result: InitResult, json: boolean): number {
   if (json) {
-    printJson({ ok: result.exitCode === 0, created: result.created, errors: result.errors });
+    printJson({ ok: result.exitCode === 0, shelf: result.shelf, created: result.created, errors: result.errors });
   } else {
     for (const path of result.created) console.log(`created ${path}`);
     for (const error of result.errors) console.log(`ERROR: ${error}`);
-    if (!result.errors.length && !result.created.length) console.log("init: data/ is already set up");
+    if (!result.errors.length && !result.created.length) {
+      console.log(result.alreadyRegistered ? `init: shelf ${JSON.stringify(result.shelf)} is already registered` : `registered shelf ${JSON.stringify(result.shelf)}`);
+    }
   }
   return result.exitCode;
 }
 
+export function renderShelves(result: ShelvesResult, json: boolean): number {
+  if (json) {
+    printJson({ shelves: result.shelves });
+  } else {
+    for (const shelf of result.shelves) {
+      const isDefault = shelf.default ? " (default)" : "";
+      const count = `${shelf.entries} ${shelf.entries === 1 ? "entry" : "entries"}`;
+      console.log(`${shelf.name}${isDefault} · ${count} · ${shelf.status}`);
+    }
+  }
+  return result.exitCode;
+}

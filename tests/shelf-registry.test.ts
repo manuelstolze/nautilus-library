@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, test } from "node:test";
@@ -34,7 +34,7 @@ test("resolves the default path under local and ignores the registry directory",
   temporary = mkdtempSync(join(tmpdir(), "shelves-registry-"));
   const registry = new ShelfRegistryFile(temporary);
   assert.deepEqual(registry.resolvePath(undefined, "private"), {
-    path: join(temporary, "local/shelves/private"),
+    path: join(realpathSync(temporary), "local/shelves/private"),
     insideLibrary: true,
     insideLocal: true,
   });

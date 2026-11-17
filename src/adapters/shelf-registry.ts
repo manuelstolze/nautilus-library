@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 import { registerShelf, type ShelfRegistry } from "../domain/shelf.ts";
 import type { ResolvedShelfPath, ShelfRegistryPort } from "../commands/ports.ts";
@@ -17,12 +17,25 @@ function isStrictlyInside(folder: string, path: string): boolean {
   return isInside(folder, path) && resolve(folder) !== resolve(path);
 }
 
+function canonicalPath(path: string): string {
+  const absolute = resolve(path);
+  let existing = absolute;
+  const suffix: string[] = [];
+  while (!existsSync(existing)) {
+    const parent = dirname(existing);
+    if (parent === existing) return absolute;
+    suffix.unshift(basename(existing));
+    existing = parent;
+  }
+  return resolve(realpathSync(existing), ...suffix);
+}
+
 export class ShelfRegistryFile implements ShelfRegistryPort {
   private readonly root: string;
   private readonly registryPath: string;
 
   constructor(root: string) {
-    this.root = resolve(root);
+    this.root = canonicalPath(root);
     this.registryPath = join(this.root, "local", "shelves.toml");
   }
 
@@ -42,7 +55,7 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
       if (typeof path !== "string" || !isAbsolute(path)) {
         throw new Error(`local/shelves.toml has an invalid path for shelf ${JSON.stringify(name)}`);
       }
-      shelves.set(name, resolve(path));
+      shelves.set(name, canonicalPath(path));
     }
     if (typeof parsed.default === "string" && !shelves.has(parsed.default)) {
       throw new Error("local/shelves.toml default must name a registered shelf");
@@ -71,8 +84,8 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
 
   resolvePath(path?: string, name?: string): ResolvedShelfPath {
     if (path === undefined && !name) throw new Error("a shelf name is required when no path is given");
-    const absolutePath = resolve(this.root, path ?? join("local", "shelves", name!));
-    const localPath = join(this.root, "local");
+    const absolutePath = canonicalPath(resolve(this.root, path ?? join("local", "shelves", name!)));
+    const localPath = canonicalPath(join(this.root, "local"));
     return {
       path: absolutePath,
       insideLibrary: isInside(this.root, absolutePath),
