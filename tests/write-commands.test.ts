@@ -146,11 +146,12 @@ describe("tag add", () => {
     assertNothingWritten({ store: work, git: workGit });
   });
 
-  test("refuses to append to tags.toml that does not parse", () => {
+  test("refuses to append to tags.toml that does not parse, and so do entry writes", () => {
     const { environment, work, workGit } = setup();
-    const snapshot = work.load.bind(work);
-    work.load = () => ({ ...snapshot(), loadErrors: ["work/tags.toml: invalid TOML"] });
+    work.tagsText = "not valid = [\n";
     assert.deepEqual(addTag(environment, { name: "billing", meaning: "Billing." }).errors, ["work/tags.toml: invalid TOML"]);
+    const added = addEntry(environment, stdin(entry("how-to").replace("tags: setup\n", "")), { type: "how-to", id: "node-setup" });
+    assert.deepEqual(added.errors, ["work/tags.toml: invalid TOML"]);
     assertNothingWritten({ store: work, git: workGit });
   });
 });
@@ -250,6 +251,17 @@ describe("retype", () => {
   });
 });
 
+describe("existing entries that fail the check", () => {
+  test("approve refuses an entry with a parse error or an invalid ID", () => {
+    const { environment, work, workGit } = setup();
+    put(work, "doubled", entry("how-to").replace("summary: A summary.", "summary: A summary.\nsummary: Again."));
+    put(work, "Bad_ID", entry("how-to"));
+    assert.deepEqual(approveEntry(environment, { id: "doubled" }, TODAY).errors, ['work/entries/doubled.md: duplicate frontmatter field "summary"']);
+    assert.deepEqual(approveEntry(environment, { id: "Bad_ID" }, TODAY).errors, ['work/entries/Bad_ID.md: ID "Bad_ID" is not lowercase kebab-case']);
+    assertNothingWritten({ store: work, git: workGit });
+  });
+});
+
 describe("approve", () => {
   test("approves a valid draft with the given date and commits it", () => {
     const { environment, work, workGit } = setup();
@@ -297,7 +309,7 @@ describe("archive", () => {
     put(privateStore, "private-entry", entry("how-to"));
     assert.deepEqual(
       archiveEntry(environment, { id: "node-setup", replacedBy: "private-entry" }).errors,
-      ['the replacement private-entry is not an entry on shelf "work"'],
+      ['the replacement is not an entry on shelf "work"'],
     );
     assert.deepEqual(
       archiveEntry(environment, { id: "node-setup", replacedBy: "private/private-entry" }).errors,
@@ -329,6 +341,19 @@ describe("shared write failures", () => {
       assert.deepEqual(work.writes, [item.file]);
       assert.deepEqual(workGit.commits.map((commit) => commit.file), [item.file]);
       assertNoPaths(result);
+    });
+
+    test(`${item.name} commits on a second run after a failed commit`, () => {
+      const { environment, work, workGit } = setup();
+      put(work, "node-setup", entry("how-to"));
+      workGit.commitError = "hook failed";
+      assert.equal(item.run(environment).exitCode, 1);
+      workGit.commitError = undefined;
+      // add, retype, archive, and tag add refuse a repeat with exit 1, because the change is already on the shelf.
+      if (!["edit", "approve"].includes(item.name)) return;
+      const second = item.run(environment);
+      assert.equal(second.exitCode, 0, JSON.stringify(second));
+      assert.deepEqual(workGit.commits.map((commit) => commit.file), [item.file]);
     });
 
     test(`${item.name} keeps the written file and names the failed commit`, () => {

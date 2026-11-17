@@ -14,8 +14,6 @@ export function addTag(
   const shelf = target.shelf;
   const about = subject(shelf.name, options.name);
 
-  const tagErrors = shelf.snapshot.loadErrors.filter((error) => error.startsWith(`${shelf.name}/${TAGS_FILE}:`));
-  if (tagErrors.length) return refused(about, tagErrors);
   const current = shelf.adapters.store.readTags();
   if (current.error) return refused(about, [current.error]);
   const appended = appendTag(current.text, options.name, options.meaning, shelf.snapshot.tags);

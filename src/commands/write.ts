@@ -1,4 +1,5 @@
-import { ID_PATTERN, entryFile, scalar, type Entry } from "../domain/entry.ts";
+import { ID_PATTERN, checkIdForm, entryFile, scalar, type Entry } from "../domain/entry.ts";
+import { parseEntry } from "../domain/markdown.ts";
 import { validateEntry, type CheckResult } from "../domain/validation.ts";
 import { loadShelves, type LoadedShelf } from "./load-shelves.ts";
 import type { Input, LibraryEnvironment } from "./ports.ts";
@@ -59,16 +60,25 @@ export function readContent(input: Input, command: string): { text?: string; err
   return { text: text.endsWith("\n") ? text : `${text}\n` };
 }
 
-/** Checks an entry with the `check` rules of its shelf, as if it were already on it. */
+/**
+ * Checks an entry with the `check` rules of its shelf, as if it were already on it: the
+ * shelf's tags, the text as it will be written, the ID form, and the entry rules.
+ */
 export function validateOnShelf(shelf: LoadedShelf, entry: Entry): CheckResult {
+  const errors: string[] = [];
+  const tags = shelf.adapters.store.readTags();
+  if (tags.error) errors.push(tags.error);
+  checkIdForm(entry.file, "ID", entry.id, errors);
+  const written = parseEntry(shelf.name, entry.id, entry.raw, errors);
   const entryIds = new Set(shelf.snapshot.entries.map((item) => item.id));
   entryIds.add(entry.id);
-  return validateEntry(entry, {
+  const result = validateEntry(written, {
     shelf: shelf.name,
     tags: shelf.snapshot.tags,
     entryIds,
     linkFacts: (item, target) => shelf.adapters.store.linkTarget(item, target),
   });
+  return { errors: [...errors, ...result.errors], warnings: result.warnings };
 }
 
 /** Commits one written file on the shelf. A failed commit keeps the file and exits 1. */
@@ -94,7 +104,9 @@ export function commitWritten(
 
 /**
  * Validates an entry, writes it, and commits only its file. Nothing is written when
- * the entry has errors, and nothing is written or committed when it did not change.
+ * the entry has errors. When the entry did not change, nothing is written, and the
+ * file is committed only when it still has uncommitted changes, for example after a
+ * failed commit. A new entry (`previousRaw` undefined) never replaces an existing file.
  */
 export function saveEntry(
   shelf: LoadedShelf,
@@ -103,12 +115,16 @@ export function saveEntry(
   message: string,
   warnings: string[],
 ): WriteResult {
+  const file = entryFile(entry.id);
   const target = { shelf: shelf.name, id: entry.id };
   const validation = validateOnShelf(shelf, entry);
   const allWarnings = [...warnings, ...validation.warnings];
   if (validation.errors.length) return refused(target, validation.errors, allWarnings);
   const status = scalar(entry.frontmatter, "status");
   if (previousRaw === entry.raw) {
+    if (shelf.adapters.git.hasUncommittedChanges(file)) {
+      return commitWritten(shelf, file, message, { ...target, status }, allWarnings);
+    }
     return {
       ...target,
       status,
@@ -118,7 +134,7 @@ export function saveEntry(
       exitCode: 0,
     };
   }
-  const written = shelf.adapters.store.writeEntry(entry.id, entry.raw);
+  const written = shelf.adapters.store.writeEntry(entry.id, entry.raw, { create: previousRaw === undefined });
   if (written.error) return refused(target, [written.error], allWarnings);
-  return commitWritten(shelf, entryFile(entry.id), message, { ...target, status }, allWarnings);
+  return commitWritten(shelf, file, message, { ...target, status }, allWarnings);
 }

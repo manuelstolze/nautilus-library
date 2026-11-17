@@ -4,6 +4,12 @@ import type { LibraryEnvironment } from "./ports.ts";
 import { resolveEntry } from "./resolve-entry.ts";
 import { refused, saveEntry, shelfProblem, stopped, type WriteResult } from "./write.ts";
 
+/** The local calendar date, which is "today" for the owner. */
+function localDate(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 /**
  * Approves an entry with the given date as its review date, and commits it.
  * Only the owner approves; the caller confirms that before running this command.
@@ -19,7 +25,7 @@ export function approveEntry(
   const problem = shelfProblem(shelf);
   if (problem) return stopped(problem, warnings);
 
-  const changed = approve(entry, referenceDate.toISOString().slice(0, 10));
+  const changed = approve(entry, localDate(referenceDate));
   if (!changed.ok) return refused({ shelf: shelf.name, id: entry.id }, [changed.refusal], warnings);
   return saveEntry(shelf, changed.entry, entry.raw, commitMessage("approve", entry.id), warnings);
 }

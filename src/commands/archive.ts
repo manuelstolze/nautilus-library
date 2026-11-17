@@ -1,5 +1,5 @@
 import { commitMessage } from "../domain/commits.ts";
-import { ID_PATTERN } from "../domain/entry.ts";
+import { LibraryIndex } from "../domain/library.ts";
 import { archive } from "../domain/transitions.ts";
 import type { LibraryEnvironment } from "./ports.ts";
 import { resolveEntry } from "./resolve-entry.ts";
@@ -19,13 +19,9 @@ export function archiveEntry(
 
   let replacement;
   if (options.replacedBy !== undefined) {
-    const parts = options.replacedBy.split("/");
-    const replacementId = parts.at(-1)!;
-    const sameShelf = parts.length === 1 || (parts.length === 2 && parts[0] === shelf.name);
-    replacement = sameShelf ? shelf.snapshot.entries.find((item) => item.id === replacementId) : undefined;
+    [replacement] = new LibraryIndex(shelf.snapshot.entries).resolve(options.replacedBy);
     if (!replacement) {
-      const named = sameShelf && ID_PATTERN.test(replacementId) ? `${replacementId} ` : "";
-      return refused(about, [`the replacement ${named}is not an entry on shelf ${JSON.stringify(shelf.name)}`], warnings);
+      return refused(about, [`the replacement is not an entry on shelf ${JSON.stringify(shelf.name)}`], warnings);
     }
   }
 
