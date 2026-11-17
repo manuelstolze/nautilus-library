@@ -6,13 +6,7 @@ The Library keeps results, not working material. Investigations happen in `nauti
 
 ## Terms
 
-**Entry**: One piece of knowledge in one Markdown file.
-
-**Type**: The kind of entry. It decides the entry's sections.
-
-**Approval**: The owner's explicit confirmation of an entry. Only the owner approves. Agents draft and edit, but never approve.
-
-**Review date**: The date the owner last confirmed an entry. Approval sets it.
+See the [Nautilus Library glossary](../GLOSSARY.md) for the terms used here.
 
 ## Layout
 
@@ -110,8 +104,10 @@ testing = "Testing software and systems."
 
 ## Approval
 
+Only the owner approves, as [Rule I](../CONSTITUTION.md#i-only-the-owner-approves) requires.
+
 1. An agent drafts an entry with `status: draft`.
-2. Before the session ends, the agent shows the owner the drafts it wrote and asks for approval.
+2. Drafts wait in the review queue. The agent may offer the owner a review of the drafts it wrote. The owner reviews the queue whenever they ask; `library list --status draft` lists the drafts.
 3. After approval, the agent sets `status: approved` and `reviewed` to the current date, then commits in the `data/` repository.
 4. Drafts that were not approved stay drafts. `library list --status draft` shows them for a later review.
 
@@ -156,7 +152,7 @@ Any change in meaning sets the entry back to `draft` and needs a new approval. R
 
 - Find knowledge with `find` and `show --section` before reading whole entries.
 - Draft an entry from its type's template and run `library check`.
-- Ask the owner to approve the session's drafts before the session ends.
+- Offer the owner a review of its drafts and review the queue when the owner asks.
 - Make small fixes, and set an entry back to `draft` when its meaning changes.
 - Archive an entry, with `replaced-by` when a newer entry exists.
 

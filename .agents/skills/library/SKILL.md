@@ -31,7 +31,7 @@ Use the exact section name from the entry. Read the full entry only when its oth
 2. Choose the matching file in `templates/`: `concept.md`, `how-to.md`, `spike.md`, `reference.md`, or `troubleshooting.md`.
 3. Create `data/entries/<id>.md` with a lowercase kebab-case ID. Keep the required section names and order from the template. Set `status: draft`. Add only the fields that apply. Use tags from `data/tags.toml`. When the entry refers to systems, repositories, or externals, add their IDs in lowercase kebab-case.
 4. Run `npm run --silent library -- check`. Fix all errors. Warnings alone do not fail the check.
-5. Before the session ends, show the owner every draft created or changed in the session and ask the owner to approve it. Leave each unapproved entry as a draft. Use `npm run --silent library -- list --status draft` to find drafts awaiting review.
+5. Leave each new entry as a draft in the review queue. Offer the owner a review of the session's drafts. When the owner asks to review drafts, list them with `npm run --silent library -- list --status draft` and ask about each one. Leave each unapproved entry as a draft.
 
 Only the owner can approve an entry. Change `status` to `approved` and set `reviewed` to the current date only after the owner clearly approves that entry. Then run the check again and commit the approved change in the `data/` repository with `git -C data`. If the check warns that `data/` is missing or is not a Git repository, ask the owner before running `npm run --silent library -- init`. It creates only what is missing and never overwrites.
 
@@ -41,7 +41,7 @@ Find and read the entry before you edit it. Keep edits within the requested scop
 
 A small fix keeps the meaning. Examples include spelling, wording that does not change meaning, formatting, and a broken link. A small fix does not need approval.
 
-A change in meaning needs the owner's approval. Set the entry back to `status: draft`, run the check, and ask the owner to review it before the session ends. Leave it as a draft until the owner approves it.
+A change in meaning needs the owner's approval. Set the entry back to `status: draft`, run the check, and leave it in the review queue. Leave it as a draft until the owner approves it.
 
 ## Archive an entry
 
