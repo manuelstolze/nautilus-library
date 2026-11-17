@@ -1,6 +1,12 @@
 <!--
 Sync Impact Report
 
+3.0.0 (2026-11-17)
+- Version: 2.0.0 → 3.0.0
+- Changed rules: Rule II. Entries and topic tags now live only on independent shelves.
+- Affected guidance: `README.md`, `CONTRIBUTING.md`, `docs/structure.md`, `GLOSSARY.md`, and the `library` skill.
+- Open follow-up: `NBR-0021`.
+
 2.0.0 (2026-11-17)
 - Version: 1.2.0 → 2.0.0
 - Changed rules: Rule I. Drafts remain in a review queue until the owner reviews them.
@@ -30,7 +36,7 @@ Sync Impact Report
 
 # nautilus-library Constitution
 
-Version 2.0.0
+Version 3.0.0
 
 These are the mandatory rules for the Library. They bind every change to this repository and every agent that runs its skills. Other guidance in this repository links to these rules instead of repeating them. Conventions, such as branch names, commit messages, and checks, are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -40,11 +46,11 @@ These are the mandatory rules for the Library. They bind every change to this re
 
 Agents write drafts, but never approve them. A draft waits in the review queue until the owner approves, changes, or archives it. An agent may offer the owner a review of its drafts, but does not have to ask before the session ends.
 
-Small fixes to approved entries do not need a new approval: typos, wording that keeps the meaning, formatting, and broken links. The commit message in `data/` names the fix. A change in meaning sets the entry back to `draft`. Entries are archived, never deleted.
+Small fixes to approved entries do not need a new approval: typos, wording that keeps the meaning, formatting, and broken links. The commit message on the entry's shelf names the fix. A change in meaning sets the entry back to `draft`. Entries are archived, never deleted.
 
-### II. Entries live only in `data/`
+### II. Entries live only on shelves
 
-Entries and topic tags live in `data/`, its own local Git repository without a remote, which the Library ignores. They are committed there, never in the Library.
+Entries and topic tags live only on shelves. A shelf is its own local Git repository, outside the Library's tracked files, registered in the ignored `local/shelves.toml`. Entries are committed on their shelf, never in the Library. Shelves are independent: an entry links only to entries on its own shelf ([ADR 0002](docs/adr/0002-knowledge-lives-on-independent-shelves.md)).
 
 ### III. The Library knows no other module
 

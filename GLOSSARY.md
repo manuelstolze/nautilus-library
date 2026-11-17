@@ -55,3 +55,10 @@ _Avoid_: Outdated entry
 **Tag**:
 A topic from the Library's fixed tag list. It is not a repository tag in Charts.
 _Avoid_: Label, category
+
+**Shelf**:
+An independent set of entries and tags in its own local Git repository, named by the owner, for example `work`.
+_Avoid_: Store, scope, space
+
+**Default shelf**:
+The shelf a new entry goes to unless another is named.
