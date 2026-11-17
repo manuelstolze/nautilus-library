@@ -4,6 +4,8 @@ import {
   ENTRY_TYPES,
   REQUIRED_FIELDS,
   SECTIONS,
+  TYPE_ONLY_FIELDS,
+  TYPE_REQUIRED_FIELDS,
   checkIdForm,
   scalar,
   stringList,
@@ -37,6 +39,24 @@ export function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})/;
+
+/**
+ * Tells whether Markdown text holds a fenced code block: an opening fence of at least
+ * three backticks or tildes, indented by at most three spaces, and a closing fence of
+ * the same character that is at least as long. An indented code block does not count.
+ */
+export function hasFencedBlock(text: string): boolean {
+  let opening: string | null = null;
+  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
+    const fence = line.match(FENCE_PATTERN)?.[1];
+    if (!fence) continue;
+    if (opening === null) opening = fence;
+    else if (fence[0] === opening[0] && fence.length >= opening.length && line.trim() === fence) return true;
+  }
+  return false;
 }
 
 export type ShelfContext = {
@@ -73,6 +93,22 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
     errors.push(`${file}: reviewed is required for approved entries`);
   }
 
+  if (type && ENTRY_TYPES.has(type as EntryType)) {
+    for (const key of TYPE_REQUIRED_FIELDS[type as EntryType] ?? []) {
+      if (!(key in fields)) errors.push(`${file}: missing required frontmatter field ${JSON.stringify(key)}`);
+    }
+    for (const key of Object.keys(fields)) {
+      const types = Object.hasOwn(TYPE_ONLY_FIELDS, key) ? TYPE_ONLY_FIELDS[key] : undefined;
+      if (types && !types.includes(type as EntryType)) {
+        errors.push(`${file}: ${key} is only allowed on ${types.join(" and ")} entries`);
+      }
+    }
+  }
+  const date = scalar(fields, "date");
+  if ("date" in fields && !validDate(date ?? "")) {
+    errors.push(`${file}: date ${JSON.stringify(date ?? "")} is not a YYYY-MM-DD date`);
+  }
+
   if (!entry.title) errors.push(`${file}: missing title as the first heading`);
   if (type && ENTRY_TYPES.has(type as EntryType)) {
     const expected = SECTIONS[type as EntryType];
@@ -88,6 +124,10 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
         errors.push(`${file}: duplicate section ${JSON.stringify(section)}`);
       }
     }
+  }
+  if (type === "snippet") {
+    const code = entry.sections.find((section) => section.name === "Code");
+    if (code && !hasFencedBlock(code.content)) errors.push(`${file}: section "Code" has no fenced code block`);
   }
 
   for (const [field, kind] of [

@@ -19,7 +19,7 @@ import {
 import { LibraryIndex, type ShelfSnapshot, type Snapshot } from "../src/domain/library.ts";
 import { markdownStructure, readFrontmatter } from "../src/domain/markdown.ts";
 import { filterEntry, staleEntries, subtractMonths } from "../src/domain/queries.ts";
-import { validDate, validateLibrary } from "../src/domain/validation.ts";
+import { hasFencedBlock, validDate, validateLibrary } from "../src/domain/validation.ts";
 
 function makeEntry(
   id: string,
@@ -350,6 +350,56 @@ describe("contact, meeting, and snippet entries", () => {
       'work/entries/no-reach.md: missing section "Reach"',
       'work/entries/no-reach.md: unknown section "Phone"',
     ]);
+  });
+});
+
+describe("meeting fields and snippet code", () => {
+  test("requires a calendar date on every meeting", () => {
+    const missing = makeEntry("no-date", { type: "meeting", summary: "Sync.", status: "draft" }, MEETING_BODY);
+    assert.deepEqual(check(missing, meetingEntry("dotted", { date: "16.11.2026" }), meetingEntry("impossible", { date: "2026-02-30" })), [
+      'work/entries/no-date.md: missing required frontmatter field "date"',
+      'work/entries/dotted.md: date "16.11.2026" is not a YYYY-MM-DD date',
+      'work/entries/impossible.md: date "2026-02-30" is not a YYYY-MM-DD date',
+    ]);
+  });
+
+  test("allows attendees on a meeting and refuses date and attendees on other types", () => {
+    assert.deepEqual(check(meetingEntry("with-attendees", { attendees: ["Max Mustermann", "Erika Muster"] })), []);
+    const howTo = makeEntry("node-setup", {
+      type: "how-to",
+      summary: "Set up Node.",
+      status: "draft",
+      date: "2026-11-16",
+      attendees: ["Max Mustermann"],
+    }, "# Set up Node\n\n## Goal\nx\n\n## Prerequisites\nx\n\n## Steps\nx\n\n## Check\nx");
+    assert.deepEqual(check(howTo), [
+      "work/entries/node-setup.md: date is only allowed on meeting entries",
+      "work/entries/node-setup.md: attendees is only allowed on meeting entries",
+    ]);
+  });
+
+  test("requires a fenced code block in a snippet's Code section", () => {
+    const noFence = snippetEntry("no-fence", {}, SNIPPET_BODY.replace("```bash\nss -tlnp\n```", "Run ss -tlnp."));
+    const indented = snippetEntry("indented", {}, SNIPPET_BODY.replace("```bash\nss -tlnp\n```", "    ss -tlnp"));
+    const fenceInNotes = snippetEntry("fence-in-notes", {}, SNIPPET_BODY
+      .replace("```bash\nss -tlnp\n```", "Run it.")
+      .replace("Needs root for process names.", "```\nss -tlnp\n```"));
+    const tilde = snippetEntry("tilde", {}, SNIPPET_BODY.replace("```bash\nss -tlnp\n```", "~~~bash\nss -tlnp\n~~~"));
+    assert.deepEqual(check(noFence, indented, fenceInNotes, tilde, snippetEntry()), [
+      'work/entries/no-fence.md: section "Code" has no fenced code block',
+      'work/entries/indented.md: section "Code" has no fenced code block',
+      'work/entries/fence-in-notes.md: section "Code" has no fenced code block',
+    ]);
+  });
+
+  test("finds fenced code blocks", () => {
+    assert.equal(hasFencedBlock("## Code\n```bash\nls\n```"), true);
+    assert.equal(hasFencedBlock("## Code\n~~~\nls\n~~~"), true);
+    assert.equal(hasFencedBlock("## Code\n````md\n```\nnested\n```\n````"), true);
+    assert.equal(hasFencedBlock("## Code\n```bash\nls"), false);
+    assert.equal(hasFencedBlock("## Code\n```\nls\n~~~"), false);
+    assert.equal(hasFencedBlock("## Code\n    ```\n    ls\n    ```"), false);
+    assert.equal(hasFencedBlock("## Code\nUse `ls`."), false);
   });
 });
 
