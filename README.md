@@ -69,11 +69,12 @@ tags: setup
 
 ## Use
 
-Ask an agent, for example Pi or Claude, from this repository. The `library` skill handles the request:
+Ask an agent, for example Pi or Claude, from any repository after linking the `library` skill as described in Setup. The skill handles the request:
 
 - "What do we know about `<topic>`?" finds matching entries and reads only the sections needed.
-- "Write down how to `<task>`" drafts an entry from its type's template with `library add`.
-- "Show the drafts" lists drafts awaiting review. The agent approves an entry only after you confirm it.
+- "Write down how to `<task>`" drafts an entry from its type with `library add`.
+- "Show the drafts" reviews them shelf by shelf, default shelf first and oldest draft first. You choose whether to approve, edit, retype, archive, or skip each one.
+- The agent may draft useful knowledge on its own as a trial. It marks each such draft for review.
 - "Archive `<id>`" asks first, and points to a newer entry when there is one.
 
 Or run the script directly from the Library root:
@@ -81,11 +82,11 @@ Or run the script directly from the Library root:
 ```bash
 npm run --silent library -- find [text] [--shelf <name>]   # filters: --type, --system, --repo, --external, --tag, --status, --contact, --all
 npm run --silent library -- show <id|shelf/id> [--section <name>] [--shelf <name>]
-npm run --silent library -- list [--status <status>] [--stale [months]] [--shelf <name>]
+npm run --silent library -- list [--status <status>] [--stale [months]] [--shelf <name>] [--origin agent] [--sort created]
 npm run --silent library -- check [--shelf <name>]
 npm run --silent library -- shelves [--json]
 npm run --silent library -- init <name> [path] [--default]
-npm run --silent library -- add <type> <id> [--shelf <name>] < entry.md
+npm run --silent library -- add <type> <id> [--shelf <name>] [--origin agent] < entry.md
 npm run --silent library -- edit <id|shelf/id> [--section <name>] [--small-fix] < content.md
 npm run --silent library -- retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] < body.md
 npm run --silent library -- approve <id|shelf/id>
@@ -119,7 +120,7 @@ Use `npm run library -- shelves` to see shelf names, entry counts, and status. U
 
 The Library starts empty. Ask the `library` skill to draft entries, or pipe an entry written from `templates/` to `add`. Each shelf has no remote by default, so back it up yourself. The old `data/` folder is not used. If it exists, `check` warns. Move entries by hand, register the folder with `init <name> <path>`, then remove `data/` when it is empty.
 
-Skills live in `.agents/skills/`. For Claude Code, link them into the ignored `.claude/skills/`:
+Skills live in `.agents/skills/`. For Claude Code, link the Library and engineering skills into the ignored project folder:
 
 ```bash
 mkdir -p .claude/skills
@@ -127,6 +128,17 @@ for skill in .agents/skills/library .agents/skills/engineering/*; do
   ln -sfn "../../$skill" ".claude/skills/$(basename "$skill")"
 done
 ```
+
+To use the Library skill from any repository, link it for Claude and Pi at user level:
+
+```bash
+cd "$NAUTILUS_HOME/nautilus-library"
+mkdir -p ~/.claude/skills ~/.agents/skills
+ln -sfn "$PWD/.agents/skills/library" ~/.claude/skills/library
+ln -sfn "$PWD/.agents/skills/library" ~/.agents/skills/library
+```
+
+These user-level links include only the Library skill. Keep the engineering skills linked only in this project.
 
 ## Rules
 

@@ -72,6 +72,8 @@ tags: setup
 | `contacts` | no | IDs of `contact` entries on the same shelf, for the people the entry concerns. Allowed on every type. |
 | `date` | on meetings | Date of the meeting, for example `2026-11-16`. Only on `meeting` entries. |
 | `attendees` | no | Names of people at the meeting who have no contact entry, in free text. Only on `meeting` entries. |
+| `created` | no | Date the draft was written, in `YYYY-MM-DD` form. Existing entries may omit it. |
+| `origin` | no | `agent` when an agent wrote the draft without being asked. Otherwise absent. |
 
 Entries link to other entries on the same shelf with ordinary relative Markdown links, for example `[Node setup](node-setup.md)`. A link to an entry on another shelf is an error.
 
@@ -142,7 +144,7 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 | --- | --- |
 | `find [text]` | Find entries by text in the ID, title, and summary. Filters: `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, `--all`, and `--shelf <name>`. `--contact <id>` finds the entries whose `contacts` field names the ID. Prints `<shelf>/<id> · type · status · summary`. |
 | `show <id>` | Show an entry. A bare ID must be unique; use `<shelf>/<id>` when it is not. `--shelf <name>` narrows the search. `--section <name>` prints only that section and the frontmatter. |
-| `list` | List entries across shelves. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. `--shelf <name>` narrows the list. |
+| `list` | List entries across shelves. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. `--shelf <name>` narrows the list. `--origin agent` lists only agent-written drafts. `--sort created` puts entries without a date first, then sorts oldest first and breaks ties by qualified ID. |
 | `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. |
 | `shelves` | List shelf names, default status, entry counts, and status. `--json` prints the same fields. |
 | `init <name> [path] [--default]` | Create or register a shelf. Without a path, use `local/shelves/<name>/`. The first shelf becomes the default. |
@@ -151,7 +153,7 @@ The write commands change one entry or the tags of one shelf. Each validates the
 
 | Command | Purpose | Refuses | Commit message |
 | --- | --- | --- | --- |
-| `add <type> <id>` | Read a whole entry from stdin, set the type and `status: draft`, and remove `reviewed`. | An existing ID on the shelf or an ID that is not lowercase kebab-case. | `📝 docs(library): draft <id>` |
+| `add <type> <id> [--origin agent]` | Read a whole entry from stdin, set the type and `status: draft`, remove `reviewed`, and set `created` to today. Set `origin: agent` only with `--origin agent`. | An existing ID on the shelf, an ID that is not lowercase kebab-case, or an unsupported origin. | `📝 docs(library): draft <id>` |
 | `edit <id> [--section <name>] [--small-fix]` | Replace the whole entry, or one section's content, from stdin. An approved entry becomes a `draft` and keeps `reviewed`; `--small-fix` keeps the status. | An archived entry, an unknown section, and a whole-entry edit that changes the type. | `📝 docs(library): change <id>`, or `✏️ fix(library): small fix in <id>` with `--small-fix` |
 | `retype <id> <type> [--date <YYYY-MM-DD>]` | Read the new title and sections from stdin, keep the other frontmatter, and set the new type and `status: draft`. Drop `date` and `attendees` when the new type is not `meeting`. A new meeting takes its date from `--date`. | An archived entry, an unchanged type, a new meeting without `--date`, `--date` for another type, and a `contact` that other entries on its shelf name in `contacts`. | `📝 docs(library): retype <id> as <type>` |
 | `approve <id>` | Set `status: approved` and `reviewed` to today. Re-approving sets a new date. | An archived entry and an entry that fails the check. | `📝 docs(library): approve <id>` |
@@ -164,6 +166,7 @@ A write command prints `<shelf>/<id> · <status>`, or with `--json` an object wi
 
 - File names that are not kebab-case IDs, and files in `<shelf>/entries/` that are not Markdown.
 - Missing or unknown frontmatter fields, an invalid type or status, an empty summary, and a `reviewed` date that is missing on an approved entry.
+- A `created` date that is not a valid `YYYY-MM-DD` calendar date, or an `origin` other than `agent`.
 - Missing or unknown sections for the entry's type, and a missing title.
 - A `meeting` without a `date`, a `date` that is not a `YYYY-MM-DD` calendar date, and `date` or `attendees` on another type.
 - A `snippet` whose *Code* section holds no fenced code block.
@@ -180,13 +183,16 @@ A write command prints `<shelf>/<id> · <status>`, or with `--json` an object wi
 
 `.agents/skills/library/SKILL.md` tells agents how to:
 
-- Find knowledge with `find` and `show --section` before reading whole entries.
-- Draft an entry from its type's template with `add`, after confirming the shelf with the owner.
-- Offer the owner a review of its drafts and review the queue when the owner asks.
+- Find the Library from any repository with `NAUTILUS_LIBRARY`, `NAUTILUS_HOME`, or the standard fallback.
+- Offer `init <name>` on first use when no shelf is registered.
+- Search before capture, choose the entry type, and confirm the shelf for a requested draft.
+- Capture on the agent's own initiative as a trial, only when sure of the shelf, and mark the draft with `origin: agent`.
+- Review drafts shelf by shelf, default shelf first and oldest first, and apply the owner's choice to each entry.
+- Remind the owner once per session when drafts are more than 14 days old.
 - Change entries with `edit` and `retype`, and use `--small-fix` only for small fixes.
 - Approve with `approve`, archive with `archive`, and add tags with `tag add`.
 
-The skill writes only through these commands. Approving, archiving, and adding a tag always need the owner's confirmation.
+The skill writes only through these commands. It never approves on its own. Approving, archiving outside a draft review, and adding a tag need the owner's confirmation.
 
 ## Git
 
@@ -213,4 +219,4 @@ The Library no longer reads `data/`. If that folder remains, `check` warns. Move
 ## Open points
 
 - How Sonar hands a finished spike to the Library.
-- How agents in other modules find the Library.
+- Agents capturing on their own is a trial. Four weeks after this change is merged, count `origin: agent` drafts that were approved against those that were archived. The owner then decides whether to keep, limit, or drop unrequested drafts.
