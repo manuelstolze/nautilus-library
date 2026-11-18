@@ -12,6 +12,7 @@ export type EntryFilter = {
   tag?: string;
   status?: string;
   contact?: string;
+  origin?: string;
 };
 
 export function filterEntry(entry: Entry, options: EntryFilter): boolean {
@@ -23,6 +24,7 @@ export function filterEntry(entry: Entry, options: EntryFilter): boolean {
   if (options.external && !stringList(entry.frontmatter, "externals").includes(options.external)) return false;
   if (options.tag && !stringList(entry.frontmatter, "tags").includes(options.tag)) return false;
   if (options.contact && !stringList(entry.frontmatter, "contacts").includes(options.contact)) return false;
+  if (options.origin && scalar(entry.frontmatter, "origin") !== options.origin) return false;
   if (options.status && status !== options.status) return false;
   if (options.text) {
     const text = options.text.toLowerCase();
@@ -30,6 +32,18 @@ export function filterEntry(entry: Entry, options: EntryFilter): boolean {
     if (!searchable.includes(text)) return false;
   }
   return true;
+}
+
+/** Sorts entries without a creation date first, then by date and qualified ID. */
+export function sortByCreated(entries: readonly Entry[]): Entry[] {
+  return [...entries].sort((a, b) => {
+    const aCreated = scalar(a.frontmatter, "created");
+    const bCreated = scalar(b.frontmatter, "created");
+    if (aCreated === undefined && bCreated !== undefined) return -1;
+    if (aCreated !== undefined && bCreated === undefined) return 1;
+    return (aCreated ?? "").localeCompare(bCreated ?? "")
+      || `${a.shelf}/${a.id}`.localeCompare(`${b.shelf}/${b.id}`);
+  });
 }
 
 export function subtractMonths(date: Date, months: number): string {

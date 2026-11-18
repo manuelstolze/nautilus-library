@@ -19,6 +19,7 @@ type FixtureOptions = {
   legacyData?: boolean;
   newTypes?: boolean;
   newTypeErrors?: boolean;
+  metadata?: boolean;
 };
 
 const GOLDEN_PATH = new URL("./golden/outputs.json", import.meta.url);
@@ -44,6 +45,10 @@ const CASES: Case[] = [
   { name: "list-stale-default", args: ["list", "--stale"] },
   { name: "list-stale-three-months", args: ["list", "--stale", "3"] },
   { name: "list-invalid-months", args: ["list", "--stale", "nope"] },
+  { name: "list-created", args: ["list", "--status", "draft", "--sort", "created"], fixture: { metadata: true } },
+  { name: "list-origin-agent", args: ["list", "--origin", "agent"], fixture: { metadata: true } },
+  { name: "list-invalid-origin", args: ["list", "--origin", "owner"] },
+  { name: "list-invalid-sort", args: ["list", "--sort", "id"] },
   { name: "check-ok", args: ["check"] },
   { name: "check-errors", args: ["check"], fixture: { errors: true } },
   { name: "check-warnings", args: ["check"], fixture: { longEntry: true } },
@@ -173,6 +178,13 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelfPaths: 
       ["login-fails", entry("troubleshooting", "Login Fails", { contacts: ["jane-doe"] }, sectionsByType.troubleshooting)],
     );
   }
+  if (options.metadata) {
+    workEntries.push(
+      ["agent-old", entry("reference", "Agent Old", { created: "2026-03-20", origin: "agent" }, sectionsByType.reference)],
+      ["agent-new", entry("reference", "Agent New", { created: "2026-03-30", origin: "agent" }, sectionsByType.reference)],
+      ["dated-draft", entry("reference", "Dated Draft", { created: "2026-03-25" }, sectionsByType.reference)],
+    );
+  }
   if (options.newTypeErrors) {
     workEntries.push(
       ["dated-how-to", entry("how-to", "Dated How-to", { date: "2026-11-16", attendees: ["Erika Muster"] }, sectionsByType["how-to"])],
@@ -205,6 +217,11 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelfPaths: 
     write(root, "local/shelves/private/tags.toml", 'private = "Private knowledge."\n');
     write(root, "local/shelves/private/entries/alpha-setup.md", entry("reference", "Private Install Widget", {}, sectionsByType.reference));
     write(root, "local/shelves/private/entries/private-entry.md", entry("reference", "Private Entry", {}, sectionsByType.reference));
+    if (options.metadata) {
+      write(root, "local/shelves/private/entries/agent-tie.md", entry("reference", "Agent Tie", {
+        created: "2026-03-20", origin: "agent",
+      }, sectionsByType.reference));
+    }
     if (options.newTypes) {
       write(root, "local/shelves/private/entries/jane-doe.md", entry("contact", "Jane Doe", {}, sectionsByType.contact));
       write(root, "local/shelves/private/entries/private-contact.md", entry("contact", "Private Contact", {}, sectionsByType.contact));

@@ -258,6 +258,71 @@
       "--stale months must be a non-negative integer"
     ]
   },
+  "list-created:text": {
+    "exitCode": 0,
+    "stdout": [
+      "private/alpha-setup · reference · draft · Private Install Widget summary.",
+      "private/private-entry · reference · draft · Private Entry summary.",
+      "work/cache-concept · concept · draft · Understand Caching summary.",
+      "work/fix-troubleshooting · troubleshooting · draft · Fix a Problem summary.",
+      "private/agent-tie · reference · draft · Agent Tie summary.",
+      "work/agent-old · reference · draft · Agent Old summary.",
+      "work/dated-draft · reference · draft · Dated Draft summary.",
+      "work/agent-new · reference · draft · Agent New summary."
+    ],
+    "stderr": []
+  },
+  "list-created:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Install Widget summary.\",\n      \"title\": \"Private Install Widget\"\n    },\n    {\n      \"id\": \"private-entry\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Entry summary.\",\n      \"title\": \"Private Entry\"\n    },\n    {\n      \"id\": \"cache-concept\",\n      \"shelf\": \"work\",\n      \"type\": \"concept\",\n      \"status\": \"draft\",\n      \"summary\": \"Understand Caching summary.\",\n      \"title\": \"Understand Caching\"\n    },\n    {\n      \"id\": \"fix-troubleshooting\",\n      \"shelf\": \"work\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Fix a Problem summary.\",\n      \"title\": \"Fix a Problem\"\n    },\n    {\n      \"id\": \"agent-tie\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Agent Tie summary.\",\n      \"title\": \"Agent Tie\"\n    },\n    {\n      \"id\": \"agent-old\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Agent Old summary.\",\n      \"title\": \"Agent Old\"\n    },\n    {\n      \"id\": \"dated-draft\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Dated Draft summary.\",\n      \"title\": \"Dated Draft\"\n    },\n    {\n      \"id\": \"agent-new\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Agent New summary.\",\n      \"title\": \"Agent New\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "list-origin-agent:text": {
+    "exitCode": 0,
+    "stdout": [
+      "private/agent-tie · reference · draft · Agent Tie summary.",
+      "work/agent-new · reference · draft · Agent New summary.",
+      "work/agent-old · reference · draft · Agent Old summary."
+    ],
+    "stderr": []
+  },
+  "list-origin-agent:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"agent-tie\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Agent Tie summary.\",\n      \"title\": \"Agent Tie\"\n    },\n    {\n      \"id\": \"agent-new\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Agent New summary.\",\n      \"title\": \"Agent New\"\n    },\n    {\n      \"id\": \"agent-old\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Agent Old summary.\",\n      \"title\": \"Agent Old\"\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "list-invalid-origin:text": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "invalid origin filter"
+    ]
+  },
+  "list-invalid-origin:json": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "invalid origin filter"
+    ]
+  },
+  "list-invalid-sort:text": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "invalid sort value"
+    ]
+  },
+  "list-invalid-sort:json": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "invalid sort value"
+    ]
+  },
   "check-ok:text": {
     "exitCode": 0,
     "stdout": [

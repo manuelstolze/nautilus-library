@@ -96,6 +96,27 @@ describe("shelf commands", () => {
     assert.deepEqual(listed.warnings, ["archive: shelf is missing; skipped"]);
   });
 
+  test("list sorts missing and dated metadata and filters by origin", () => {
+    const environment = new FakeEnvironment();
+    const work = new MemoryStore("work");
+    const privateShelf = new MemoryStore("private");
+    put(work, "legacy", entry("concept", "legacy"));
+    put(privateShelf, "legacy", entry("concept", "legacy"));
+    put(work, "agent-old", entry("reference", "agent-old", "draft", undefined, ["created: 2026-02-01", "origin: agent"]));
+    put(privateShelf, "date-tie", entry("reference", "date-tie", "draft", undefined, ["created: 2026-03-01", "origin: agent"]));
+    put(work, "date-tie", entry("reference", "date-tie", "draft", undefined, ["created: 2026-03-01"]));
+    put(work, "date-new", entry("reference", "date-new", "draft", undefined, ["created: 2026-03-02"]));
+    environment.addShelf("work", "/shelves/work", work);
+    environment.addShelf("private", "/shelves/private", privateShelf);
+
+    const sorted = listEntries(environment, { status: "draft", stale: false, months: 6, sort: "created" }, fixedDate);
+    assert.deepEqual(sorted.entries.map((item) => `${item.shelf}/${item.id}`), [
+      "private/legacy", "work/legacy", "work/agent-old", "private/date-tie", "work/date-tie", "work/date-new",
+    ]);
+    const agents = listEntries(environment, { status: "draft", stale: false, months: 6, origin: "agent" }, fixedDate);
+    assert.deepEqual(agents.entries.map((item) => `${item.shelf}/${item.id}`), ["private/date-tie", "work/agent-old"]);
+  });
+
   test("find --contact lists the entries that name a contact, across shelves or on one", () => {
     const environment = new FakeEnvironment();
     const work = new MemoryStore("work");
@@ -143,6 +164,14 @@ describe("shelf commands", () => {
     environment.addShelf("work", "/shelves/work", work);
     const stale = listEntries(environment, { stale: true, months: 6 }, fixedDate);
     assert.deepEqual(stale.entries.map((item) => `${item.shelf}/${item.id}`), ["work/jane-doe"]);
+  });
+
+  test("parses list origin and created sorting and rejects unsupported values", () => {
+    const options = parseArgs(["list", "--status", "draft", "--origin", "agent", "--sort", "created"]);
+    assert.equal(options.origin, "agent");
+    assert.equal(options.sort, "created");
+    assert.throws(() => parseArgs(["list", "--origin", "owner"]), /invalid origin filter/);
+    assert.throws(() => parseArgs(["list", "--sort", "id"]), /invalid sort value/);
   });
 
   test("parses add origin and rejects unsupported origin values", () => {
