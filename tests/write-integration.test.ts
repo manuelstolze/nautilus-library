@@ -106,6 +106,7 @@ test("a failed commit keeps the file, exits 1, and names the commit without a pa
   git("config", "user.name", "Test");
   git("config", "user.email", "test@example.invalid");
   git("config", "commit.gpgsign", "false");
+  git("config", "core.hooksPath", ".git/hooks");
   mkdirSync(join(shelf, ".git/hooks"), { recursive: true });
   writeFileSync(join(shelf, ".git/hooks/pre-commit"), "#!/bin/sh\necho blocked by hook >&2\nexit 1\n", { mode: 0o755 });
 
