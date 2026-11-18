@@ -145,6 +145,11 @@ describe("shelf commands", () => {
     assert.deepEqual(stale.entries.map((item) => `${item.shelf}/${item.id}`), ["work/jane-doe"]);
   });
 
+  test("parses add origin and rejects unsupported origin values", () => {
+    assert.equal(parseArgs(["add", "how-to", "agent-note", "--origin", "agent"]).origin, "agent");
+    assert.throws(() => parseArgs(["add", "how-to", "agent-note", "--origin", "owner"]), /invalid origin/);
+  });
+
   test("find accepts --contact and the new types", () => {
     const options = parseArgs(["find", "--contact", "jane-doe", "--type", "snippet"]);
     assert.equal(options.contact, "jane-doe");

@@ -50,6 +50,8 @@ export const ALLOWED_FIELDS = new Set([
   "contacts",
   "attendees",
   "date",
+  "created",
+  "origin",
 ]);
 export const REQUIRED_FIELDS = ["type", "summary", "status"];
 export const SECTIONS: Record<EntryType, string[]> = {

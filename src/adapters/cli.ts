@@ -18,7 +18,7 @@ import type { WriteResult } from "../commands/write.ts";
 const COMMANDS = ["find", "show", "list", "check", "init", "shelves", "add", "edit", "retype", "approve", "archive", "tag"] as const;
 export type Command = (typeof COMMANDS)[number];
 export const WRITE_USAGE: Record<"add" | "edit" | "retype" | "approve" | "archive" | "tag", string> = {
-  add: "usage: library add <type> <id> [--shelf <name>] [--json] < entry.md",
+  add: "usage: library add <type> <id> [--shelf <name>] [--origin agent] [--json] < entry.md",
   edit: "usage: library edit <id|shelf/id> [--section <name>] [--small-fix] [--shelf <name>] [--json] < content.md",
   retype: "usage: library retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] [--shelf <name>] [--json] < body.md",
   approve: "usage: library approve <id|shelf/id> [--shelf <name>] [--json]",
@@ -49,6 +49,8 @@ export type Options = {
   smallFix: boolean;
   replacedBy?: string;
   meaning?: string;
+  origin?: "agent";
+  sort?: "created";
 };
 
 function errorMessage(error: unknown): string {
@@ -71,11 +73,11 @@ export function parseArgs(argv: string[]): Options {
   const valueOptions: Record<Command, string[]> = {
     find: ["--type", "--system", "--repo", "--external", "--tag", "--status", "--contact", "--shelf"],
     show: ["--section", "--shelf"],
-    list: ["--status", "--shelf"],
+    list: ["--status", "--shelf", "--origin", "--sort"],
     check: ["--shelf"],
     init: [],
     shelves: [],
-    add: ["--shelf"],
+    add: ["--shelf", "--origin"],
     edit: ["--section", "--shelf"],
     retype: ["--date", "--shelf"],
     approve: ["--shelf"],
@@ -143,6 +145,12 @@ export function parseArgs(argv: string[]): Options {
     if (positional.length) throw new Error("list accepts no positional arguments");
     options.status = values.get("--status");
     if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new Error("invalid status filter");
+    const origin = values.get("--origin");
+    if (origin !== undefined && origin !== "agent") throw new Error("invalid origin filter");
+    options.origin = origin as "agent" | undefined;
+    const sort = values.get("--sort");
+    if (sort !== undefined && sort !== "created") throw new Error("invalid sort value");
+    options.sort = sort as "created" | undefined;
   } else if (command === "init") {
     if (positional.length < 1 || positional.length > 2) throw new Error("init requires a shelf name and accepts one optional path");
     options.name = positional[0];
@@ -151,6 +159,9 @@ export function parseArgs(argv: string[]): Options {
     if (positional.length !== 2) throw new Error(WRITE_USAGE.add);
     [options.type, options.id] = positional;
     if (!ENTRY_TYPES.has(options.type as EntryType)) throw new Error("invalid type");
+    const origin = values.get("--origin");
+    if (origin !== undefined && origin !== "agent") throw new Error("invalid origin");
+    options.origin = origin as "agent" | undefined;
   } else if (command === "retype") {
     if (positional.length !== 2) throw new Error(WRITE_USAGE.retype);
     [options.id, options.type] = positional;

@@ -59,7 +59,7 @@ describe("domain entries and parsing", () => {
     ]);
     assert.deepEqual([...ENTRY_STATUSES], ["draft", "approved", "archived"]);
     assert.ok(ALLOWED_FIELDS.has("replaced-by"));
-    for (const field of ["contacts", "attendees", "date"]) assert.ok(ALLOWED_FIELDS.has(field));
+    for (const field of ["contacts", "attendees", "date", "created", "origin"]) assert.ok(ALLOWED_FIELDS.has(field));
     assert.ok(LIST_FIELDS.has("contacts"));
     assert.ok(LIST_FIELDS.has("attendees"));
     assert.equal(LIST_FIELDS.has("date"), false);
@@ -238,6 +238,21 @@ describe("domain validation", () => {
     ]);
     assert.deepEqual(checked.warnings, [
       `work/entries/broken.md: entry has ${longLineCount} lines; keep entries under about 150 lines`,
+    ]);
+  });
+
+  test("allows optional metadata and rejects invalid created dates and origins", () => {
+    const valid = makeEntry("valid", {
+      type: "reference", summary: "Valid metadata", status: "draft", created: "2026-02-28", origin: "agent",
+    });
+    const existing = makeEntry("existing");
+    const invalid = makeEntry("invalid", {
+      type: "reference", summary: "Invalid metadata", status: "draft", created: "17.11.2026", origin: "owner",
+    });
+    const checked = validateLibrary(snapshot([valid, existing, invalid]), () => ({ insideEntries: false, exists: false }));
+    assert.deepEqual(checked.errors, [
+      'work/entries/invalid.md: created "17.11.2026" is not a YYYY-MM-DD date',
+      'work/entries/invalid.md: origin must be "agent"',
     ]);
   });
 

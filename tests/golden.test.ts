@@ -62,6 +62,8 @@ const CASES: Case[] = [
   { name: "usage-init-missing-name", args: ["init"] },
   { name: "usage-unknown-option", args: ["find", "--unknown"] },
   { name: "add-entry", args: ["add", "how-to", "node-setup"], stdin: NEW_ENTRY },
+  { name: "add-origin-agent", args: ["add", "how-to", "agent-note", "--origin", "agent"], stdin: NEW_ENTRY },
+  { name: "add-invalid-origin", args: ["add", "how-to", "agent-note", "--origin", "owner"], stdin: NEW_ENTRY },
   { name: "add-duplicate", args: ["add", "how-to", "cache-concept"], stdin: NEW_ENTRY },
   { name: "add-empty-stdin", args: ["add", "how-to", "node-setup"], stdin: "" },
   { name: "edit-section", args: ["edit", "work/alpha-setup", "--section", "Goal"], stdin: "A new goal.\n" },

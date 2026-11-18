@@ -538,6 +538,34 @@
     ],
     "stderr": []
   },
+  "add-origin-agent:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/agent-note · draft"
+    ],
+    "stderr": []
+  },
+  "add-origin-agent:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"work\",\n  \"id\": \"agent-note\",\n  \"status\": \"draft\"\n}"
+    ],
+    "stderr": []
+  },
+  "add-invalid-origin:text": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "invalid origin"
+    ]
+  },
+  "add-invalid-origin:json": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "invalid origin"
+    ]
+  },
   "add-duplicate:text": {
     "exitCode": 1,
     "stdout": [],
@@ -738,14 +766,14 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "usage: library add <type> <id> [--shelf <name>] [--json] < entry.md"
+      "usage: library add <type> <id> [--shelf <name>] [--origin agent] [--json] < entry.md"
     ]
   },
   "usage-add-missing-id:json": {
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "usage: library add <type> <id> [--shelf <name>] [--json] < entry.md"
+      "usage: library add <type> <id> [--shelf <name>] [--origin agent] [--json] < entry.md"
     ]
   },
   "new-types-find-contact:text": {

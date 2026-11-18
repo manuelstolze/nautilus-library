@@ -116,12 +116,30 @@ describe("serializeEntry", () => {
 });
 
 describe("transitions", () => {
-  test("draftNew sets the given type and status draft and removes reviewed", () => {
-    const entry = ok(draftNew(parse(howTo("approved", "2026-01-01").replace("type: how-to", "type: concept")), "how-to"));
+  test("draftNew sets the type, draft status, creation date, and optional origin", () => {
+    const entry = ok(draftNew(
+      parse(howTo("approved", "2026-01-01").replace("type: how-to", "type: concept")),
+      "how-to",
+      { created: "2026-11-17", origin: "agent" },
+    ));
     assert.equal(scalar(entry.frontmatter, "type"), "how-to");
     assert.equal(scalar(entry.frontmatter, "status"), "draft");
+    assert.equal(scalar(entry.frontmatter, "created"), "2026-11-17");
+    assert.equal(scalar(entry.frontmatter, "origin"), "agent");
     assert.equal("reviewed" in entry.frontmatter, false);
-    assert.equal(entry.raw, howTo());
+    assert.equal(entry.raw, howTo().replace("tags: setup", "tags: setup\ncreated: 2026-11-17\norigin: agent"));
+  });
+
+  test("edit, retype, approve, and archive keep created and origin", () => {
+    const current = parse(howTo().replace("tags: setup", "tags: setup\ncreated: 2026-11-01\norigin: agent"));
+    const edited = ok(applyEdit(current, parse(howTo().replace("Node runs.", "Node 26 runs.")), { smallFix: false }));
+    const retyped = ok(retype(current, "troubleshooting", "# Node fails\n\n## Symptom\nA.\n\n## Cause\nB.\n\n## Fix\nC."));
+    const approved = ok(approve(current, "2026-11-17"));
+    const archived = ok(archive(current));
+    for (const entry of [edited, retyped, approved, archived]) {
+      assert.equal(scalar(entry.frontmatter, "created"), "2026-11-01");
+      assert.equal(scalar(entry.frontmatter, "origin"), "agent");
+    }
   });
 
   test("newIdRefusal refuses an invalid or existing ID", () => {

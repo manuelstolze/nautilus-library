@@ -96,7 +96,7 @@ test("add, edit --small-fix, approve, and archive each commit one file through t
   assert.equal(git("status", "--porcelain", "--", "unrelated.txt"), "?? unrelated.txt\n");
   assert.equal(
     readFileSync(join(shelf, "entries/node-setup.md"), "utf8"),
-    ENTRY.replace("status: draft\ntags: setup", "status: archived\ntags: setup\nreviewed: 2026-11-17").replace("1. Instal Node.", "1. Install Node."),
+    ENTRY.replace("status: draft\ntags: setup", "status: archived\ntags: setup\ncreated: 2026-11-17\nreviewed: 2026-11-17").replace("1. Instal Node.", "1. Install Node."),
   );
   assert.equal(run(["check"]).exitCode, 0);
 });
@@ -112,5 +112,8 @@ test("a failed commit keeps the file, exits 1, and names the commit without a pa
   const result = run(["add", "how-to", "node-setup"], ENTRY);
   assert.equal(result.exitCode, 1);
   assert.match(result.output, /^work\/node-setup · draft\nERROR: commit failed; the change is written but not committed: could not commit work\/entries\/node-setup\.md: blocked by hook$/);
-  assert.equal(readFileSync(join(shelf, "entries/node-setup.md"), "utf8"), ENTRY);
+  assert.equal(
+    readFileSync(join(shelf, "entries/node-setup.md"), "utf8"),
+    ENTRY.replace("tags: setup\n---", "tags: setup\ncreated: 2026-11-17\n---"),
+  );
 });

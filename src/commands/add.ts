@@ -9,7 +9,7 @@ import { readContent, refused, saveEntry, stopped, subject, writableShelf, type 
 export function addEntry(
   environment: LibraryEnvironment,
   input: Input,
-  options: { type: EntryType; id: string; shelf?: string },
+  options: { type: EntryType; id: string; shelf?: string; created: string; origin?: "agent" },
 ): WriteResult {
   const target = writableShelf(environment, options.shelf);
   if (!target.shelf) return stopped(target.error!);
@@ -23,7 +23,7 @@ export function addEntry(
   const parseErrors: string[] = [];
   const parsed = parseEntry(shelf.name, options.id, content.text, parseErrors);
   if (parseErrors.length) return refused(about, parseErrors);
-  const draft = draftNew(parsed, options.type);
+  const draft = draftNew(parsed, options.type, { created: options.created, origin: options.origin });
   if (!draft.ok) return refused(about, [draft.refusal]);
   return saveEntry(shelf, draft.entry, undefined, commitMessage("add", options.id), []);
 }
