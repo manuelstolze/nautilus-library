@@ -13,7 +13,6 @@ Find the first existing Library in this order:
 
 1. `NAUTILUS_LIBRARY`
 2. `$NAUTILUS_HOME/nautilus-library`, when `NAUTILUS_HOME` is set
-3. `~/work/nautilus/nautilus-library`
 
 Check each candidate path. If none exists, tell the owner which paths you checked and ask for the Library path. Run every Library command with this form, from any working directory:
 
