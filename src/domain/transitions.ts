@@ -57,10 +57,23 @@ export function newIdRefusal(shelf: string, id: string, existingIds: ReadonlySet
   return undefined;
 }
 
-/** Makes a new entry a draft of the given type, without a review date. */
-export function draftNew(entry: Entry, type: EntryType): Transition {
+/** Makes a new entry a dated draft of the given type, without a review date. */
+export function draftNew(
+  entry: Entry,
+  type: EntryType,
+  options: { created: string; origin?: "agent" },
+): Transition {
   if (!ENTRY_TYPES.has(type)) return refuse(`invalid type ${JSON.stringify(type)}`);
-  return { ok: true, entry: rebuild(entry, withFields(entry.frontmatter, { type, status: "draft", reviewed: undefined })) };
+  return {
+    ok: true,
+    entry: rebuild(entry, withFields(entry.frontmatter, {
+      type,
+      status: "draft",
+      reviewed: undefined,
+      created: options.created,
+      origin: options.origin,
+    })),
+  };
 }
 
 /** Approves an entry on the given date. Re-approving sets a new date. */
@@ -122,6 +135,8 @@ export function applyEdit(entry: Entry, replacement: Entry, options: { smallFix:
   const frontmatter = withFields(replacement.frontmatter, {
     status: editedStatus(entry, options.smallFix),
     reviewed: scalar(entry.frontmatter, "reviewed"),
+    created: scalar(entry.frontmatter, "created"),
+    origin: scalar(entry.frontmatter, "origin"),
   });
   return { ok: true, entry: rebuild({ ...replacement, shelf: entry.shelf, id: entry.id, file: entry.file }, frontmatter) };
 }

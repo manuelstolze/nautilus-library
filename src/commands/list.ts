@@ -1,6 +1,6 @@
 import type { Entry } from "../domain/entry.ts";
 import { scalar } from "../domain/entry.ts";
-import { staleEntries } from "../domain/queries.ts";
+import { filterEntry, sortByCreated, staleEntries } from "../domain/queries.ts";
 import { loadShelves } from "./load-shelves.ts";
 import type { LibraryEnvironment } from "./ports.ts";
 
@@ -8,14 +8,16 @@ export type ListResult = { entries: Entry[]; warnings: string[]; error?: string;
 
 export function listEntries(
   environment: LibraryEnvironment,
-  options: { status?: string; stale: boolean; months: number; shelf?: string },
+  options: { status?: string; stale: boolean; months: number; shelf?: string; origin?: string; sort?: "created" },
   referenceDate: Date,
 ): ListResult {
   const selection = loadShelves(environment, options.shelf, true);
   if (selection.error) return { entries: [], warnings: [], error: selection.error, exitCode: 2 };
   let entries = selection.shelves.flatMap(({ snapshot }) => snapshot.entries);
   if (options.status) entries = entries.filter((entry) => scalar(entry.frontmatter, "status") === options.status);
+  if (options.origin) entries = entries.filter((entry) => filterEntry(entry, { origin: options.origin }));
   if (options.stale) entries = staleEntries(entries, options.months, referenceDate);
-  entries.sort((a, b) => a.shelf.localeCompare(b.shelf) || a.id.localeCompare(b.id));
+  if (options.sort === "created") entries = sortByCreated(entries);
+  else entries.sort((a, b) => a.shelf.localeCompare(b.shelf) || a.id.localeCompare(b.id));
   return { entries, warnings: selection.warnings, exitCode: 0 };
 }

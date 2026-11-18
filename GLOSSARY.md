@@ -43,6 +43,14 @@ _Avoid_: State
 An entry that an agent wrote or changed and the owner has not approved yet. It is findable but unconfirmed.
 _Avoid_: Proposal, pending entry
 
+**Capture**:
+Writing a draft into the review queue.
+_Avoid_: save, log
+
+**Unrequested draft**:
+A draft that an agent wrote without being asked.
+_Avoid_: auto entry, suggestion
+
 **Approval**:
 The owner's explicit confirmation of an entry, which sets its review date.
 _Avoid_: Sign-off, acceptance

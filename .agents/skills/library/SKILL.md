@@ -7,38 +7,64 @@ description: Find, draft, review, update, and archive knowledge entries in the N
 
 Use this skill when you need knowledge stored in the Nautilus Library. The Library holds short entries about concepts, procedures, investigation results, reference facts, troubleshooting, contacts, meetings, and snippets.
 
+## Locate the Library
+
+Find the first existing Library in this order:
+
+1. `NAUTILUS_LIBRARY`
+2. `$NAUTILUS_HOME/nautilus-library`, when `NAUTILUS_HOME` is set
+
+Check each candidate path. If none exists, tell the owner which paths you checked and ask for the Library path. Run every Library command with this form, from any working directory:
+
+```sh
+npm --prefix "$library" run -s library -- <command> [arguments]
+```
+
+## First use
+
+Run `shelves` to see the registered shelves. If there are none, offer to create one with `init <name>` and ask the owner for the shelf name before running it. The first shelf becomes the default. Do not initialize a shelf without the owner's name.
+
 ## Find and read
 
-Run commands from the Library root:
+Search all shelves before drafting or changing an entry:
 
 ```sh
-npm run --silent library -- find <text>
+npm --prefix "$library" run -s library -- find <text>
 ```
 
-Find searches all shelves by default. Each result names its shelf and uses a qualified ID such as `work/node-setup`. Narrow results with `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, or `--shelf <name>`. `--contact <id>` finds the entries that name a contact, such as the meetings with that person. Use `--all` to include archived entries. Add `--json` when another tool must read the result; JSON keeps `id` bare and adds `shelf`.
+Find searches all shelves by default. Each result names its shelf and uses a qualified ID such as `work/node-setup`. Narrow results with `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, or `--shelf <name>`. Use `--all` to include archived entries. Add `--json` when another tool must read the result.
 
-Read one result with `show <id>`. Use `<shelf>/<id>` if the bare ID is not unique. Read only one section with:
+Read a result with `show <id>`. Use `<shelf>/<id>` if the bare ID is not unique. Read one section with `show <id> --section <section-name>`. Use the exact section name. Read the full entry only when its other sections are needed.
+
+## Choose the type
+
+Choose the entry type and write its required sections. Ask the owner only when no type fits. Use the matching template as a guide:
+
+- `concept`: What it is, How it works, Related
+- `how-to`: Goal, Prerequisites, Steps, Check
+- `spike`: Question, Answer, Evidence, Limits
+- `reference`: Facts, Source
+- `troubleshooting`: Symptom, Cause, Fix
+- `contact`: Role, Reach, Ask about
+- `meeting`: Topics, Decisions, Actions
+- `snippet`: Purpose, Code, Notes
+
+Use `contact` only for a person named in this session. Use `meeting` for one meeting, with its date in `YYYY-MM-DD` form. Put reusable code in a fenced block under `Code` for a `snippet`.
+
+## Capture on request
+
+When the owner asks to capture knowledge:
+
+1. Search all shelves for the topic and read likely matches.
+2. If an entry already covers the topic, propose an `edit` instead of a duplicate draft.
+3. Confirm the target shelf with the owner. Use the default shelf unless the owner chooses another.
+4. Choose the type and write the sections. Use tags from the target shelf. Add system, repository, or external IDs in lowercase kebab-case when they apply.
+5. Pipe the complete entry to `add <type> <id>`, with `--shelf <name>` when needed. The command sets `status: draft` and `created` to today's date. Leave the entry as a draft.
+
+Example:
 
 ```sh
-npm run --silent library -- show <id> --section <section-name>
-```
-
-Use the exact section name from the entry. Read the full entry only when its other sections are needed.
-
-## How the write commands work
-
-Write entries and tags only with the commands below. Never edit entry files or run Git on a shelf yourself. Run them from the Library root:
-
-```sh
-npm run --silent library -- <command> [arguments] [--shelf <name>] [--json]
-```
-
-Each command checks the result with the `check` rules of the entry's shelf and writes nothing when there are errors. It then lists the errors and exits with code 1; fix them and run the command again. After a successful write, it commits only the file it changed on the shelf and prints `<shelf>/<id> · <status>`. Exit code 2 means the command could not start: empty stdin, a missing or unknown shelf, or an unknown or ambiguous entry ID. If the command says the commit failed, the change is written but not committed; tell the owner the reason it gives.
-
-Commands that take content read it from stdin, for example with a heredoc:
-
-```sh
-npm run --silent library -- add how-to node-setup <<'ENTRY'
+npm --prefix "$library" run -s library -- add how-to node-setup <<'ENTRY'
 ---
 type: how-to
 summary: Install Node on a new machine.
@@ -50,36 +76,48 @@ status: draft
 ENTRY
 ```
 
-## Draft an entry
+## Capture on your own (trial)
 
-1. Confirm the target shelf with the owner before drafting. Use the default shelf unless the owner names another shelf; `npm run --silent library -- shelves` lists them. If no shelf is registered, ask the owner to choose or create one. Ask the owner before using `npm run --silent library -- init <name>`. That command creates only missing parts and never overwrites a file.
-2. Search for the topic and related entries first. Check all shelves so that the new entry will not repeat existing knowledge.
-3. Start from the matching file in `templates/`: `concept.md`, `how-to.md`, `spike.md`, `reference.md`, `troubleshooting.md`, `contact.md`, `meeting.md`, or `snippet.md`. Keep the required section names and order. Add only the fields that apply. Use tags from that shelf; when a new tag is needed, see *Add a tag*. When the entry refers to systems, repositories, or externals, add their IDs in lowercase kebab-case.
-   - Use `contact` for a person and what to ask them about, with the person's name as the title. Use `meeting` for one meeting's topics, decisions, and actions, with its `date` as `YYYY-MM-DD`. Use `snippet` for reusable code or a command, in a fenced code block under *Code*.
-   - Name people who have a contact entry on the same shelf in `contacts`, on any type. Before naming one, check that the contact exists with `npm run --silent library -- find --type contact --shelf <name>`. On a meeting, name everyone else in `attendees`, in free text.
-4. Pipe the whole entry to `add <type> <id>`, with a lowercase kebab-case ID and `--shelf <name>` when it is not the default shelf. The command sets `status: draft` and refuses an ID that already exists on the shelf.
-5. Leave each new entry as a draft in the review queue. Offer the owner a review of the session's drafts. When the owner asks to review drafts, list them with `npm run --silent library -- list --status draft` and ask about each one. Leave each unapproved entry as a draft.
+You may write an unrequested draft when the session produces reusable knowledge worth keeping. Search all shelves first. Do not draft when an existing entry already covers the topic; propose an `edit` instead.
 
-## Approve an entry
+Draft on your own only when you are sure which shelf fits, such as when one shelf is registered or the session clearly names a shelf. If you are unsure, ask the owner where to put it or drop the idea. Write with `add --origin agent` and announce each draft in one line, such as: Drafted `work/vpn-reset` for the review queue.
 
-Only the owner can approve an entry. Run `approve <id>` only after the owner clearly approves that entry. The command sets `status: approved` and today's `reviewed` date, refuses an entry that fails the check, and commits the approval on the entry's shelf.
+Write at most three unrequested drafts per session. Never draft from secrets or credentials. Draft a contact only for a person named in the session. Leave every draft for the owner to review.
 
-## Change an existing entry
+## Review drafts
 
-Find and read the entry before you change it. Use `<shelf>/<id>` when a bare ID is ambiguous. Keep changes within the requested scope.
+When the owner asks to review drafts, review shelf by shelf. Run `shelves` and start with the default shelf, then review the other shelves in the order shown. On each shelf, list drafts oldest first:
+
+```sh
+npm --prefix "$library" run -s library -- list --status draft --shelf <name> --sort created
+```
+
+Entries without `created` come first. Then entries appear from oldest to newest, with qualified ID breaking date ties. For each draft, use `show <shelf>/<id>`. Show its qualified ID, summary, and sections. Say whether `origin: agent` marks it as an unrequested draft. Ask the owner to approve, edit, retype, archive, or skip it.
+
+Apply the owner's choice to that draft before moving to the next one:
+
+- **Approve:** run `approve <id>` after the owner chooses approve.
+- **Edit:** get the replacement text, then run `edit <id>` or `edit <id> --section <name>`.
+- **Retype:** get the new type and its title and sections, then run `retype <id> <type>`. Add `--date <YYYY-MM-DD>` for a meeting.
+- **Archive:** run `archive <id>` after the owner chooses archive. Add `--replaced-by <id>` only for a replacement on the same shelf.
+- **Skip:** make no change and continue later.
+
+At the end, report the number approved, changed, retyped, archived, and skipped. Unapproved drafts stay in the review queue.
+
+## Queue reminder
+
+When this skill runs, check the review queue once per session. Run `list --status draft --sort created`, then use `show <shelf>/<id>` to read each draft's `created` date. Count drafts whose valid date is more than 14 days old. Mention the number to the owner once, then remember that the reminder was given for this session. Do not count drafts without a valid `created` date. Reuse entries already read during a review.
+
+## Change, approve, archive, and tag
+
+Find and read an entry before changing it. Use a qualified ID when needed. Keep changes within the owner's request.
 
 - To change one section, pipe its new content to `edit <id> --section <name>`.
-- To change the whole entry, pipe the whole entry, frontmatter included, to `edit <id>`. It cannot change the type.
-- To give an entry a new type, pipe the new title and the sections of that type, without frontmatter, to `retype <id> <type>`. Add `--date <YYYY-MM-DD>` when the new type is `meeting`. Leaving a meeting drops its `date` and `attendees`. A contact that other entries name cannot be retyped; the command lists those entries.
+- To replace an entry, pipe the full entry, including frontmatter, to `edit <id>`. It cannot change the type.
+- To change the type, pipe the new title and sections, without frontmatter, to `retype <id> <type>`. A contact that another entry on its shelf names cannot be retyped.
+- Use `edit --small-fix` only for a typo, wording that keeps the meaning, formatting, or a broken link.
+- Only the owner approves. Run `approve <id>` only after the owner chooses to approve that entry.
+- Ask the owner before archiving outside a draft review. Use `--replaced-by <id>` only when a newer entry on the same shelf replaces it.
+- Before adding a tag, check that no existing tag fits. Ask the owner to confirm the tag name and meaning, then run `tag add <name> <meaning>`.
 
-A small fix keeps the meaning: spelling, wording that does not change the meaning, formatting, or a broken link. Add `--small-fix` to `edit` only for such a fix. It keeps the entry's status, and an approved entry stays approved without a new approval.
-
-Any other change is a change in meaning and needs the owner's approval. Run `edit` without `--small-fix`, or `retype`. The command sets an approved entry back to `draft`, and the entry waits in the review queue until the owner approves it.
-
-## Archive an entry
-
-Ask the owner to confirm before archiving. After confirmation, run `archive <id>`. Add `--replaced-by <id>` only when a newer entry on the same shelf replaces it; find and read the replacement first. Never archive an entry without the owner's confirmation.
-
-## Add a tag
-
-Each shelf has its own tags. Before adding a tag, check that no existing tag fits, and ask the owner to confirm the name and its meaning. After confirmation, run `tag add <name> "<meaning>"` with `--shelf <name>` when it is not the default shelf.
+Write entries and tags only with Library commands. Each command checks the entry, writes nothing when there are errors, and commits only the changed file on its shelf. The commands keep `created` and `origin` through edits, retyping, approval, and archiving. Add `--json` when another tool must read a result. The commands never print shelf paths.

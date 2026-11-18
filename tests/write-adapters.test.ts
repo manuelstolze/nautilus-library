@@ -22,6 +22,7 @@ beforeEach(() => {
   git("config", "user.name", "Test");
   git("config", "user.email", "test@example.invalid");
   git("config", "commit.gpgsign", "false");
+  git("config", "core.hooksPath", ".git/hooks");
   writeFileSync(join(shelf, "tags.toml"), 'setup = "Installing tools."\n');
   writeFileSync(join(shelf, "entries/old.md"), "old\n");
   git("add", ".");

@@ -102,6 +102,13 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
   if ("date" in fields && !validDate(date ?? "")) {
     errors.push(`${file}: date ${JSON.stringify(date ?? "")} is not a YYYY-MM-DD date`);
   }
+  const created = scalar(fields, "created");
+  if ("created" in fields && !validDate(created ?? "")) {
+    errors.push(`${file}: created ${JSON.stringify(created ?? "")} is not a YYYY-MM-DD date`);
+  }
+  if ("origin" in fields && scalar(fields, "origin") !== "agent") {
+    errors.push(`${file}: origin must be "agent"`);
+  }
 
   if (!entry.title) errors.push(`${file}: missing title as the first heading`);
   if (type && ENTRY_TYPES.has(type as EntryType)) {

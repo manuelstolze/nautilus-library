@@ -65,7 +65,13 @@ export function main(
     if (options.command === "list") return renderList(listEntries(environment, options, referenceDate), options.json);
     const shelf = options.shelf;
     if (options.command === "add") {
-      return renderWrite(addEntry(environment, input, { type: options.type as EntryType, id: options.id!, shelf }), options.json);
+      return renderWrite(addEntry(environment, input, {
+        type: options.type as EntryType,
+        id: options.id!,
+        shelf,
+        created: referenceDate.toISOString().slice(0, 10),
+        origin: options.origin,
+      }), options.json);
     }
     if (options.command === "edit") {
       return renderWrite(editEntry(environment, input, {

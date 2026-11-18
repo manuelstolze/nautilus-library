@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { addEntry } from "../src/commands/add.ts";
+import { addEntry as addEntryCommand } from "../src/commands/add.ts";
 import { approveEntry } from "../src/commands/approve.ts";
 import { archiveEntry } from "../src/commands/archive.ts";
 import { editEntry } from "../src/commands/edit.ts";
@@ -32,6 +32,14 @@ function stdin(text: string): Input {
 }
 
 const NO_STDIN: Input = { readStdin: () => assert.fail("this command must not read stdin") };
+
+function addEntry(
+  environment: FakeEnvironment,
+  input: Input,
+  options: Omit<Parameters<typeof addEntryCommand>[2], "created">,
+): WriteResult {
+  return addEntryCommand(environment, input, { ...options, created: "2026-11-17" });
+}
 
 function setup() {
   const environment = new FakeEnvironment();
@@ -66,9 +74,21 @@ describe("add", () => {
     const { environment, work, workGit, privateStore, privateGit } = setup();
     const result = addEntry(environment, stdin(entry("how-to", "approved", "2026-01-01")), { type: "how-to", id: "node-setup" });
     assert.deepEqual(result, { shelf: "work", id: "node-setup", status: "draft", written: true, errors: [], warnings: [], exitCode: 0 });
-    assert.equal(work.entryFiles.get("entries/node-setup.md"), entry("how-to"));
+    assert.equal(
+      work.entryFiles.get("entries/node-setup.md"),
+      entry("how-to").replace("tags: setup\n---", "tags: setup\ncreated: 2026-11-17\n---"),
+    );
     assert.deepEqual(workGit.commits, [{ file: "entries/node-setup.md", message: "📝 docs(library): draft node-setup" }]);
     assertNothingWritten({ store: privateStore, git: privateGit });
+  });
+
+  test("marks an unrequested draft with its origin", () => {
+    const { environment, work } = setup();
+    const result = addEntry(environment, stdin(entry("reference")), {
+      type: "reference", id: "agent-draft", origin: "agent",
+    });
+    assert.equal(result.exitCode, 0);
+    assert.match(work.entryFiles.get("entries/agent-draft.md")!, /^created: 2026-11-17\norigin: agent$/m);
   });
 
   test("drafts a valid meeting that names a contact on its shelf", () => {
@@ -82,7 +102,7 @@ describe("add", () => {
     ].join("\n");
     const result = addEntry(environment, stdin(meeting), { type: "meeting", id: "platform-sync" });
     assert.deepEqual(result, { shelf: "work", id: "platform-sync", status: "draft", written: true, errors: [], warnings: [], exitCode: 0 });
-    assert.equal(work.entryFiles.get("entries/platform-sync.md"), meeting);
+    assert.equal(work.entryFiles.get("entries/platform-sync.md"), meeting.replace("---\n\n# Platform sync", "created: 2026-11-17\n---\n\n# Platform sync"));
     assert.deepEqual(workGit.commits, [{ file: "entries/platform-sync.md", message: "📝 docs(library): draft platform-sync" }]);
 
     const foreign = addEntry(environment, stdin(meeting.replace("contacts: jane-doe", "contacts: max-muster")), { type: "meeting", id: "other-sync" });
@@ -200,11 +220,16 @@ describe("edit", () => {
 
   test("a whole-entry edit replaces the entry and keeps the status rules", () => {
     const { environment, work } = setup();
-    put(work, "node-setup", entry("how-to"));
+    const original = entry("how-to").replace("tags: setup", "tags: setup\ncreated: 2026-11-01\norigin: agent");
+    put(work, "node-setup", original);
     const replacement = entry("how-to", "approved", "2026-11-17").replace("A summary.", "A better summary.");
     const result = editEntry(environment, stdin(replacement), { id: "node-setup", smallFix: false });
     assert.equal(result.exitCode, 0);
-    assert.equal(work.entryFiles.get("entries/node-setup.md"), entry("how-to").replace("A summary.", "A better summary."));
+    assert.equal(
+      work.entryFiles.get("entries/node-setup.md"),
+      entry("how-to").replace("A summary.", "A better summary.")
+        .replace("tags: setup", "tags: setup\ncreated: 2026-11-01\norigin: agent"),
+    );
   });
 
   test("refuses an archived entry, an unknown section, and a type change", () => {
