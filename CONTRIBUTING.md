@@ -10,7 +10,7 @@ nautilus-library is the knowledge catalog of Nautilus. Read [the README](./READM
 - Check changes with commands or examples suited to the files changed.
 - Do not commit credentials, secrets, personal settings, or machine-specific paths.
 
-## Branches and pull requests
+## Branches and merge requests
 
 Use a branch for changes that will be shared for review. Use this branch format:
 
@@ -28,7 +28,7 @@ fix/9-check-entry-links
 docs/add-troubleshooting-template
 ```
 
-When using a shared remote, open a pull request before merging. Keep it focused and explain why the change is needed. List the checks you ran and any known limitations.
+When using a shared remote, open a merge request (a GitHub pull request) before merging. Keep it focused and explain why the change is needed. List the checks you ran and any known limitations.
 
 ## Commit messages
 
@@ -94,12 +94,20 @@ for skill in .agents/skills/library .agents/skills/engineering/*; do
 done
 ```
 
+The engineering skills in `.agents/skills/engineering/` are copies from nautilus-bridge. Change them in the Bridge first, then copy the folder unchanged from the Library root:
+
+```bash
+rsync -a --delete "$NAUTILUS_HOME/nautilus-bridge/.agents/skills/engineering/" .agents/skills/engineering/
+```
+
+`grill-me` and `grill-with-docs` are shortcuts for the owner: `grill-me` calls `grilling`, and `grill-with-docs` calls `grilling` with `domain-modeling`. Agents cannot invoke them.
+
 ## Tooling
 
 The tooling is written in TypeScript. It needs Node 26 or later. The tooling versions follow the [shared Nautilus toolchain](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/overview.md#toolchain). Install dependencies once with:
 
 ```bash
-npm install
+npm ci
 ```
 
 Keep production code under `src/`, the entry point in `scripts/`, and tests under `tests/`. Use `node:test` for tests. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it.
@@ -120,7 +128,7 @@ npm run check
 
 `library check` validates frontmatter, sections, ID fields, tags, and links on each shelf. It reports missing shelves and shelves that are not Git repositories. It warns when no shelves are registered or when the unused `data/` folder remains. For skill, template, or documentation changes, check links and examples and exercise the changed instructions when practical. Record the checks and results when requesting review. Explain any unrelated failures.
 
-## Pull request checklist
+## Merge request checklist
 
 Before requesting review, confirm that:
 
@@ -129,4 +137,4 @@ Before requesting review, confirm that:
 - [ ] Checks suited to the change have been run, or missing checks are explained.
 - [ ] `npm run check` passes, and no entries are committed to the Library.
 - [ ] No credentials, personal settings, or machine-specific paths are included.
-- [ ] The pull request lists checks, results, and known limitations.
+- [ ] The merge request lists checks, results, and known limitations.

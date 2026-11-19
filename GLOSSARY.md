@@ -76,7 +76,7 @@ An approved entry whose review date is older than a chosen number of months.
 _Avoid_: Outdated entry
 
 **Tag**:
-A topic from the Library's fixed tag list. It is not a repository tag in Charts.
+A topic from the tag list of the entry's own shelf. Tags on one shelf do not apply to another. It is not a repository tag in Charts.
 _Avoid_: Label, category
 
 **Shelf**:

@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # The Library uses lean hexagonal architecture
 
 Every Nautilus module uses lean hexagonal architecture: the core does no I/O, ports exist only at real boundaries, code is organised per command, and each script has one composition root. Each module records the decision in its own ADR. Charts was the pilot (NCH-0003 and Charts ADR 0001); the owner reviewed the pilot and confirmed it before the Library adopted the pattern.

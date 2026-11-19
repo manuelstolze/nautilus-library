@@ -149,3 +149,4 @@ These user-level links include only the Library skill. Keep the engineering skil
 - [docs/structure.md](docs/structure.md): entry fields, types, statuses, approval, and the `library` script in detail.
 - [CONSTITUTION.md](CONSTITUTION.md): the mandatory rules.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to change the Library.
+- [GLOSSARY.md](GLOSSARY.md): the terms the Library uses.
