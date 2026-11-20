@@ -374,3 +374,60 @@ describe("typed errors", () => {
     assert.ok(report.errors.includes('work/entries/broken.md: invalid status "paused"'));
   });
 });
+
+describe("specific error codes", () => {
+  /** Runs a command with --json and returns its exit code and error object. */
+  function failure(args: string[], stdin?: string) {
+    const { exitCode, stdout } = runCli([...args, "--json"], { stdin });
+    return { exitCode, error: (JSON.parse(stdout) as { error: { code: string; message: string; details: unknown } }).error };
+  }
+
+  test("an unknown entry is entry-not-found with its ID when it is safe to show", () => {
+    assert.deepEqual(failure(["show", "missing-entry"]), {
+      exitCode: 2,
+      error: { code: "entry-not-found", message: "unknown entry ID: missing-entry", details: { id: "missing-entry" } },
+    });
+    assert.deepEqual(failure(["show", workPath]), {
+      exitCode: 2,
+      error: { code: "entry-not-found", message: "unknown entry ID", details: {} },
+    });
+  });
+
+  test("an unknown shelf is shelf-not-found with the registered shelves", () => {
+    assert.deepEqual(failure(["find", "--shelf", "other"]), {
+      exitCode: 2,
+      error: {
+        code: "shelf-not-found",
+        message: 'unknown shelf "other"; registered shelves: work',
+        details: { shelf: "other", registered: ["work"] },
+      },
+    });
+  });
+
+  test("an ID on two shelves is ambiguous-entry with the qualified IDs", () => {
+    const privatePath = join(temporary, "private-shelf");
+    registerShelf("private", privatePath);
+    write("entries/cache-concept.md", entryMarkdown("concept", "Private Caching"), privatePath);
+    assert.deepEqual(failure(["show", "cache-concept"]), {
+      exitCode: 1,
+      error: {
+        code: "ambiguous-entry",
+        message: 'ambiguous entry ID "cache-concept"; use one of: work/cache-concept, private/cache-concept',
+        details: { matches: ["work/cache-concept", "private/cache-concept"] },
+      },
+    });
+  });
+
+  test("add with a missing section is invalid-entry with the errors and writes nothing", () => {
+    const missingCheck = entryMarkdown("how-to", "Set up Node", {}, ["Goal", "Prerequisites", "Steps"]);
+    assert.deepEqual(failure(["add", "how-to", "node-setup"], missingCheck), {
+      exitCode: 3,
+      error: {
+        code: "invalid-entry",
+        message: 'work/entries/node-setup.md: missing section "Check"',
+        details: { shelf: "work", id: "node-setup", errors: ['work/entries/node-setup.md: missing section "Check"'] },
+      },
+    });
+    assert.equal(existsSync(join(workPath, "entries/node-setup.md")), false);
+  });
+});

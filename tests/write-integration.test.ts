@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -113,6 +113,17 @@ test("a failed commit keeps the file, exits 4, and names the commit without a pa
   const result = run(["add", "how-to", "node-setup"], ENTRY);
   assert.equal(result.exitCode, 4);
   assert.match(result.output, /^commit failed; the change is written but not committed: could not commit work\/entries\/node-setup\.md: blocked by hook$/);
+
+  const json = run(["add", "how-to", "other-setup", "--json"], ENTRY);
+  assert.equal(json.exitCode, 4);
+  assert.deepEqual(JSON.parse(json.output), {
+    error: {
+      code: "not-committed",
+      message: "commit failed; the change is written but not committed: could not commit work/entries/other-setup.md: blocked by hook",
+      details: { shelf: "work", id: "other-setup" },
+    },
+  });
+  assert.ok(existsSync(join(shelf, "entries/other-setup.md")));
   assert.equal(
     readFileSync(join(shelf, "entries/node-setup.md"), "utf8"),
     ENTRY.replace("tags: setup\n---", "tags: setup\ncreated: 2026-11-17\n---"),
