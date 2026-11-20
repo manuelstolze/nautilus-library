@@ -1,13 +1,14 @@
 import {
   ENTRY_STATUSES,
   ENTRY_TYPES,
+  ID_PATTERN,
   type Entry,
   type EntryStatus,
   type EntryType,
   compactEntry,
   summaryOf,
 } from "../domain/entry.ts";
-import { LibraryError, exitCodeOf } from "../domain/errors.ts";
+import { ERROR_CATEGORIES, ERROR_CODES, LibraryError, exitCodeOf, type ErrorCode } from "../domain/errors.ts";
 import type { CheckCommandResult } from "../commands/check.ts";
 import type { FindResult } from "../commands/find.ts";
 import type { InitResult } from "../commands/init.ts";
@@ -16,16 +17,7 @@ import type { ShelvesResult } from "../commands/shelves.ts";
 import type { ShowResult } from "../commands/show.ts";
 import type { WriteResult } from "../commands/write.ts";
 
-const COMMANDS = ["find", "show", "list", "check", "init", "shelves", "add", "edit", "retype", "approve", "archive", "tag"] as const;
-export type Command = (typeof COMMANDS)[number];
-export const WRITE_USAGE: Record<"add" | "edit" | "retype" | "approve" | "archive" | "tag", string> = {
-  add: "usage: library add <type> <id> [--shelf <name>] [--origin agent] [--json] < entry.md",
-  edit: "usage: library edit <id|shelf/id> [--section <name>] [--small-fix] [--shelf <name>] [--json] < content.md",
-  retype: "usage: library retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] [--shelf <name>] [--json] < body.md",
-  approve: "usage: library approve <id|shelf/id> [--shelf <name>] [--json]",
-  archive: "usage: library archive <id|shelf/id> [--replaced-by <id>] [--shelf <name>] [--json]",
-  tag: "usage: library tag add <name> <meaning> [--shelf <name>] [--json]",
-};
+export type Command = "find" | "show" | "list" | "check" | "init" | "shelves" | "add" | "edit" | "retype" | "approve" | "archive" | "tag" | "describe";
 export type Options = {
   command: Command;
   json: boolean;
@@ -54,128 +46,455 @@ export type Options = {
   sort?: "created";
 };
 
-function printJson(value: unknown): void {
-  console.log(JSON.stringify(value, null, 2));
+/** Whether the arguments ask for help, for the version, or for JSON output. `--json` may stand anywhere. */
+export type Invocation = { json: boolean; help: boolean; version: boolean };
+
+export function readInvocation(argv: string[]): Invocation {
+  const args = argv.filter((argument) => argument !== "--json");
+  return {
+    json: argv.includes("--json"),
+    help: args.length === 0 || args.includes("--help") || args.includes("-h"),
+    version: args.length === 1 && args[0] === "--version",
+  };
 }
 
-export function parseArgs(argv: string[]): Options {
-  const [commandValue, ...rest] = argv;
-  if (!(COMMANDS as readonly string[]).includes(commandValue)) {
-    throw new LibraryError("usage", "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]");
-  }
-  const command = commandValue as Command;
-  const options: Options = { command, json: false, all: false, stale: false, months: 6, makeDefault: false, smallFix: false };
-  const positional: string[] = [];
-  const values = new Map<string, string>();
-  const valueOptions: Record<Command, string[]> = {
-    find: ["--type", "--system", "--repo", "--external", "--tag", "--status", "--contact", "--shelf"],
-    show: ["--section", "--shelf"],
-    list: ["--status", "--shelf", "--origin", "--sort"],
-    check: ["--shelf"],
-    init: [],
-    shelves: [],
-    add: ["--shelf", "--origin"],
-    edit: ["--section", "--shelf"],
-    retype: ["--date", "--shelf"],
-    approve: ["--shelf"],
-    archive: ["--replaced-by", "--shelf"],
-    tag: ["--shelf"],
-  };
+/** A JSON Schema, as `describe` prints it. */
+export type JsonSchema = { [key: string]: unknown };
 
-  for (let index = 0; index < rest.length; index += 1) {
-    const argument = rest[index];
-    if (argument === "--json") {
-      options.json = true;
+/** The arguments of one command, split as the option schema of its table entry allows. */
+type Scanned = { positional: string[]; values: Map<string, string>; flags: Set<string>; months?: number };
+
+/**
+ * One command of the Library. The parser, the help text, and `describe` read
+ * this table, so a command exists in all three or in none.
+ */
+export type CommandSpec = {
+  name: Command;
+  /** The help line after the command name. */
+  usage: string;
+  summary: string;
+  /** The positional arguments as a JSON Schema array. */
+  arguments: JsonSchema;
+  /**
+   * The options as a JSON Schema object. A string option takes a value, a
+   * boolean one takes none, and an integer one takes an optional number.
+   */
+  options: JsonSchema;
+  /** The fields of the `--json` output. */
+  output: { type: "object" | "array"; fields: Record<string, string> };
+  errors: ErrorCode[];
+  parse(scanned: Scanned, options: Options): void;
+};
+
+const ID_SCHEMA: JsonSchema = { type: "string", title: "id", description: "an entry ID, or <shelf>/<id> when more than one shelf has it" };
+const TYPE_SCHEMA: JsonSchema = { type: "string", title: "type", enum: [...ENTRY_TYPES] };
+const STATUS_SCHEMA: JsonSchema = { type: "string", description: "only entries with this status", enum: [...ENTRY_STATUSES] };
+const SHELF_OPTION: JsonSchema = { type: "string", description: "only this shelf, or the shelf to write to" };
+
+/** Positional arguments: fixed items, then optional ones. */
+function positionalSchema(required: JsonSchema[], optional: JsonSchema[] = []): JsonSchema {
+  const items = [...required, ...optional];
+  return { type: "array", prefixItems: items, items: false, minItems: required.length, maxItems: items.length };
+}
+
+/** Options given as `--name value` or as `--name` alone. */
+function optionsSchema(properties: Record<string, JsonSchema> = {}): JsonSchema {
+  return { type: "object", properties, required: [], additionalProperties: false };
+}
+
+const text = (description: string): JsonSchema => ({ type: "string", description });
+const flag = (description: string): JsonSchema => ({ type: "boolean", description });
+
+const ENTRY_LIST_FIELDS = { entries: "the matching entries, each with id, shelf, type, status, summary, and title" };
+const WRITE_FIELDS = {
+  shelf: "the shelf that was written",
+  id: "the entry ID, or the tag name",
+  status: "the entry's status after the command, or added for a tag",
+};
+const READ_ERRORS: ErrorCode[] = ["usage", "shelf-not-found", "external"];
+const ENTRY_ERRORS: ErrorCode[] = ["usage", "ambiguous-entry", "entry-not-found", "shelf-not-found"];
+const WRITE_ERRORS: ErrorCode[] = ["refused", "invalid-entry", "external", "not-committed"];
+
+/** Splits arguments into positionals, `--name value` options, and flags, as the command's option schema allows. */
+function scan(spec: CommandSpec, args: string[]): Scanned {
+  const properties = spec.options.properties as Record<string, JsonSchema>;
+  const scanned: Scanned = { positional: [], values: new Map(), flags: new Set() };
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if (!argument.startsWith("--")) {
+      scanned.positional.push(argument);
       continue;
     }
-    if (argument === "--default" && command === "init") {
-      options.makeDefault = true;
-      continue;
-    }
-    if (argument === "--small-fix" && command === "edit") {
-      options.smallFix = true;
-      continue;
-    }
-    if (argument === "--all" && command === "find") {
-      options.all = true;
-      continue;
-    }
-    if (argument === "--stale" && command === "list") {
-      options.stale = true;
-      const next = rest[index + 1];
+    const name = argument.slice(2);
+    const property = Object.hasOwn(properties, name) ? properties[name] : undefined;
+    if (property === undefined) throw new LibraryError("usage", `unknown option for ${spec.name}: ${argument}`);
+    if (property.type === "boolean") {
+      scanned.flags.add(name);
+    } else if (property.type === "integer") {
+      scanned.flags.add(name);
+      const next = args[index + 1];
       if (next && !next.startsWith("--")) {
-        if (!/^\d+$/.test(next)) throw new LibraryError("usage", "--stale months must be a non-negative integer");
-        options.months = Number(next);
+        if (!/^\d+$/.test(next)) throw new LibraryError("usage", `${argument} months must be a non-negative integer`);
+        scanned.months = Number(next);
         index += 1;
       }
-      continue;
-    }
-    if (argument.startsWith("--")) {
-      if (!valueOptions[command].includes(argument)) throw new LibraryError("usage", `unknown option for ${command}: ${argument}`);
-      const value = rest[index + 1];
+    } else {
+      const value = args[index + 1];
       if (!value || value.startsWith("--")) throw new LibraryError("usage", `${argument} requires a value`);
-      values.set(argument, value);
+      scanned.values.set(name, value);
       index += 1;
-      continue;
     }
-    positional.push(argument);
   }
+  return scanned;
+}
 
-  options.shelf = values.get("--shelf");
-  if (command === "find") {
-    if (positional.length > 1) throw new LibraryError("usage", "find accepts at most one text value");
-    options.text = positional[0];
-    options.type = values.get("--type");
-    options.system = values.get("--system");
-    options.repo = values.get("--repo");
-    options.external = values.get("--external");
-    options.tag = values.get("--tag");
-    options.status = values.get("--status");
-    options.contact = values.get("--contact");
-    if (options.type && !ENTRY_TYPES.has(options.type as EntryType)) throw new LibraryError("usage", "invalid type filter");
-    if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new LibraryError("usage", "invalid status filter");
-  } else if (command === "show") {
-    if (positional.length !== 1) throw new LibraryError("usage", "show requires one entry ID");
-    options.id = positional[0];
-    options.section = values.get("--section");
-  } else if (command === "list") {
-    if (positional.length) throw new LibraryError("usage", "list accepts no positional arguments");
-    options.status = values.get("--status");
-    if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new LibraryError("usage", "invalid status filter");
-    const origin = values.get("--origin");
-    if (origin !== undefined && origin !== "agent") throw new LibraryError("usage", "invalid origin filter");
-    options.origin = origin as "agent" | undefined;
-    const sort = values.get("--sort");
-    if (sort !== undefined && sort !== "created") throw new LibraryError("usage", "invalid sort value");
-    options.sort = sort as "created" | undefined;
-  } else if (command === "init") {
-    if (positional.length < 1 || positional.length > 2) throw new LibraryError("usage", "init requires a shelf name and accepts one optional path");
-    options.name = positional[0];
-    options.path = positional[1];
-  } else if (command === "add") {
-    if (positional.length !== 2) throw new LibraryError("usage", WRITE_USAGE.add);
-    [options.type, options.id] = positional;
-    if (!ENTRY_TYPES.has(options.type as EntryType)) throw new LibraryError("usage", "invalid type");
-    const origin = values.get("--origin");
-    if (origin !== undefined && origin !== "agent") throw new LibraryError("usage", "invalid origin");
-    options.origin = origin as "agent" | undefined;
-  } else if (command === "retype") {
-    if (positional.length !== 2) throw new LibraryError("usage", WRITE_USAGE.retype);
-    [options.id, options.type] = positional;
-    options.date = values.get("--date");
-    if (!ENTRY_TYPES.has(options.type as EntryType)) throw new LibraryError("usage", "invalid type");
-  } else if (command === "edit" || command === "approve" || command === "archive") {
-    if (positional.length !== 1) throw new LibraryError("usage", WRITE_USAGE[command]);
-    options.id = positional[0];
-    options.section = values.get("--section");
-    options.replacedBy = values.get("--replaced-by");
-  } else if (command === "tag") {
-    if (positional.length !== 3 || positional[0] !== "add") throw new LibraryError("usage", WRITE_USAGE.tag);
-    [, options.name, options.meaning] = positional;
-  } else if (positional.length) {
-    throw new LibraryError("usage", `${command} accepts no positional arguments`);
+/** The error for a command that got the wrong arguments: its usage line. */
+function usageError(name: Command): LibraryError {
+  const spec = COMMANDS.find((command) => command.name === name)!;
+  return new LibraryError("usage", `usage: library ${name} ${spec.usage}`);
+}
+
+function checkEntryType(value: string, message: string): void {
+  if (!ENTRY_TYPES.has(value as EntryType)) throw new LibraryError("usage", message);
+}
+
+function parseStatus(value: string | undefined): string | undefined {
+  if (value && !ENTRY_STATUSES.has(value as EntryStatus)) throw new LibraryError("usage", "invalid status filter");
+  return value;
+}
+
+function parseOrigin(value: string | undefined, message: string): "agent" | undefined {
+  if (value !== undefined && value !== "agent") throw new LibraryError("usage", message);
+  return value;
+}
+
+/** A write command that takes only `<id|shelf/id>` and its options. */
+function entryCommand(scanned: Scanned, options: Options): void {
+  if (scanned.positional.length !== 1) throw usageError(options.command);
+  options.id = scanned.positional[0];
+  options.section = scanned.values.get("section");
+  options.replacedBy = scanned.values.get("replaced-by");
+}
+
+/** A command that takes no positional arguments. */
+function noArguments(scanned: Scanned, options: Options): void {
+  if (scanned.positional.length) throw new LibraryError("usage", `${options.command} accepts no positional arguments`);
+}
+
+export const COMMANDS: CommandSpec[] = [
+  {
+    name: "find",
+    usage: "[<text>] [--type <type>] [--system <id>] [--repo <id>] [--external <id>] [--tag <tag>] [--status <status>] [--contact <id>] [--all] [--shelf <name>]",
+    summary: "Finds entries by text and fields on all shelves; archived entries only with --all.",
+    arguments: positionalSchema([], [{ ...text("text to search for in the entries"), title: "text" }]),
+    options: optionsSchema({
+      type: { ...TYPE_SCHEMA, description: "only entries of this type" },
+      system: text("only entries about this system ID"),
+      repo: text("only entries about this repository ID"),
+      external: text("only entries about this external ID"),
+      tag: text("only entries with this tag"),
+      status: STATUS_SCHEMA,
+      contact: text("only entries that name this contact entry"),
+      all: flag("include archived entries"),
+      shelf: SHELF_OPTION,
+    }),
+    output: { type: "object", fields: ENTRY_LIST_FIELDS },
+    errors: READ_ERRORS,
+    parse: (scanned, options) => {
+      if (scanned.positional.length > 1) throw new LibraryError("usage", "find accepts at most one text value");
+      options.text = scanned.positional[0];
+      options.all = scanned.flags.has("all");
+      options.type = scanned.values.get("type");
+      options.system = scanned.values.get("system");
+      options.repo = scanned.values.get("repo");
+      options.external = scanned.values.get("external");
+      options.tag = scanned.values.get("tag");
+      options.contact = scanned.values.get("contact");
+      if (options.type) checkEntryType(options.type, "invalid type filter");
+      options.status = parseStatus(scanned.values.get("status"));
+    },
+  },
+  {
+    name: "show",
+    usage: "<id|shelf/id> [--section <name>] [--shelf <name>]",
+    summary: "Shows an entry, or one of its sections, with its frontmatter.",
+    arguments: positionalSchema([ID_SCHEMA]),
+    options: optionsSchema({ section: text("show only this section"), shelf: SHELF_OPTION }),
+    output: {
+      type: "object",
+      fields: {
+        id: "the entry ID",
+        shelf: "the entry's shelf",
+        frontmatter: "the frontmatter fields",
+        title: "the entry title",
+        content: "the body, or the section's content",
+        section: "with --section: the section name",
+      },
+    },
+    errors: [...ENTRY_ERRORS, "not-found", "external"],
+    parse: (scanned, options) => {
+      if (scanned.positional.length !== 1) throw new LibraryError("usage", "show requires one entry ID");
+      options.id = scanned.positional[0];
+      options.section = scanned.values.get("section");
+    },
+  },
+  {
+    name: "list",
+    usage: "[--status <status>] [--stale [<months>]] [--origin agent] [--sort created] [--shelf <name>]",
+    summary: "Lists entries on all shelves by status, review age, or origin.",
+    arguments: positionalSchema([]),
+    options: optionsSchema({
+      status: STATUS_SCHEMA,
+      stale: { type: "integer", minimum: 0, default: 6, description: "only approved entries not reviewed for this many months" },
+      origin: { type: "string", description: "only drafts that an agent wrote unasked", enum: ["agent"] },
+      sort: { type: "string", description: "sort by creation date instead of ID", enum: ["created"] },
+      shelf: SHELF_OPTION,
+    }),
+    output: { type: "object", fields: ENTRY_LIST_FIELDS },
+    errors: READ_ERRORS,
+    parse: (scanned, options) => {
+      if (scanned.positional.length) throw new LibraryError("usage", "list accepts no positional arguments");
+      options.stale = scanned.flags.has("stale");
+      if (scanned.months !== undefined) options.months = scanned.months;
+      options.status = parseStatus(scanned.values.get("status"));
+      options.origin = parseOrigin(scanned.values.get("origin"), "invalid origin filter");
+      const sort = scanned.values.get("sort");
+      if (sort !== undefined && sort !== "created") throw new LibraryError("usage", "invalid sort value");
+      options.sort = sort;
+    },
+  },
+  {
+    name: "check",
+    usage: "[--shelf <name>]",
+    summary: "Validates the entries and tags on each shelf; with errors it prints its report and exits with 3.",
+    arguments: positionalSchema([]),
+    options: optionsSchema({ shelf: SHELF_OPTION }),
+    output: { type: "object", fields: { ok: "whether the shelves are valid", errors: "the errors", warnings: "the warnings" } },
+    errors: READ_ERRORS,
+    parse: noArguments,
+  },
+  {
+    name: "init",
+    usage: "<name> [<path>] [--default]",
+    summary: "Creates or registers a shelf as its own Git repository.",
+    arguments: positionalSchema(
+      [{ ...text("the shelf name, lowercase kebab-case"), title: "name" }],
+      [{ ...text("the shelf folder; local/shelves/<name> when it is left out"), title: "path" }],
+    ),
+    options: optionsSchema({ default: flag("make this shelf the default") }),
+    output: {
+      type: "object",
+      fields: { ok: "true", shelf: "the shelf name", created: "what the command created", errors: "an empty list" },
+    },
+    errors: ["usage", "refused", "external"],
+    parse: (scanned, options) => {
+      if (scanned.positional.length < 1 || scanned.positional.length > 2) {
+        throw new LibraryError("usage", "init requires a shelf name and accepts one optional path");
+      }
+      [options.name, options.path] = scanned.positional;
+      options.makeDefault = scanned.flags.has("default");
+    },
+  },
+  {
+    name: "shelves",
+    usage: "",
+    summary: "Lists the registered shelves with default flag, entry count, and status, without paths.",
+    arguments: positionalSchema([]),
+    options: optionsSchema(),
+    output: { type: "object", fields: { shelves: "each shelf's name, default flag, entry count, and status" } },
+    errors: ["usage", "external"],
+    parse: noArguments,
+  },
+  {
+    name: "add",
+    usage: "<type> <id> [--shelf <name>] [--origin agent] < entry.md",
+    summary: "Drafts a new entry from standard input on the default or named shelf, and commits it.",
+    arguments: positionalSchema([TYPE_SCHEMA, { type: "string", title: "id", description: "the new entry ID", pattern: ID_PATTERN.source }]),
+    options: optionsSchema({
+      shelf: SHELF_OPTION,
+      origin: { type: "string", description: "mark a draft that an agent wrote unasked", enum: ["agent"] },
+    }),
+    output: { type: "object", fields: WRITE_FIELDS },
+    errors: ["usage", "shelf-not-found", ...WRITE_ERRORS],
+    parse: (scanned, options) => {
+      if (scanned.positional.length !== 2) throw usageError("add");
+      [options.type, options.id] = scanned.positional;
+      checkEntryType(options.type, "invalid type");
+      options.origin = parseOrigin(scanned.values.get("origin"), "invalid origin");
+    },
+  },
+  {
+    name: "edit",
+    usage: "<id|shelf/id> [--section <name>] [--small-fix] [--shelf <name>] < content.md",
+    summary: "Replaces an entry, or one section, from standard input, and commits it.",
+    arguments: positionalSchema([ID_SCHEMA]),
+    options: optionsSchema({
+      section: text("replace only this section"),
+      "small-fix": flag("a small fix that keeps an approved entry approved"),
+      shelf: SHELF_OPTION,
+    }),
+    output: { type: "object", fields: WRITE_FIELDS },
+    errors: [...ENTRY_ERRORS, ...WRITE_ERRORS],
+    parse: (scanned, options) => {
+      entryCommand(scanned, options);
+      options.smallFix = scanned.flags.has("small-fix");
+    },
+  },
+  {
+    name: "retype",
+    usage: "<id|shelf/id> <type> [--date <YYYY-MM-DD>] [--shelf <name>] < body.md",
+    summary: "Gives an entry a new type with a new title and sections from standard input, as a draft.",
+    arguments: positionalSchema([ID_SCHEMA, TYPE_SCHEMA]),
+    options: optionsSchema({ date: text("the meeting date, YYYY-MM-DD, for the meeting type"), shelf: SHELF_OPTION }),
+    output: { type: "object", fields: WRITE_FIELDS },
+    errors: [...ENTRY_ERRORS, ...WRITE_ERRORS],
+    parse: (scanned, options) => {
+      if (scanned.positional.length !== 2) throw usageError("retype");
+      [options.id, options.type] = scanned.positional;
+      options.date = scanned.values.get("date");
+      checkEntryType(options.type, "invalid type");
+    },
+  },
+  {
+    name: "approve",
+    usage: "<id|shelf/id> [--shelf <name>]",
+    summary: "Records the owner's approval of an entry with today as its review date.",
+    arguments: positionalSchema([ID_SCHEMA]),
+    options: optionsSchema({ shelf: SHELF_OPTION }),
+    output: { type: "object", fields: WRITE_FIELDS },
+    errors: [...ENTRY_ERRORS, ...WRITE_ERRORS],
+    parse: entryCommand,
+  },
+  {
+    name: "archive",
+    usage: "<id|shelf/id> [--replaced-by <id>] [--shelf <name>]",
+    summary: "Archives an entry, optionally naming its replacement on the same shelf.",
+    arguments: positionalSchema([ID_SCHEMA]),
+    options: optionsSchema({ "replaced-by": text("the entry on the same shelf that replaces it"), shelf: SHELF_OPTION }),
+    output: { type: "object", fields: WRITE_FIELDS },
+    errors: [...ENTRY_ERRORS, ...WRITE_ERRORS],
+    parse: entryCommand,
+  },
+  {
+    name: "tag",
+    usage: "add <name> <meaning> [--shelf <name>]",
+    summary: "Adds a topic tag to the default or named shelf's tags.toml, and commits it.",
+    arguments: positionalSchema([
+      { type: "string", title: "action", enum: ["add"] },
+      { ...text("the tag name, lowercase kebab-case"), title: "name" },
+      { ...text("what the tag means"), title: "meaning" },
+    ]),
+    options: optionsSchema({ shelf: SHELF_OPTION }),
+    output: { type: "object", fields: WRITE_FIELDS },
+    errors: ["usage", "shelf-not-found", "refused", "external", "not-committed"],
+    parse: (scanned, options) => {
+      if (scanned.positional.length !== 3 || scanned.positional[0] !== "add") throw usageError("tag");
+      [, options.name, options.meaning] = scanned.positional;
+    },
+  },
+  {
+    name: "describe",
+    usage: "",
+    summary: "Describes the module, its error codes, and its commands; use --json.",
+    arguments: positionalSchema([]),
+    options: optionsSchema(),
+    output: {
+      type: "object",
+      fields: {
+        module: "the module name",
+        version: "the module version",
+        errors: "every error code with its category, exit code, and meaning",
+        commands: "every command with its summary, arguments, options, output fields, and error codes",
+      },
+    },
+    errors: ["usage"],
+    parse: noArguments,
+  },
+];
+
+export function helpText(): string {
+  const lines = COMMANDS.map(({ name, usage }) => `  ${usage === "" ? name : `${name} ${usage}`}`);
+  return ["Usage: library [--json] <command>", "       library --version [--json]", "Commands:", ...lines].join("\n");
+}
+
+/** Parses a command and its arguments. `--json` may stand anywhere. Throws a usage error for invalid input. */
+export function parseArgs(argv: string[]): Options {
+  const [commandValue, ...rest] = argv.filter((argument) => argument !== "--json");
+  const spec = COMMANDS.find(({ name }) => name === commandValue);
+  if (spec === undefined) {
+    throw new LibraryError("usage", `usage: library <${COMMANDS.map(({ name }) => name).join("|")}> [arguments] [--json]`);
   }
+  const options: Options = {
+    command: spec.name,
+    json: argv.includes("--json"),
+    all: false,
+    stale: false,
+    months: 6,
+    makeDefault: false,
+    smallFix: false,
+  };
+  const scanned = scan(spec, rest);
+  options.shelf = scanned.values.get("shelf");
+  spec.parse(scanned, options);
   return options;
+}
+
+/** The module's name and version, which the composition root reads from `package.json`. */
+export type ModuleInfo = { module: string; version: string };
+
+export type Description = ModuleInfo & {
+  errors: Array<{ code: ErrorCode; category: string; exit_code: number; meaning: string }>;
+  commands: Array<Omit<CommandSpec, "parse">>;
+};
+
+/** What `describe --json` prints: the module, its error codes, and its commands from the command table. */
+export function describeModule(info: ModuleInfo): Description {
+  return {
+    module: info.module,
+    version: info.version,
+    errors: (Object.keys(ERROR_CODES) as ErrorCode[]).map((code) => ({
+      code,
+      category: ERROR_CODES[code].category,
+      exit_code: exitCodeOf(code),
+      meaning: ERROR_CODES[code].meaning,
+    })),
+    commands: COMMANDS.map(({ name, usage, summary, arguments: positional, options, output, errors }) => ({
+      name,
+      usage,
+      summary,
+      arguments: positional,
+      options,
+      output,
+      errors,
+    })),
+  };
+}
+
+export function renderDescribe(info: ModuleInfo, json: boolean): number {
+  const description = describeModule(info);
+  if (json) {
+    printJson(description);
+    return 0;
+  }
+  const lines = [`${description.module} ${description.version}`, "Commands:"];
+  for (const command of description.commands) {
+    lines.push(`  ${command.usage === "" ? command.name : `${command.name} ${command.usage}`}`, `      ${command.summary}`);
+  }
+  lines.push("Error codes:");
+  for (const error of description.errors) lines.push(`  ${error.code} (exit ${error.exit_code}): ${error.meaning}`);
+  lines.push("Exit codes by category:");
+  for (const [category, { exitCode, meaning }] of Object.entries(ERROR_CATEGORIES)) lines.push(`  ${exitCode} ${category}: ${meaning}`);
+  console.log(lines.join("\n"));
+  return 0;
+}
+
+export function renderHelp(): number {
+  console.log(helpText());
+  return 0;
+}
+
+function printJson(value: unknown): void {
+  console.log(JSON.stringify(value, null, 2));
 }
 
 /**

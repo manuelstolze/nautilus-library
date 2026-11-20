@@ -538,13 +538,13 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]"
+      "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]"
     ]
   },
   "usage-unknown-command:json": {
     "exitCode": 1,
     "stdout": [
-      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]\",\n    \"details\": {}\n  }\n}"
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]\",\n    \"details\": {}\n  }\n}"
     ],
     "stderr": []
   },
@@ -832,13 +832,13 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "usage: library add <type> <id> [--shelf <name>] [--origin agent] [--json] < entry.md"
+      "usage: library add <type> <id> [--shelf <name>] [--origin agent] < entry.md"
     ]
   },
   "usage-add-missing-id:json": {
     "exitCode": 1,
     "stdout": [
-      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library add <type> <id> [--shelf <name>] [--origin agent] [--json] < entry.md\",\n    \"details\": {}\n  }\n}"
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library add <type> <id> [--shelf <name>] [--origin agent] < entry.md\",\n    \"details\": {}\n  }\n}"
     ],
     "stderr": []
   },
