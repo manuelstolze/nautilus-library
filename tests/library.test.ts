@@ -13,7 +13,6 @@ import { checkLibrary } from "../src/commands/check.ts";
 import { main } from "../scripts/library.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const TSX = join(REPO_ROOT, "node_modules/.bin/tsx");
 const TYPE_SECTIONS: Record<string, string[]> = {
   concept: ["What it is", "How it works", "Related"],
   "how-to": ["Goal", "Prerequisites", "Steps", "Check"],
@@ -182,7 +181,7 @@ describe("Library check", () => {
     const privatePath = join(temporary, "private-shelf");
     new ShelfRegistryFile(root).register("private", privatePath, false);
     const check = capture(() => main(["check", "--shelf", "private"], root));
-    assert.equal(check.result, 1);
+    assert.equal(check.result, 3);
     assert.ok(check.output.includes("ERROR: private: shelf is missing"));
     const shelves = capture(() => main(["shelves", "--json"], root));
     assert.equal(JSON.parse(shelves.output.join("\n")).shelves[1].status, "missing");
@@ -265,7 +264,7 @@ describe("Library commands", () => {
     mkdirSync(invalid, { recursive: true });
     write(".git", "not Git metadata", invalid);
     const invalidInit = capture(() => main(["init", "private", invalid], root));
-    assert.equal(invalidInit.result, 1);
+    assert.equal(invalidInit.result, 4);
     assert.equal(readFileSync(join(invalid, ".git"), "utf8"), "not Git metadata");
     assert.equal(new ShelfRegistryFile(root).read().shelves.has("private"), false);
     assert.equal(JSON.stringify({ stdout: invalidInit.output, stderr: invalidInit.errors }).includes(invalid), false);
@@ -294,7 +293,7 @@ describe("Library commands", () => {
     symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"));
     const otherDirectory = mkdtempSync(join(tmpdir(), "library-cwd-"));
     try {
-      const output = execFileSync(TSX, [realpathSync(join(root, "scripts/library.ts")), "find", "--json"], {
+      const output = execFileSync(process.execPath, [realpathSync(join(root, "scripts/library.ts")), "find", "--json"], {
         cwd: otherDirectory,
         encoding: "utf8",
       });
@@ -302,6 +301,185 @@ describe("Library commands", () => {
       assert.deepEqual(payload.entries.map((item: { id: string }) => item.id), ["alpha-setup", "cache-concept", "fix-troubleshooting", "fresh-reference"]);
     } finally {
       rmSync(otherDirectory, { recursive: true, force: true });
+    }
+  });
+});
+
+/** Runs the CLI against the fixture and returns its exit code and output. */
+function runCli(args: string[], options: { environment?: LibraryEnvironment; stdin?: string } = {}) {
+  const { result, output, errors } = capture(() =>
+    main(args, root, new Date("2026-03-31T12:00:00.000Z"), { readStdin: () => options.stdin ?? "" }, options.environment ?? environment()),
+  );
+  return { exitCode: result, stdout: output.join("\n"), stderr: errors.join("\n") };
+}
+
+describe("library command", () => {
+  test("runs through a symbolic link from another folder like the script", () => {
+    for (const folder of ["bin", "scripts", "src"]) cpSync(join(REPO_ROOT, folder), join(root, folder), { recursive: true });
+    copyFileSync(join(REPO_ROOT, "package.json"), join(root, "package.json"));
+    symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"));
+    const linkFolder = join(temporary, "local-bin");
+    mkdirSync(linkFolder);
+    symlinkSync(join(root, "bin/library.js"), join(linkFolder, "library"));
+    const otherDirectory = join(temporary, "elsewhere");
+    mkdirSync(otherDirectory);
+
+    const linked = execFileSync(join(linkFolder, "library"), ["shelves", "--json"], { cwd: otherDirectory, encoding: "utf8" });
+    const script = execFileSync(process.execPath, ["scripts/library.ts", "shelves", "--json"], { cwd: root, encoding: "utf8" });
+    assert.equal(linked, script);
+    assert.deepEqual(JSON.parse(linked).shelves.map((shelf: { name: string }) => shelf.name), ["work"]);
+    // main runs exactly once: one JSON document.
+    assert.equal(linked.split("\n}\n").length, 2);
+  });
+});
+
+describe("typed errors", () => {
+  const cases = [
+    { category: "usage", args: ["find", "--unknown"], code: "usage", message: "unknown option for find: --unknown", details: {}, exitCode: 1 },
+    { category: "not found", args: ["show", "missing-entry"], code: "entry-not-found", message: "unknown entry ID: missing-entry", details: { id: "missing-entry" }, exitCode: 2 },
+    {
+      category: "refused",
+      args: ["approve", "old-spike"],
+      code: "refused",
+      message: "cannot approve work/old-spike: the entry is archived",
+      details: { shelf: "work", id: "old-spike", errors: ["cannot approve work/old-spike: the entry is archived"] },
+      exitCode: 3,
+    },
+    { category: "external", args: ["shelves"], code: "external", message: "local/shelves.toml is invalid TOML", details: {}, exitCode: 4, brokenRegistry: true },
+  ];
+
+  for (const item of cases) {
+    test(`a ${item.category} failure prints an error object with --json and its message without, and exits ${item.exitCode}`, () => {
+      if (item.brokenRegistry) write("local/shelves.toml", "not = [valid\n");
+      const json = runCli([...item.args, "--json"]);
+      assert.equal(json.exitCode, item.exitCode);
+      assert.deepEqual(JSON.parse(json.stdout), { error: { code: item.code, message: item.message, details: item.details } });
+      assert.equal(json.stderr, "");
+
+      const text = runCli(item.args);
+      assert.equal(text.exitCode, item.exitCode);
+      assert.equal(text.stdout, "");
+      assert.equal(text.stderr, item.message);
+    });
+  }
+
+  test("an unexpected error is external, says only command failed, and has no details", () => {
+    const failing = environment();
+    const openShelf = failing.openShelf.bind(failing);
+    failing.openShelf = (name, path) => {
+      const adapters = openShelf(name, path);
+      adapters.store.load = () => {
+        throw new Error(`cannot read ${workPath}/entries`);
+      };
+      return adapters;
+    };
+    const json = runCli(["find", "--json"], { environment: failing });
+    assert.equal(json.exitCode, 4);
+    assert.deepEqual(JSON.parse(json.stdout), { error: { code: "external", message: "command failed", details: {} } });
+    const text = runCli(["find"], { environment: failing });
+    assert.equal(text.exitCode, 4);
+    assert.equal(text.stderr, "command failed");
+    assert.equal(`${json.stdout}${text.stderr}`.includes(workPath), false);
+  });
+
+  test("check with errors prints its report and exits 3", () => {
+    write("entries/broken.md", entryMarkdown("concept", "Broken", { status: "paused" }), workPath);
+    const text = runCli(["check"]);
+    assert.equal(text.exitCode, 3);
+    assert.ok(text.stdout.includes('ERROR: work/entries/broken.md: invalid status "paused"'));
+    const json = runCli(["check", "--json"]);
+    assert.equal(json.exitCode, 3);
+    const report = JSON.parse(json.stdout) as { ok: boolean; errors: string[] };
+    assert.equal(report.ok, false);
+    assert.ok(report.errors.includes('work/entries/broken.md: invalid status "paused"'));
+  });
+});
+
+describe("specific error codes", () => {
+  /** Runs a command with --json and returns its exit code and error object. */
+  function failure(args: string[], stdin?: string) {
+    const { exitCode, stdout } = runCli([...args, "--json"], { stdin });
+    return { exitCode, error: (JSON.parse(stdout) as { error: { code: string; message: string; details: unknown } }).error };
+  }
+
+  test("an unknown entry is entry-not-found with its ID when it is safe to show", () => {
+    assert.deepEqual(failure(["show", "missing-entry"]), {
+      exitCode: 2,
+      error: { code: "entry-not-found", message: "unknown entry ID: missing-entry", details: { id: "missing-entry" } },
+    });
+    assert.deepEqual(failure(["show", workPath]), {
+      exitCode: 2,
+      error: { code: "entry-not-found", message: "unknown entry ID", details: {} },
+    });
+  });
+
+  test("an unknown shelf is shelf-not-found with the registered shelves", () => {
+    assert.deepEqual(failure(["find", "--shelf", "other"]), {
+      exitCode: 2,
+      error: {
+        code: "shelf-not-found",
+        message: 'unknown shelf "other"; registered shelves: work',
+        details: { shelf: "other", registered: ["work"] },
+      },
+    });
+  });
+
+  test("an ID on two shelves is ambiguous-entry with the qualified IDs", () => {
+    const privatePath = join(temporary, "private-shelf");
+    registerShelf("private", privatePath);
+    write("entries/cache-concept.md", entryMarkdown("concept", "Private Caching"), privatePath);
+    assert.deepEqual(failure(["show", "cache-concept"]), {
+      exitCode: 1,
+      error: {
+        code: "ambiguous-entry",
+        message: 'ambiguous entry ID "cache-concept"; use one of: work/cache-concept, private/cache-concept',
+        details: { matches: ["work/cache-concept", "private/cache-concept"] },
+      },
+    });
+  });
+
+  test("add with a missing section is invalid-entry with the errors and writes nothing", () => {
+    const missingCheck = entryMarkdown("how-to", "Set up Node", {}, ["Goal", "Prerequisites", "Steps"]);
+    assert.deepEqual(failure(["add", "how-to", "node-setup"], missingCheck), {
+      exitCode: 3,
+      error: {
+        code: "invalid-entry",
+        message: 'work/entries/node-setup.md: missing section "Check"',
+        details: { shelf: "work", id: "node-setup", errors: ['work/entries/node-setup.md: missing section "Check"'] },
+      },
+    });
+    assert.equal(existsSync(join(workPath, "entries/node-setup.md")), false);
+  });
+});
+
+describe("help", () => {
+  test("prints the help for no arguments, --help, or -h first, and keeps -h usable as a value", () => {
+    for (const args of [[], ["--help"], ["-h"], ["--json"]]) {
+      const help = runCli(args);
+      assert.equal(help.exitCode, 0, args.join(" "));
+      assert.match(help.stdout, /^Usage: library \[--json\] <command>\n/);
+    }
+    const found = runCli(["find", "-h", "--json"]);
+    assert.equal(found.exitCode, 0);
+    assert.deepEqual(JSON.parse(found.stdout), { entries: [] });
+    assert.equal(runCli(["show", "--help"]).exitCode, 1);
+  });
+});
+
+describe("version", () => {
+  test("prints library and the version from package.json, as text or JSON", () => {
+    const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { version: string };
+    assert.equal(manifest.version, "1.0.0");
+    assert.deepEqual(runCli(["--version"]), { exitCode: 0, stdout: "library 1.0.0", stderr: "" });
+    const json = runCli(["--version", "--json"]);
+    assert.equal(json.exitCode, 0);
+    assert.deepEqual(JSON.parse(json.stdout), { module: "library", version: "1.0.0" });
+    assert.equal(JSON.parse(runCli(["describe", "--json"]).stdout).version, manifest.version);
+  });
+
+  test("keeps the version only in package.json", () => {
+    for (const file of ["scripts/library.ts", "src/adapters/cli.ts"]) {
+      assert.equal(readFileSync(join(REPO_ROOT, file), "utf8").includes("1.0.0"), false, file);
     }
   });
 });

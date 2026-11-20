@@ -1,33 +1,44 @@
 import { ID_PATTERN, checkIdForm, entryFile, scalar, type Entry } from "../domain/entry.ts";
+import { LibraryError, exitCodeOf } from "../domain/errors.ts";
 import { parseEntry } from "../domain/markdown.ts";
 import { entryTypesOf, validateEntry, type CheckResult } from "../domain/validation.ts";
 import { loadShelves, type LoadedShelf } from "./load-shelves.ts";
 import type { Input, LibraryEnvironment } from "./ports.ts";
 
 /**
- * The result of a write command. `error` stops the command before anything is
- * written (exit 2). `errors` are refusals, validation errors, or a failed write or
- * commit (exit 1). `written` tells whether the file on the shelf changed.
+ * The result of a write command. `error` is a typed failure, and the exit code
+ * is its category's. `written` tells whether the file on the shelf changed: a
+ * failed commit (`not-committed`) leaves it written.
  */
 export type WriteResult = {
   shelf?: string;
   id?: string;
   status?: string;
   written: boolean;
-  errors: string[];
   warnings: string[];
-  error?: string;
+  error?: LibraryError;
   exitCode: number;
 };
 
 type Subject = { shelf?: string; id?: string };
 
-export function stopped(error: string, warnings: string[] = []): WriteResult {
-  return { written: false, errors: [], warnings, error, exitCode: 2 };
+/** A failure before anything is written. */
+export function stopped(error: LibraryError, warnings: string[] = []): WriteResult {
+  return { written: false, warnings, error, exitCode: exitCodeOf(error.code) };
 }
 
-export function refused(subject: Subject, errors: string[], warnings: string[] = []): WriteResult {
-  return { ...subject, written: false, errors, warnings, exitCode: 1 };
+/**
+ * A write that a rule refuses (`refused`), that fails validation (`invalid-entry`),
+ * or that a file cannot take (`external`). The errors are in `details.errors`.
+ */
+export function refused(
+  subject: Subject,
+  errors: string[],
+  warnings: string[] = [],
+  code: "refused" | "invalid-entry" | "external" = "refused",
+): WriteResult {
+  const error = new LibraryError(code, errors.join("; "), { ...subject, errors });
+  return { ...subject, written: false, warnings, error, exitCode: exitCodeOf(code) };
 }
 
 /** The subject of a result, naming the ID only when it is safe to print. */
@@ -36,16 +47,19 @@ export function subject(shelf: string, id: string): Subject {
 }
 
 /** Returns why a shelf cannot take a write, or nothing when it can. */
-export function shelfProblem(shelf: LoadedShelf): string | undefined {
-  if (shelf.snapshot.status === "missing") return `${shelf.name}: shelf is missing`;
-  if (shelf.snapshot.status === "not-git") return `${shelf.name}: shelf is not a Git repository`;
+export function shelfProblem(shelf: LoadedShelf): LibraryError | undefined {
+  const details = { shelf: shelf.name };
+  if (shelf.snapshot.status === "missing") return new LibraryError("shelf-not-found", `${shelf.name}: shelf is missing`, details);
+  if (shelf.snapshot.status === "not-git") return new LibraryError("external", `${shelf.name}: shelf is not a Git repository`, details);
   return undefined;
 }
 
 /** Selects the named shelf, or the default shelf, for a new entry or tag. */
-export function writableShelf(environment: LibraryEnvironment, name?: string): { shelf?: LoadedShelf; error?: string } {
+export function writableShelf(environment: LibraryEnvironment, name?: string): { shelf?: LoadedShelf; error?: LibraryError } {
   const selected = name ?? environment.registry.read().default;
-  if (!selected) return { error: "no default shelf; create one with `init <name>` or use --shelf <name>" };
+  if (!selected) {
+    return { error: new LibraryError("shelf-not-found", "no default shelf; create one with `init <name>` or use --shelf <name>") };
+  }
   const selection = loadShelves(environment, selected);
   if (selection.error) return { error: selection.error };
   const shelf = selection.shelves[0];
@@ -54,9 +68,9 @@ export function writableShelf(environment: LibraryEnvironment, name?: string): {
 }
 
 /** Reads the command's content from the input. Empty input is an error. */
-export function readContent(input: Input, command: string): { text?: string; error?: string } {
+export function readContent(input: Input, command: string): { text?: string; error?: LibraryError } {
   const text = input.readStdin();
-  if (!text.trim()) return { error: `${command} reads its content from stdin, but stdin is empty` };
+  if (!text.trim()) return { error: new LibraryError("usage", `${command} reads its content from stdin, but stdin is empty`) };
   return { text: text.endsWith("\n") ? text : `${text}\n` };
 }
 
@@ -81,7 +95,7 @@ export function validateOnShelf(shelf: LoadedShelf, entry: Entry): CheckResult {
   return { errors: [...errors, ...result.errors], warnings: result.warnings };
 }
 
-/** Commits one written file on the shelf. A failed commit keeps the file and exits 1. */
+/** Commits one written file on the shelf. A failed commit keeps the file and is `not-committed`. */
 export function commitWritten(
   shelf: LoadedShelf,
   file: string,
@@ -91,15 +105,15 @@ export function commitWritten(
 ): WriteResult {
   const committed = shelf.adapters.git.commit(file, message);
   if (committed.error) {
-    return {
-      ...result,
-      written: true,
-      errors: [`commit failed; the change is written but not committed: ${committed.error}`],
-      warnings,
-      exitCode: 1,
-    };
+    const message = `commit failed; the change is written but not committed: ${committed.error}`;
+    const error = new LibraryError("not-committed", message, {
+      shelf: result.shelf,
+      ...(result.id === undefined ? {} : { id: result.id }),
+      ...(result.status === undefined ? {} : { status: result.status }),
+    });
+    return { ...result, written: true, warnings, error, exitCode: exitCodeOf(error.code) };
   }
-  return { ...result, written: true, errors: [], warnings, exitCode: 0 };
+  return { ...result, written: true, warnings, exitCode: 0 };
 }
 
 /**
@@ -119,7 +133,7 @@ export function saveEntry(
   const target = { shelf: shelf.name, id: entry.id };
   const validation = validateOnShelf(shelf, entry);
   const allWarnings = [...warnings, ...validation.warnings];
-  if (validation.errors.length) return refused(target, validation.errors, allWarnings);
+  if (validation.errors.length) return refused(target, validation.errors, allWarnings, "invalid-entry");
   const status = scalar(entry.frontmatter, "status");
   if (previousRaw === entry.raw) {
     if (shelf.adapters.git.hasUncommittedChanges(file)) {
@@ -129,12 +143,11 @@ export function saveEntry(
       ...target,
       status,
       written: false,
-      errors: [],
       warnings: [...allWarnings, `${shelf.name}/${entry.id} is unchanged; nothing was written or committed`],
       exitCode: 0,
     };
   }
   const written = shelf.adapters.store.writeEntry(entry.id, entry.raw, { create: previousRaw === undefined });
-  if (written.error) return refused(target, [written.error], allWarnings);
+  if (written.error) return refused(target, [written.error], allWarnings, "external");
   return commitWritten(shelf, file, message, { ...target, status }, allWarnings);
 }

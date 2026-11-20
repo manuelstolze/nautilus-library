@@ -20,6 +20,6 @@ export function addTag(
   if (!appended.ok) return refused(about, [appended.refusal]);
 
   const written = shelf.adapters.store.writeTags(appended.text);
-  if (written.error) return refused(about, [written.error]);
+  if (written.error) return refused(about, [written.error], [], "external");
   return commitWritten(shelf, TAGS_FILE, commitMessage("tag-add", options.name), { ...about, status: "added" }, []);
 }

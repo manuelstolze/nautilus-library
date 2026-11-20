@@ -26,7 +26,7 @@ export function editEntry(
   } else {
     const parseErrors: string[] = [];
     const replacement = parseEntry(shelf.name, entry.id, content.text, parseErrors);
-    if (parseErrors.length) return refused(about, parseErrors, warnings);
+    if (parseErrors.length) return refused(about, parseErrors, warnings, "invalid-entry");
     changed = applyEdit(entry, replacement, { smallFix: options.smallFix });
   }
   if (!changed.ok) return refused(about, [changed.refusal], warnings);

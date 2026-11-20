@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
+import { LibraryError } from "../domain/errors.ts";
 import { isShelfName, registerShelf, type ShelfRegistry } from "../domain/shelf.ts";
 import type { ResolvedShelfPath, ShelfRegistryPort } from "../commands/ports.ts";
 
@@ -45,21 +46,21 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
     try {
       parsed = parseToml(readFileSync(this.registryPath, "utf8"));
     } catch {
-      throw new Error("local/shelves.toml is invalid TOML");
+      throw new LibraryError("external", "local/shelves.toml is invalid TOML");
     }
     if (!isRecord(parsed) || (parsed.default !== undefined && typeof parsed.default !== "string") || !isRecord(parsed.shelves)) {
-      throw new Error("local/shelves.toml must contain an optional default and a shelves table");
+      throw new LibraryError("external", "local/shelves.toml must contain an optional default and a shelves table");
     }
     const shelves = new Map<string, string>();
     for (const [name, path] of Object.entries(parsed.shelves)) {
-      if (!isShelfName(name)) throw new Error("local/shelves.toml has an invalid shelf name");
+      if (!isShelfName(name)) throw new LibraryError("external", "local/shelves.toml has an invalid shelf name");
       if (typeof path !== "string" || !isAbsolute(path)) {
-        throw new Error(`local/shelves.toml has an invalid path for shelf ${JSON.stringify(name)}`);
+        throw new LibraryError("external", `local/shelves.toml has an invalid path for shelf ${JSON.stringify(name)}`);
       }
       shelves.set(name, canonicalPath(path));
     }
     if (typeof parsed.default === "string" && !shelves.has(parsed.default)) {
-      throw new Error("local/shelves.toml default must name a registered shelf");
+      throw new LibraryError("external", "local/shelves.toml default must name a registered shelf");
     }
     return {
       ...(typeof parsed.default === "string" ? { default: parsed.default } : {}),
@@ -84,7 +85,7 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
   }
 
   resolvePath(path?: string, name?: string): ResolvedShelfPath {
-    if (path === undefined && !name) throw new Error("a shelf name is required when no path is given");
+    if (path === undefined && !name) throw new LibraryError("usage", "a shelf name is required when no path is given");
     const absolutePath = canonicalPath(resolve(this.root, path ?? join("local", "shelves", name!)));
     const localPath = canonicalPath(join(this.root, "local"));
     return {

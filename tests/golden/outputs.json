@@ -65,18 +65,18 @@
     "stderr": []
   },
   "find-invalid-type:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "invalid type filter"
     ]
   },
   "find-invalid-type:json": {
-    "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "invalid type filter"
-    ]
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"invalid type filter\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
   },
   "find-unknown-shelf:text": {
     "exitCode": 2,
@@ -88,7 +88,7 @@
   "find-unknown-shelf:json": {
     "exitCode": 2,
     "stdout": [
-      "{\n  \"error\": \"unknown shelf \\\"other\\\"; registered shelves: work, private\"\n}"
+      "{\n  \"error\": {\n    \"code\": \"shelf-not-found\",\n    \"message\": \"unknown shelf \\\"other\\\"; registered shelves: work, private\",\n    \"details\": {\n      \"shelf\": \"other\",\n      \"registered\": [\n        \"work\",\n        \"private\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
@@ -123,16 +123,16 @@
     "stderr": []
   },
   "show-ambiguous-entry:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"
     ]
   },
   "show-ambiguous-entry:json": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [
-      "{\n  \"error\": \"ambiguous entry ID \\\"alpha-setup\\\"; use one of: work/alpha-setup, private/alpha-setup\"\n}"
+      "{\n  \"error\": {\n    \"code\": \"ambiguous-entry\",\n    \"message\": \"ambiguous entry ID \\\"alpha-setup\\\"; use one of: work/alpha-setup, private/alpha-setup\",\n    \"details\": {\n      \"matches\": [\n        \"work/alpha-setup\",\n        \"private/alpha-setup\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
@@ -146,7 +146,7 @@
   "show-unknown-entry:json": {
     "exitCode": 2,
     "stdout": [
-      "{\n  \"error\": \"unknown entry ID: missing-entry\"\n}"
+      "{\n  \"error\": {\n    \"code\": \"entry-not-found\",\n    \"message\": \"unknown entry ID: missing-entry\",\n    \"details\": {\n      \"id\": \"missing-entry\"\n    }\n  }\n}"
     ],
     "stderr": []
   },
@@ -160,7 +160,7 @@
   "show-unknown-section:json": {
     "exitCode": 2,
     "stdout": [
-      "{\n  \"error\": \"unknown section for work/cache-concept\"\n}"
+      "{\n  \"error\": {\n    \"code\": \"not-found\",\n    \"message\": \"unknown section for work/cache-concept\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"id\": \"cache-concept\"\n    }\n  }\n}"
     ],
     "stderr": []
   },
@@ -245,18 +245,18 @@
     "stderr": []
   },
   "list-invalid-months:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "--stale months must be a non-negative integer"
     ]
   },
   "list-invalid-months:json": {
-    "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "--stale months must be a non-negative integer"
-    ]
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"--stale months must be a non-negative integer\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
   },
   "list-created:text": {
     "exitCode": 0,
@@ -296,32 +296,32 @@
     "stderr": []
   },
   "list-invalid-origin:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "invalid origin filter"
     ]
   },
   "list-invalid-origin:json": {
-    "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "invalid origin filter"
-    ]
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"invalid origin filter\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
   },
   "list-invalid-sort:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "invalid sort value"
     ]
   },
   "list-invalid-sort:json": {
-    "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "invalid sort value"
-    ]
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"invalid sort value\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
   },
   "check-ok:text": {
     "exitCode": 0,
@@ -338,7 +338,7 @@
     "stderr": []
   },
   "check-errors:text": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
       "ERROR: work/tags.toml: invalid TOML",
       "ERROR: work/entries/Bad_ID.md: ID \"Bad_ID\" is not lowercase kebab-case",
@@ -366,7 +366,7 @@
     "stderr": []
   },
   "check-errors:json": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
       "{\n  \"ok\": false,\n  \"errors\": [\n    \"work/tags.toml: invalid TOML\",\n    \"work/entries/Bad_ID.md: ID \\\"Bad_ID\\\" is not lowercase kebab-case\",\n    \"work/entries/broken-fields.md: duplicate frontmatter field \\\"type\\\"\",\n    \"work/entries/missing-frontmatter.md: frontmatter must start with ---\",\n    \"work/entries/notes.txt: file is not Markdown\",\n    \"work/entries/alpha-setup.md: tag \\\"setup\\\" is not defined in work/tags.toml\",\n    \"work/entries/alpha-setup.md: tag \\\"auth\\\" is not defined in work/tags.toml\",\n    \"work/entries/Bad_ID.md: invalid type \\\"invalid\\\"\",\n    \"work/entries/Bad_ID.md: summary must not be empty\",\n    \"work/entries/Bad_ID.md: tag \\\"undefined\\\" is not defined in work/tags.toml\",\n    \"work/entries/broken-fields.md: unknown frontmatter field \\\"extra\\\"\",\n    \"work/entries/broken-fields.md: missing required frontmatter field \\\"summary\\\"\",\n    \"work/entries/broken-fields.md: invalid status \\\"paused\\\"\",\n    \"work/entries/broken-fields.md: missing title as the first heading\",\n    \"work/entries/broken-fields.md: missing section \\\"What it is\\\"\",\n    \"work/entries/broken-fields.md: missing section \\\"How it works\\\"\",\n    \"work/entries/broken-fields.md: missing section \\\"Related\\\"\",\n    \"work/entries/broken-fields.md: unknown section \\\"Unknown\\\"\",\n    \"work/entries/cache-concept.md: tag \\\"caching\\\" is not defined in work/tags.toml\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"type\\\"\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"summary\\\"\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"status\\\"\"\n  ],\n  \"warnings\": []\n}"
     ],
@@ -419,14 +419,14 @@
     "stderr": []
   },
   "check-missing-shelf:text": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
       "ERROR: private: shelf is missing"
     ],
     "stderr": []
   },
   "check-missing-shelf:json": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
       "{\n  \"ok\": false,\n  \"errors\": [\n    \"private: shelf is missing\"\n  ],\n  \"warnings\": []\n}"
     ],
@@ -442,7 +442,7 @@
   "check-unknown-shelf:json": {
     "exitCode": 2,
     "stdout": [
-      "{\n  \"error\": \"unknown shelf \\\"other\\\"; registered shelves: work, private\"\n}"
+      "{\n  \"error\": {\n    \"code\": \"shelf-not-found\",\n    \"message\": \"unknown shelf \\\"other\\\"; registered shelves: work, private\",\n    \"details\": {\n      \"shelf\": \"other\",\n      \"registered\": [\n        \"work\",\n        \"private\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
@@ -518,76 +518,77 @@
     "stderr": []
   },
   "init-missing-starter-tags:text": {
-    "exitCode": 1,
+    "exitCode": 4,
     "stdout": [
       "created Git repository for shelf \"work\"",
-      "created entries folder on shelf \"work\"",
-      "ERROR: templates/tags.toml is missing; cannot create starter tags"
+      "created entries folder on shelf \"work\""
     ],
-    "stderr": []
+    "stderr": [
+      "templates/tags.toml is missing; cannot create starter tags"
+    ]
   },
   "init-missing-starter-tags:json": {
-    "exitCode": 1,
+    "exitCode": 4,
     "stdout": [
-      "{\n  \"ok\": false,\n  \"shelf\": \"work\",\n  \"created\": [\n    \"Git repository for shelf \\\"work\\\"\",\n    \"entries folder on shelf \\\"work\\\"\"\n  ],\n  \"errors\": [\n    \"templates/tags.toml is missing; cannot create starter tags\"\n  ]\n}"
+      "{\n  \"error\": {\n    \"code\": \"external\",\n    \"message\": \"templates/tags.toml is missing; cannot create starter tags\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"created\": [\n        \"Git repository for shelf \\\"work\\\"\",\n        \"entries folder on shelf \\\"work\\\"\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
   "usage-unknown-command:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]"
+      "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]"
     ]
   },
   "usage-unknown-command:json": {
-    "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]"
-    ]
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
   },
   "usage-missing-show-id:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "show requires one entry ID"
     ]
   },
   "usage-missing-show-id:json": {
-    "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "show requires one entry ID"
-    ]
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"show requires one entry ID\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
   },
   "usage-init-missing-name:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "init requires a shelf name and accepts one optional path"
     ]
   },
   "usage-init-missing-name:json": {
-    "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "init requires a shelf name and accepts one optional path"
-    ]
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"init requires a shelf name and accepts one optional path\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
   },
   "usage-unknown-option:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "unknown option for find: --unknown"
     ]
   },
   "usage-unknown-option:json": {
-    "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "unknown option for find: --unknown"
-    ]
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"unknown option for find: --unknown\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
   },
   "add-entry:text": {
     "exitCode": 0,
@@ -618,44 +619,44 @@
     "stderr": []
   },
   "add-invalid-origin:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "invalid origin"
     ]
   },
   "add-invalid-origin:json": {
-    "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "invalid origin"
-    ]
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"invalid origin\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
   },
   "add-duplicate:text": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "ERROR: entry work/cache-concept already exists"
+      "entry work/cache-concept already exists"
     ]
   },
   "add-duplicate:json": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"errors\": [\n    \"entry work/cache-concept already exists\"\n  ]\n}"
+      "{\n  \"error\": {\n    \"code\": \"refused\",\n    \"message\": \"entry work/cache-concept already exists\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"id\": \"cache-concept\",\n      \"errors\": [\n        \"entry work/cache-concept already exists\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
   "add-empty-stdin:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "add reads its content from stdin, but stdin is empty"
     ]
   },
   "add-empty-stdin:json": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [
-      "{\n  \"error\": \"add reads its content from stdin, but stdin is empty\"\n}"
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"add reads its content from stdin, but stdin is empty\",\n    \"details\": {}\n  }\n}"
     ],
     "stderr": []
   },
@@ -688,30 +689,30 @@
     "stderr": []
   },
   "edit-archived:text": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "ERROR: cannot edit work/old-spike: the entry is archived"
+      "cannot edit work/old-spike: the entry is archived"
     ]
   },
   "edit-archived:json": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"old-spike\",\n  \"errors\": [\n    \"cannot edit work/old-spike: the entry is archived\"\n  ]\n}"
+      "{\n  \"error\": {\n    \"code\": \"refused\",\n    \"message\": \"cannot edit work/old-spike: the entry is archived\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"id\": \"old-spike\",\n      \"errors\": [\n        \"cannot edit work/old-spike: the entry is archived\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
   "edit-ambiguous:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
       "ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"
     ]
   },
   "edit-ambiguous:json": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [
-      "{\n  \"error\": \"ambiguous entry ID \\\"alpha-setup\\\"; use one of: work/alpha-setup, private/alpha-setup\"\n}"
+      "{\n  \"error\": {\n    \"code\": \"ambiguous-entry\",\n    \"message\": \"ambiguous entry ID \\\"alpha-setup\\\"; use one of: work/alpha-setup, private/alpha-setup\",\n    \"details\": {\n      \"matches\": [\n        \"work/alpha-setup\",\n        \"private/alpha-setup\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
@@ -730,16 +731,16 @@
     "stderr": []
   },
   "retype-unchanged:text": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "ERROR: work/cache-concept already has type concept"
+      "work/cache-concept already has type concept"
     ]
   },
   "retype-unchanged:json": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"errors\": [\n    \"work/cache-concept already has type concept\"\n  ]\n}"
+      "{\n  \"error\": {\n    \"code\": \"refused\",\n    \"message\": \"work/cache-concept already has type concept\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"id\": \"cache-concept\",\n      \"errors\": [\n        \"work/cache-concept already has type concept\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
@@ -758,16 +759,16 @@
     "stderr": []
   },
   "approve-archived:text": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "ERROR: cannot approve work/old-spike: the entry is archived"
+      "cannot approve work/old-spike: the entry is archived"
     ]
   },
   "approve-archived:json": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"old-spike\",\n  \"errors\": [\n    \"cannot approve work/old-spike: the entry is archived\"\n  ]\n}"
+      "{\n  \"error\": {\n    \"code\": \"refused\",\n    \"message\": \"cannot approve work/old-spike: the entry is archived\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"id\": \"old-spike\",\n      \"errors\": [\n        \"cannot approve work/old-spike: the entry is archived\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
@@ -786,16 +787,16 @@
     "stderr": []
   },
   "archive-foreign-replacement:text": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "ERROR: the replacement is not an entry on shelf \"work\""
+      "the replacement is not an entry on shelf \"work\""
     ]
   },
   "archive-foreign-replacement:json": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"fix-troubleshooting\",\n  \"errors\": [\n    \"the replacement is not an entry on shelf \\\"work\\\"\"\n  ]\n}"
+      "{\n  \"error\": {\n    \"code\": \"refused\",\n    \"message\": \"the replacement is not an entry on shelf \\\"work\\\"\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"id\": \"fix-troubleshooting\",\n      \"errors\": [\n        \"the replacement is not an entry on shelf \\\"work\\\"\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
@@ -814,32 +815,32 @@
     "stderr": []
   },
   "tag-add-duplicate:text": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "ERROR: tag \"setup\" already exists"
+      "tag \"setup\" already exists"
     ]
   },
   "tag-add-duplicate:json": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"setup\",\n  \"errors\": [\n    \"tag \\\"setup\\\" already exists\"\n  ]\n}"
+      "{\n  \"error\": {\n    \"code\": \"refused\",\n    \"message\": \"tag \\\"setup\\\" already exists\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"id\": \"setup\",\n      \"errors\": [\n        \"tag \\\"setup\\\" already exists\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
   "usage-add-missing-id:text": {
-    "exitCode": 2,
+    "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "usage: library add <type> <id> [--shelf <name>] [--origin agent] [--json] < entry.md"
+      "usage: library add <type> <id> [--shelf <name>] [--origin agent] < entry.md"
     ]
   },
   "usage-add-missing-id:json": {
-    "exitCode": 2,
-    "stdout": [],
-    "stderr": [
-      "usage: library add <type> <id> [--shelf <name>] [--origin agent] [--json] < entry.md"
-    ]
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library add <type> <id> [--shelf <name>] [--origin agent] < entry.md\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
   },
   "new-types-find-contact:text": {
     "exitCode": 0,
@@ -984,7 +985,7 @@
     "stderr": []
   },
   "new-types-check-errors:text": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
       "ERROR: work/entries/bad-contacts.md: contact ID \"Jane Doe\" is not lowercase kebab-case",
       "ERROR: work/entries/bad-contacts.md: contact \"nobody\" does not name an entry on shelf \"work\"",
@@ -999,7 +1000,7 @@
     "stderr": []
   },
   "new-types-check-errors:json": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
       "{\n  \"ok\": false,\n  \"errors\": [\n    \"work/entries/bad-contacts.md: contact ID \\\"Jane Doe\\\" is not lowercase kebab-case\",\n    \"work/entries/bad-contacts.md: contact \\\"nobody\\\" does not name an entry on shelf \\\"work\\\"\",\n    \"work/entries/bad-contacts.md: contact \\\"fresh-reference\\\" is a reference entry, not a contact\",\n    \"work/entries/bad-contacts.md: contact \\\"private-contact\\\" does not name an entry on shelf \\\"work\\\"\",\n    \"work/entries/dated-how-to.md: date is only allowed on meeting entries\",\n    \"work/entries/dated-how-to.md: attendees is only allowed on meeting entries\",\n    \"work/entries/dotted-meeting.md: date \\\"16.11.2026\\\" is not a YYYY-MM-DD date\",\n    \"work/entries/undated-meeting.md: missing required frontmatter field \\\"date\\\"\",\n    \"work/entries/unfenced-snippet.md: section \\\"Code\\\" has no fenced code block\"\n  ],\n  \"warnings\": []\n}"
     ],
@@ -1020,16 +1021,16 @@
     "stderr": []
   },
   "new-types-retype-named-contact:text": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "ERROR: cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts"
+      "cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts"
     ]
   },
   "new-types-retype-named-contact:json": {
-    "exitCode": 1,
+    "exitCode": 3,
     "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"jane-doe\",\n  \"errors\": [\n    \"cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts\"\n  ]\n}"
+      "{\n  \"error\": {\n    \"code\": \"refused\",\n    \"message\": \"cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"id\": \"jane-doe\",\n      \"errors\": [\n        \"cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   }

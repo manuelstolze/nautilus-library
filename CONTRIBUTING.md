@@ -74,10 +74,10 @@ Read [docs/structure.md](./docs/structure.md) for entry types, sections, fields,
 Entries and topic tags live only on shelves, as [rule II of the constitution](./CONSTITUTION.md#ii-entries-live-only-on-shelves) sets out. Create a shelf from the Library root:
 
 ```bash
-npm run library -- init <name>
+library init <name>
 ```
 
-The first shelf is the default. Use `--default` to select another one. `npm run library -- shelves` lists shelf names, default status, entry counts, and Git status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to limit a command to one shelf. Text output uses `<shelf>/<id>`; JSON keeps `id` bare and adds `shelf`.
+The first shelf is the default. Use `--default` to select another one. `library shelves` lists shelf names, default status, entry counts, and Git status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to limit a command to one shelf. Text output uses `<shelf>/<id>`; JSON keeps `id` bare and adds `shelf`.
 
 Each shelf is an independent local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. Write entries from the template for their type. The ID is the entry's file name on its shelf. Write a summary that is useful on its own, and keep entries under about 150 lines. Use only tags listed in that shelf's `tags.toml`. Write and commit entries and tags with the `library` write commands: `add`, `edit`, `retype`, `approve`, `archive`, and `tag add`. Each commits only the file it changed on its shelf.
 
@@ -104,13 +104,25 @@ rsync -a --delete "$NAUTILUS_HOME/nautilus-bridge/.agents/skills/engineering/" .
 
 ## Tooling
 
-The tooling is written in TypeScript. It needs Node 26 or later. The tooling versions follow the [shared Nautilus toolchain](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/overview.md#toolchain). Install dependencies once with:
+The tooling is written in TypeScript. It needs Node 26 or later, which runs the TypeScript files directly by stripping their types. Use only syntax that Node can strip: `tsconfig.json` sets `erasableSyntaxOnly`, so the type check rejects, for example, enums and parameter properties. The TypeScript and `@types/node` versions follow the [shared Nautilus toolchain](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/overview.md#toolchain). Install dependencies once with:
 
 ```bash
 npm ci
 ```
 
+`bin/library.js` is the `library` command. It is plain JavaScript, so it can check the Node version before it loads the TypeScript files; the [README](./README.md#setup) shows how to link it into `~/.local/bin`.
+
 Keep production code under `src/`, the entry point in `scripts/`, and tests under `tests/`. Use `node:test` for tests. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it.
+
+## Versions
+
+The Library has a semantic version in `package.json`, which `library --version` and `library describe --json` report. The version is the version of the Library's contract: its commands, options, `--json` fields, and error codes ([docs/structure.md](./docs/structure.md#errors-and-exit-codes)).
+
+- **Major:** a command, option, `--json` field, or error code is removed or changes its meaning.
+- **Minor:** a command, option, `--json` field, or error code is added.
+- **Patch:** a change that callers cannot see, such as a fix or a documentation change.
+
+A change that changes the contract sets the new version in `package.json` in its merge request. After the merge, the owner tags the merge commit with `v<version>`, for example `git tag v1.0.0 && git push origin v1.0.0`.
 
 ## Validation
 

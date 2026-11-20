@@ -7,18 +7,23 @@ description: Find, draft, review, update, and archive knowledge entries in the N
 
 Use this skill when you need knowledge stored in the Nautilus Library. The Library holds short entries about concepts, procedures, investigation results, reference facts, troubleshooting, contacts, meetings, and snippets.
 
-## Locate the Library
+## Run the Library
 
-Find the first existing Library in this order:
-
-1. `NAUTILUS_LIBRARY`
-2. `$NAUTILUS_HOME/nautilus-library`, when `NAUTILUS_HOME` is set
-
-Check each candidate path. If none exists, tell the owner which paths you checked and ask for the Library path. Run every Library command with this form, from any working directory:
+Run every Library command with this form, from any working directory:
 
 ```sh
-npm --prefix "$library" run -s library -- <command> [arguments]
+library <command> [arguments]
 ```
+
+If `library` is not found, stop and ask the owner to link the command as the [README](../../../README.md#setup) shows. `library describe --json` lists every command and error code.
+
+When a command fails, it writes nothing unless the error says otherwise. With `--json`, read the error's `code`, not its message:
+
+- `ambiguous-entry`: run the command again with one of the qualified IDs in `details.matches`.
+- `entry-not-found` or `shelf-not-found`: check the ID or shelf with `find` or `shelves`.
+- `refused` or `invalid-entry`: fix the cause that `details.errors` names, or report it to the owner.
+- `not-committed`: the entry is written but not committed. Tell the owner, who commits it on the shelf by hand.
+- `unsupported-runtime`: tell the owner which Node version the command needs.
 
 ## First use
 
@@ -29,7 +34,7 @@ Run `shelves` to see the registered shelves. If there are none, offer to create 
 Search all shelves before drafting or changing an entry:
 
 ```sh
-npm --prefix "$library" run -s library -- find <text>
+library find <text>
 ```
 
 Find searches all shelves by default. Each result names its shelf and uses a qualified ID such as `work/node-setup`. Narrow results with `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, or `--shelf <name>`. Use `--all` to include archived entries. Add `--json` when another tool must read the result.
@@ -64,7 +69,7 @@ When the owner asks to capture knowledge:
 Example:
 
 ```sh
-npm --prefix "$library" run -s library -- add how-to node-setup <<'ENTRY'
+library add how-to node-setup <<'ENTRY'
 ---
 type: how-to
 summary: Install Node on a new machine.
@@ -89,7 +94,7 @@ Write at most three unrequested drafts per session. Never draft from secrets or 
 When the owner asks to review drafts, review shelf by shelf. Run `shelves` and start with the default shelf, then review the other shelves in the order shown. On each shelf, list drafts oldest first:
 
 ```sh
-npm --prefix "$library" run -s library -- list --status draft --shelf <name> --sort created
+library list --status draft --shelf <name> --sort created
 ```
 
 Entries without `created` come first. Then entries appear from oldest to newest, with qualified ID breaking date ties. For each draft, use `show <shelf>/<id>`. Show its qualified ID, summary, and sections. Say whether `origin: agent` marks it as an unrequested draft. Ask the owner to approve, edit, retype, archive, or skip it.

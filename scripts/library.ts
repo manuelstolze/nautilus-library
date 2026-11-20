@@ -1,7 +1,23 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { parseArgs, renderCheck, renderFind, renderInit, renderList, renderShow, renderShelves, renderUsageError, renderError, renderWrite } from "../src/adapters/cli.ts";
+import {
+  parseArgs,
+  readInvocation,
+  renderCheck,
+  renderDescribe,
+  renderError,
+  renderFind,
+  renderHelp,
+  renderInit,
+  renderList,
+  renderShelves,
+  renderShow,
+  renderVersion,
+  renderWrite,
+  type ModuleInfo,
+} from "../src/adapters/cli.ts";
 import { FileStore } from "../src/adapters/file-store.ts";
 import { GitCli } from "../src/adapters/git-cli.ts";
 import { ShelfRegistryFile } from "../src/adapters/shelf-registry.ts";
@@ -23,21 +39,16 @@ import type { EntryType } from "../src/domain/entry.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-export function main(
-  argv = process.argv.slice(2),
-  root = ROOT,
-  referenceDate = new Date(),
-  input: Input = new StdinInput(),
-): number {
-  let options;
-  try {
-    options = parseArgs(argv);
-  } catch (error) {
-    return renderUsageError(error);
-  }
+/** The module's name and version from `package.json`, the one place that holds the version. */
+export function moduleInfo(): ModuleInfo {
+  const { version } = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")) as { version: string };
+  return { module: "library", version };
+}
 
+/** Wires the shelf registry, the stores, and Git for the Library at `root`. */
+export function libraryEnvironment(root: string): LibraryEnvironment {
   const registry = new ShelfRegistryFile(root);
-  const environment: LibraryEnvironment = {
+  return {
     registry,
     openShelf(name, path) {
       const shelves = new Map(registry.read().shelves);
@@ -50,6 +61,25 @@ export function main(
     },
     hasLegacyData: () => registry.hasLegacyData(),
   };
+}
+
+export function main(
+  argv = process.argv.slice(2),
+  root = ROOT,
+  referenceDate = new Date(),
+  input: Input = new StdinInput(),
+  environment = libraryEnvironment(root),
+): number {
+  const invocation = readInvocation(argv);
+  let options;
+  try {
+    if (invocation.help) return renderHelp();
+    if (invocation.version) return renderVersion(moduleInfo(), invocation.json);
+    options = parseArgs(argv);
+    if (options.command === "describe") return renderDescribe(moduleInfo(), options.json);
+  } catch (error) {
+    return renderError(error, invocation.json);
+  }
 
   try {
     if (options.command === "init") {
@@ -102,11 +132,7 @@ export function main(
       shelf: options.shelf,
     }), options.json);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    const safeMessage = message.startsWith("local/shelves.toml") || message === "a shelf name is required when no path is given"
-      ? message
-      : "command failed";
-    return renderError(safeMessage, options.json);
+    return renderError(error, options.json);
   }
 }
 
