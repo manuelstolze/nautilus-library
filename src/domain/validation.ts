@@ -64,71 +64,71 @@ export function entryTypesOf(entries: readonly Entry[]): Map<string, string | un
 export function validateEntry(entry: Entry, context: ShelfContext): CheckResult {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const file = entry.file;
+  const label = `${entry.shelf}/${entry.id}`;
   const fields = entry.frontmatter;
   for (const key of Object.keys(fields)) {
-    if (!ALLOWED_FIELDS.has(key)) errors.push(`${file}: unknown frontmatter field ${JSON.stringify(key)}`);
+    if (!ALLOWED_FIELDS.has(key)) errors.push(`${label}: unknown frontmatter field ${JSON.stringify(key)}`);
   }
   for (const key of REQUIRED_FIELDS) {
-    if (!(key in fields)) errors.push(`${file}: missing required frontmatter field ${JSON.stringify(key)}`);
+    if (!(key in fields)) errors.push(`${label}: missing required frontmatter field ${JSON.stringify(key)}`);
   }
 
   const type = scalar(fields, "type");
   if (type !== undefined && !ENTRY_TYPES.has(type as EntryType)) {
-    errors.push(`${file}: invalid type ${JSON.stringify(type)}`);
+    errors.push(`${label}: invalid type ${JSON.stringify(type)}`);
   }
   const summary = scalar(fields, "summary");
-  if ("summary" in fields && (!summary || !summary.trim())) errors.push(`${file}: summary must not be empty`);
+  if ("summary" in fields && (!summary || !summary.trim())) errors.push(`${label}: summary must not be empty`);
   const status = scalar(fields, "status");
   if (status !== undefined && !ENTRY_STATUSES.has(status as EntryStatus)) {
-    errors.push(`${file}: invalid status ${JSON.stringify(status)}`);
+    errors.push(`${label}: invalid status ${JSON.stringify(status)}`);
   }
   if (status === "approved" && !scalar(fields, "reviewed")?.trim()) {
-    errors.push(`${file}: reviewed is required for approved entries`);
+    errors.push(`${label}: reviewed is required for approved entries`);
   }
 
   if (type && ENTRY_TYPES.has(type as EntryType)) {
     for (const key of TYPE_REQUIRED_FIELDS[type as EntryType] ?? []) {
-      if (!(key in fields)) errors.push(`${file}: missing required frontmatter field ${JSON.stringify(key)}`);
+      if (!(key in fields)) errors.push(`${label}: missing required frontmatter field ${JSON.stringify(key)}`);
     }
     for (const key of Object.keys(fields)) {
       const types = Object.hasOwn(TYPE_ONLY_FIELDS, key) ? TYPE_ONLY_FIELDS[key] : undefined;
       if (types && !types.includes(type as EntryType)) {
-        errors.push(`${file}: ${key} is only allowed on ${types.join(" and ")} entries`);
+        errors.push(`${label}: ${key} is only allowed on ${types.join(" and ")} entries`);
       }
     }
   }
   const date = scalar(fields, "date");
   if ("date" in fields && !validDate(date ?? "")) {
-    errors.push(`${file}: date ${JSON.stringify(date ?? "")} is not a YYYY-MM-DD date`);
+    errors.push(`${label}: date ${JSON.stringify(date ?? "")} is not a YYYY-MM-DD date`);
   }
   const created = scalar(fields, "created");
   if ("created" in fields && !validDate(created ?? "")) {
-    errors.push(`${file}: created ${JSON.stringify(created ?? "")} is not a YYYY-MM-DD date`);
+    errors.push(`${label}: created ${JSON.stringify(created ?? "")} is not a YYYY-MM-DD date`);
   }
   if ("origin" in fields && scalar(fields, "origin") !== "agent") {
-    errors.push(`${file}: origin must be "agent"`);
+    errors.push(`${label}: origin must be "agent"`);
   }
 
-  if (!entry.title) errors.push(`${file}: missing title as the first heading`);
+  if (!entry.title) errors.push(`${label}: missing title as the first heading`);
   if (type && ENTRY_TYPES.has(type as EntryType)) {
     const expected = SECTIONS[type as EntryType];
     const actualNames = entry.sections.map((section) => section.name);
     for (const section of expected) {
-      if (!actualNames.includes(section)) errors.push(`${file}: missing section ${JSON.stringify(section)}`);
+      if (!actualNames.includes(section)) errors.push(`${label}: missing section ${JSON.stringify(section)}`);
     }
     for (const section of actualNames) {
-      if (!expected.includes(section)) errors.push(`${file}: unknown section ${JSON.stringify(section)}`);
+      if (!expected.includes(section)) errors.push(`${label}: unknown section ${JSON.stringify(section)}`);
     }
     for (const section of new Set(actualNames)) {
       if (actualNames.filter((name) => name === section).length > 1) {
-        errors.push(`${file}: duplicate section ${JSON.stringify(section)}`);
+        errors.push(`${label}: duplicate section ${JSON.stringify(section)}`);
       }
     }
   }
   if (type === "snippet") {
     const code = entry.sections.find((section) => section.name === "Code");
-    if (code && !hasFencedBlock(code.content)) errors.push(`${file}: section "Code" has no fenced code block`);
+    if (code && !hasFencedBlock(code.content)) errors.push(`${label}: section "Code" has no fenced code block`);
   }
 
   for (const [field, kind] of [
@@ -136,44 +136,44 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
     ["repositories", "repository"],
     ["externals", "external"],
   ] as const) {
-    for (const id of stringList(fields, field)) checkIdForm(file, `${kind} ID`, id, errors);
+    for (const id of stringList(fields, field)) checkIdForm(label, `${kind} ID`, id, errors);
   }
   for (const id of stringList(fields, "contacts")) {
     const before = errors.length;
-    checkIdForm(file, "contact ID", id, errors);
+    checkIdForm(label, "contact ID", id, errors);
     if (errors.length > before) continue;
     if (!context.entryTypes.has(id)) {
-      errors.push(`${file}: contact ${JSON.stringify(id)} does not name an entry on shelf ${JSON.stringify(context.shelf)}`);
+      errors.push(`${label}: contact ${JSON.stringify(id)} does not name an entry on shelf ${JSON.stringify(context.shelf)}`);
     } else if (context.entryTypes.get(id) !== "contact") {
       const kind = context.entryTypes.get(id) ?? "untyped";
-      errors.push(`${file}: contact ${JSON.stringify(id)} is a ${kind} entry, not a contact`);
+      errors.push(`${label}: contact ${JSON.stringify(id)} is a ${kind} entry, not a contact`);
     }
   }
   for (const tag of stringList(fields, "tags")) {
     if (!context.tags.has(tag)) {
-      errors.push(`${file}: tag ${JSON.stringify(tag)} is not defined in ${context.shelf}/tags.toml`);
+      errors.push(`${label}: tag ${JSON.stringify(tag)} is not defined in ${context.shelf}/tags.toml`);
     }
   }
 
   const replacedBy = scalar(fields, "replaced-by");
   if ("replaced-by" in fields) {
     if (!replacedBy || !context.entryTypes.has(replacedBy)) {
-      errors.push(`${file}: replaced-by ${JSON.stringify(replacedBy ?? "")} does not name an entry`);
+      errors.push(`${label}: replaced-by ${JSON.stringify(replacedBy ?? "")} does not name an entry`);
     }
-    if (status !== "archived") errors.push(`${file}: replaced-by is only allowed on archived entries`);
+    if (status !== "archived") errors.push(`${label}: replaced-by is only allowed on archived entries`);
   }
   for (const target of relativeLinks(entry.body)) {
     const fact = context.linkFacts(entry, target);
     if (fact.targetShelf && fact.targetShelf !== context.shelf) {
-      errors.push(`${file}: relative entry link ${JSON.stringify(target)} points to shelf ${JSON.stringify(fact.targetShelf)}`);
+      errors.push(`${label}: relative entry link ${JSON.stringify(target)} points to shelf ${JSON.stringify(fact.targetShelf)}`);
     } else if (fact.insideEntries && !fact.exists) {
-      errors.push(`${file}: relative entry link ${JSON.stringify(target)} does not exist`);
+      errors.push(`${label}: relative entry link ${JSON.stringify(target)} does not exist`);
     }
   }
 
   const normalized = entry.raw.replace(/\r\n/g, "\n");
   const lineCount = normalized.split("\n").length - (normalized.endsWith("\n") ? 1 : 0);
-  if (lineCount > 150) warnings.push(`${file}: entry has ${lineCount} lines; keep entries under about 150 lines`);
+  if (lineCount > 150) warnings.push(`${label}: entry has ${lineCount} lines; keep entries under about 150 lines`);
   return { errors, warnings };
 }
 

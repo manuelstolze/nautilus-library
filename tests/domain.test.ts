@@ -212,32 +212,32 @@ describe("domain validation", () => {
 
     assert.deepEqual(checked.errors, [
       "load error",
-      'work/entries/broken.md: unknown frontmatter field "extra"',
-      'work/entries/broken.md: invalid type "unknown"',
-      "work/entries/broken.md: summary must not be empty",
-      'work/entries/broken.md: invalid status "paused"',
-      "work/entries/broken.md: missing title as the first heading",
-      'work/entries/broken.md: system ID "Bad ID" is not lowercase kebab-case',
-      'work/entries/broken.md: repository ID "bad_id" is not lowercase kebab-case',
-      'work/entries/broken.md: external ID "UPPER" is not lowercase kebab-case',
-      'work/entries/broken.md: tag "missing" is not defined in work/tags.toml',
-      'work/entries/broken.md: replaced-by "missing-entry" does not name an entry',
-      "work/entries/broken.md: replaced-by is only allowed on archived entries",
-      'work/entries/broken.md: relative entry link "missing.md" does not exist',
-      "work/entries/sections.md: missing title as the first heading",
-      'work/entries/sections.md: missing section "What it is"',
-      'work/entries/sections.md: missing section "How it works"',
-      'work/entries/sections.md: missing section "Related"',
-      'work/entries/sections.md: unknown section "Unknown"',
-      'work/entries/sections.md: duplicate section "Unknown"',
-      "work/entries/unreviewed.md: reviewed is required for approved entries",
-      'work/entries/missing.md: missing required frontmatter field "type"',
-      'work/entries/missing.md: missing required frontmatter field "summary"',
-      'work/entries/missing.md: missing required frontmatter field "status"',
-      "work/entries/missing.md: missing title as the first heading",
+      'work/broken: unknown frontmatter field "extra"',
+      'work/broken: invalid type "unknown"',
+      "work/broken: summary must not be empty",
+      'work/broken: invalid status "paused"',
+      "work/broken: missing title as the first heading",
+      'work/broken: system ID "Bad ID" is not lowercase kebab-case',
+      'work/broken: repository ID "bad_id" is not lowercase kebab-case',
+      'work/broken: external ID "UPPER" is not lowercase kebab-case',
+      'work/broken: tag "missing" is not defined in work/tags.toml',
+      'work/broken: replaced-by "missing-entry" does not name an entry',
+      "work/broken: replaced-by is only allowed on archived entries",
+      'work/broken: relative entry link "missing.md" does not exist',
+      "work/sections: missing title as the first heading",
+      'work/sections: missing section "What it is"',
+      'work/sections: missing section "How it works"',
+      'work/sections: missing section "Related"',
+      'work/sections: unknown section "Unknown"',
+      'work/sections: duplicate section "Unknown"',
+      "work/unreviewed: reviewed is required for approved entries",
+      'work/missing: missing required frontmatter field "type"',
+      'work/missing: missing required frontmatter field "summary"',
+      'work/missing: missing required frontmatter field "status"',
+      "work/missing: missing title as the first heading",
     ]);
     assert.deepEqual(checked.warnings, [
-      `work/entries/broken.md: entry has ${longLineCount} lines; keep entries under about 150 lines`,
+      `work/broken: entry has ${longLineCount} lines; keep entries under about 150 lines`,
     ]);
   });
 
@@ -251,8 +251,8 @@ describe("domain validation", () => {
     });
     const checked = validateLibrary(snapshot([valid, existing, invalid]), () => ({ insideEntries: false, exists: false }));
     assert.deepEqual(checked.errors, [
-      'work/entries/invalid.md: created "17.11.2026" is not a YYYY-MM-DD date',
-      'work/entries/invalid.md: origin must be "agent"',
+      'work/invalid: created "17.11.2026" is not a YYYY-MM-DD date',
+      'work/invalid: origin must be "agent"',
     ]);
   });
 
@@ -272,8 +272,8 @@ describe("domain validation", () => {
     });
     const checked = validateLibrary(snapshot([archived, current, emptyReplacement]), () => ({ insideEntries: false, exists: false }));
     assert.deepEqual(checked.errors, [
-      'work/entries/empty.md: replaced-by "" does not name an entry',
-      "work/entries/empty.md: replaced-by is only allowed on archived entries",
+      'work/empty: replaced-by "" does not name an entry',
+      "work/empty: replaced-by is only allowed on archived entries",
     ]);
   });
 
@@ -305,8 +305,8 @@ describe("domain validation", () => {
       ? { insideEntries: true, exists: true, targetShelf: "private" }
       : { insideEntries: false, exists: false });
 
-    assert.ok(checked.errors.includes('work/entries/cross-link.md: tag "private-only" is not defined in work/tags.toml'));
-    assert.ok(checked.errors.includes('work/entries/cross-link.md: relative entry link "private.md" points to shelf "private"'));
+    assert.ok(checked.errors.includes('work/cross-link: tag "private-only" is not defined in work/tags.toml'));
+    assert.ok(checked.errors.includes('work/cross-link: relative entry link "private.md" points to shelf "private"'));
     assert.ok(checked.errors.every((message) => !message.includes("/tmp/") && !message.includes("/Users/")));
   });
 
@@ -362,10 +362,10 @@ describe("contact, meeting, and snippet entries", () => {
     const meeting = meetingEntry("no-actions", {}, MEETING_BODY.replace(/\n\n## Actions[\s\S]*$/, "\n\n## Minutes\nText."));
     const contact = makeEntry("no-reach", { type: "contact", summary: "Someone.", status: "draft" }, CONTACT_BODY.replace("## Reach", "## Phone"));
     assert.deepEqual(check(meeting, contact), [
-      'work/entries/no-actions.md: missing section "Actions"',
-      'work/entries/no-actions.md: unknown section "Minutes"',
-      'work/entries/no-reach.md: missing section "Reach"',
-      'work/entries/no-reach.md: unknown section "Phone"',
+      'work/no-actions: missing section "Actions"',
+      'work/no-actions: unknown section "Minutes"',
+      'work/no-reach: missing section "Reach"',
+      'work/no-reach: unknown section "Phone"',
     ]);
   });
 });
@@ -374,9 +374,9 @@ describe("meeting fields and snippet code", () => {
   test("requires a calendar date on every meeting", () => {
     const missing = makeEntry("no-date", { type: "meeting", summary: "Sync.", status: "draft" }, MEETING_BODY);
     assert.deepEqual(check(missing, meetingEntry("dotted", { date: "16.11.2026" }), meetingEntry("impossible", { date: "2026-02-30" })), [
-      'work/entries/no-date.md: missing required frontmatter field "date"',
-      'work/entries/dotted.md: date "16.11.2026" is not a YYYY-MM-DD date',
-      'work/entries/impossible.md: date "2026-02-30" is not a YYYY-MM-DD date',
+      'work/no-date: missing required frontmatter field "date"',
+      'work/dotted: date "16.11.2026" is not a YYYY-MM-DD date',
+      'work/impossible: date "2026-02-30" is not a YYYY-MM-DD date',
     ]);
   });
 
@@ -390,8 +390,8 @@ describe("meeting fields and snippet code", () => {
       attendees: ["Max Mustermann"],
     }, "# Set up Node\n\n## Goal\nx\n\n## Prerequisites\nx\n\n## Steps\nx\n\n## Check\nx");
     assert.deepEqual(check(howTo), [
-      "work/entries/node-setup.md: date is only allowed on meeting entries",
-      "work/entries/node-setup.md: attendees is only allowed on meeting entries",
+      "work/node-setup: date is only allowed on meeting entries",
+      "work/node-setup: attendees is only allowed on meeting entries",
     ]);
   });
 
@@ -403,9 +403,9 @@ describe("meeting fields and snippet code", () => {
       .replace("Needs root for process names.", "```\nss -tlnp\n```"));
     const tilde = snippetEntry("tilde", {}, SNIPPET_BODY.replace("```bash\nss -tlnp\n```", "~~~bash\nss -tlnp\n~~~"));
     assert.deepEqual(check(noFence, indented, fenceInNotes, tilde, snippetEntry()), [
-      'work/entries/no-fence.md: section "Code" has no fenced code block',
-      'work/entries/indented.md: section "Code" has no fenced code block',
-      'work/entries/fence-in-notes.md: section "Code" has no fenced code block',
+      'work/no-fence: section "Code" has no fenced code block',
+      'work/indented: section "Code" has no fenced code block',
+      'work/fence-in-notes: section "Code" has no fenced code block',
     ]);
   });
 
@@ -443,22 +443,22 @@ describe("contacts field", () => {
 
   test("reports a missing ID, a contact on another shelf only, a non-contact, and a bad form", () => {
     const missing = check(troubleshooting(["jane-doe"]));
-    assert.deepEqual(missing, ['work/entries/login-fails.md: contact "jane-doe" does not name an entry on shelf "work"']);
+    assert.deepEqual(missing, ['work/login-fails: contact "jane-doe" does not name an entry on shelf "work"']);
 
     const otherShelf = validateLibrary(
       snapshot([troubleshooting(["jane-doe"]), onShelf("private", contactEntry())]),
       () => ({ insideEntries: false, exists: false }),
     ).errors;
-    assert.deepEqual(otherShelf, ['work/entries/login-fails.md: contact "jane-doe" does not name an entry on shelf "work"']);
+    assert.deepEqual(otherShelf, ['work/login-fails: contact "jane-doe" does not name an entry on shelf "work"']);
 
     const howTo = makeEntry("jane-doe", { type: "how-to", summary: "Not a person.", status: "draft" },
       "# Jane Doe\n\n## Goal\nx\n\n## Prerequisites\nx\n\n## Steps\nx\n\n## Check\nx");
     assert.deepEqual(check(troubleshooting(["jane-doe"]), howTo), [
-      'work/entries/login-fails.md: contact "jane-doe" is a how-to entry, not a contact',
+      'work/login-fails: contact "jane-doe" is a how-to entry, not a contact',
     ]);
 
     assert.deepEqual(check(troubleshooting(["Jane Doe"]), contactEntry()), [
-      'work/entries/login-fails.md: contact ID "Jane Doe" is not lowercase kebab-case',
+      'work/login-fails: contact ID "Jane Doe" is not lowercase kebab-case',
     ]);
   });
 });
