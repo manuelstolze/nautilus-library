@@ -1,4 +1,5 @@
 import type { LibraryEnvironment, ShelfAdapters } from "./ports.ts";
+import { LibraryError } from "../domain/errors.ts";
 import type { ShelfSnapshot } from "../domain/library.ts";
 import { isShelfName } from "../domain/shelf.ts";
 
@@ -12,7 +13,7 @@ export type LoadedShelf = {
 export type ShelfSelection = {
   shelves: LoadedShelf[];
   warnings: string[];
-  error?: string;
+  error?: LibraryError;
 };
 
 export function loadShelves(
@@ -24,11 +25,15 @@ export function loadShelves(
   const registeredNames = [...registry.shelves.keys()];
   if (selectedName && !registry.shelves.has(selectedName)) {
     const names = registeredNames.length ? registeredNames.join(", ") : "(none)";
-    const label = isShelfName(selectedName) ? ` ${JSON.stringify(selectedName)}` : "";
+    const safe = isShelfName(selectedName);
+    const label = safe ? ` ${JSON.stringify(selectedName)}` : "";
     return {
       shelves: [],
       warnings: [],
-      error: `unknown shelf${label}; registered shelves: ${names}`,
+      error: new LibraryError("shelf-not-found", `unknown shelf${label}; registered shelves: ${names}`, {
+        ...(safe ? { shelf: selectedName } : {}),
+        registered: registeredNames,
+      }),
     };
   }
 

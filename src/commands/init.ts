@@ -1,10 +1,12 @@
-import { validateShelfRegistration } from "../domain/shelf.ts";
+import { LibraryError, exitCodeOf } from "../domain/errors.ts";
+import { isShelfName, validateShelfRegistration } from "../domain/shelf.ts";
 import type { LibraryEnvironment } from "./ports.ts";
 
+/** The created items, and an error when the shelf could not be registered. */
 export type InitResult = {
   shelf: string;
   created: string[];
-  errors: string[];
+  error?: LibraryError;
   exitCode: number;
   alreadyRegistered: boolean;
 };
@@ -13,45 +15,38 @@ export function initializeShelf(
   environment: LibraryEnvironment,
   options: { name: string; path?: string; makeDefault: boolean },
 ): InitResult {
-  const errors: string[] = [];
   const created: string[] = [];
+  const failed = (code: "usage" | "refused" | "external", message: string, alreadyRegistered = false): InitResult => {
+    const details = { ...(isShelfName(options.name) ? { shelf: options.name } : {}), created: [...created] };
+    const error = new LibraryError(code, message, details);
+    return { shelf: options.name, created, error, exitCode: exitCodeOf(code), alreadyRegistered };
+  };
   const registry = environment.registry.read();
   const resolved = environment.registry.resolvePath(options.path, options.name);
   const invalid = validateShelfRegistration(options.name, resolved.path, registry, {
     insideLibrary: resolved.insideLibrary,
     insideLocal: resolved.insideLocal,
   });
-  if (invalid) {
-    return { shelf: options.name, created, errors: [invalid], exitCode: 2, alreadyRegistered: false };
-  }
+  if (invalid) return failed(isShelfName(options.name) ? "refused" : "usage", invalid);
 
   const alreadyRegistered = registry.shelves.get(options.name) === resolved.path;
   const { store, git } = environment.openShelf(options.name, resolved.path);
   const wasRepository = git.isRepository();
   if (!wasRepository) {
     const result = git.init();
-    if (result.error) errors.push(result.error);
-    else if (result.created) created.push(`Git repository for shelf ${JSON.stringify(options.name)}`);
-    if (errors.length) return { shelf: options.name, created, errors, exitCode: 1, alreadyRegistered };
+    if (result.error) return failed("external", result.error, alreadyRegistered);
+    if (result.created) created.push(`Git repository for shelf ${JSON.stringify(options.name)}`);
 
     const entries = store.createEntriesFolder();
-    if (entries.error) errors.push(entries.error);
-    else if (entries.created) created.push(`entries folder on shelf ${JSON.stringify(options.name)}`);
-    if (errors.length) return { shelf: options.name, created, errors, exitCode: 1, alreadyRegistered };
+    if (entries.error) return failed("external", entries.error, alreadyRegistered);
+    if (entries.created) created.push(`entries folder on shelf ${JSON.stringify(options.name)}`);
 
     const tags = store.copyStarterTags();
-    if (tags.error) errors.push(tags.error);
-    else if (tags.created) created.push(`starter tags for shelf ${JSON.stringify(options.name)}`);
-    if (errors.length) return { shelf: options.name, created, errors, exitCode: 1, alreadyRegistered };
+    if (tags.error) return failed("external", tags.error, alreadyRegistered);
+    if (tags.created) created.push(`starter tags for shelf ${JSON.stringify(options.name)}`);
   }
 
   const registration = environment.registry.register(options.name, resolved.path, options.makeDefault);
-  if (registration.error) errors.push(registration.error);
-  return {
-    shelf: options.name,
-    created,
-    errors,
-    exitCode: errors.length ? 1 : 0,
-    alreadyRegistered,
-  };
+  if (registration.error) return failed("external", registration.error, alreadyRegistered);
+  return { shelf: options.name, created, exitCode: 0, alreadyRegistered };
 }

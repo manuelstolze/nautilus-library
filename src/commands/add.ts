@@ -22,7 +22,7 @@ export function addEntry(
   if (idRefusal) return refused(about, [idRefusal]);
   const parseErrors: string[] = [];
   const parsed = parseEntry(shelf.name, options.id, content.text, parseErrors);
-  if (parseErrors.length) return refused(about, parseErrors);
+  if (parseErrors.length) return refused(about, parseErrors, [], "invalid-entry");
   const draft = draftNew(parsed, options.type, { created: options.created, origin: options.origin });
   if (!draft.ok) return refused(about, [draft.refusal]);
   return saveEntry(shelf, draft.entry, undefined, commitMessage("add", options.id), []);

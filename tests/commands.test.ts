@@ -7,6 +7,7 @@ import { initializeShelf } from "../src/commands/init.ts";
 import { listEntries } from "../src/commands/list.ts";
 import { listShelves } from "../src/commands/shelves.ts";
 import { showEntry } from "../src/commands/show.ts";
+import { LibraryError } from "../src/domain/errors.ts";
 import { FakeEnvironment } from "./fakes/fake-environment.ts";
 import { FakeGit } from "./fakes/fake-git.ts";
 import { MemoryStore } from "./fakes/memory-store.ts";
@@ -50,7 +51,7 @@ describe("shelf commands", () => {
 
     put(store, "broken", entry("concept", "broken", "paused"));
     const checked = checkLibrary(environment);
-    assert.equal(checked.exitCode, 1);
+    assert.equal(checked.exitCode, 3);
     assert.ok(checked.result.errors.includes('work/entries/broken.md: invalid status "paused"'));
   });
 
@@ -66,7 +67,7 @@ describe("shelf commands", () => {
     environment.addShelf("private", "/shelves/private", privateShelf);
 
     const result = checkLibrary(environment);
-    assert.equal(result.exitCode, 1);
+    assert.equal(result.exitCode, 3);
     assert.ok(result.result.errors.includes('work/entries/cross.md: tag "secret" is not defined in work/tags.toml'));
     assert.ok(result.result.errors.includes('work/entries/cross.md: relative entry link "../../private/entries/secret.md" points to shelf "private"'));
   });
@@ -202,8 +203,10 @@ describe("shelf commands", () => {
     assert.equal(showEntry(environment, { id: "unique" }).entry?.shelf, "work");
     assert.deepEqual(showEntry(environment, { id: "same" }), {
       warnings: [],
-      error: 'ambiguous entry ID "same"; use one of: work/same, private/same',
-      exitCode: 2,
+      error: new LibraryError("ambiguous-entry", 'ambiguous entry ID "same"; use one of: work/same, private/same', {
+        matches: ["work/same", "private/same"],
+      }),
+      exitCode: 1,
     });
     assert.equal(showEntry(environment, { id: "private/same" }).entry?.shelf, "private");
   });
@@ -213,7 +216,10 @@ describe("shelf commands", () => {
     environment.addShelf("work");
     const unknown = findEntries(environment, { all: false, shelf: "private" });
     assert.equal(unknown.exitCode, 2);
-    assert.equal(unknown.error, 'unknown shelf "private"; registered shelves: work');
+    assert.deepEqual(unknown.error, new LibraryError("shelf-not-found", 'unknown shelf "private"; registered shelves: work', {
+      shelf: "private",
+      registered: ["work"],
+    }));
 
     const empty = new FakeEnvironment();
     assert.deepEqual(findEntries(empty, { all: false }).entries, []);
@@ -238,7 +244,7 @@ describe("shelf commands", () => {
     environment.registry.state.default = "work";
 
     const checked = checkLibrary(environment);
-    assert.equal(checked.exitCode, 1);
+    assert.equal(checked.exitCode, 3);
     assert.deepEqual(checked.result.errors, ["private: shelf is missing", "notes: shelf is not a Git repository"]);
     assert.deepEqual(listShelves(environment).shelves, [
       { name: "work", default: true, entries: 1, status: "ok" },
@@ -261,7 +267,6 @@ describe("shelf commands", () => {
     assert.deepEqual(created, {
       shelf: "work",
       created: ["Git repository for shelf \"work\"", "entries folder on shelf \"work\"", "starter tags for shelf \"work\""],
-      errors: [],
       exitCode: 0,
       alreadyRegistered: false,
     });
@@ -299,8 +304,8 @@ describe("shelf commands", () => {
       for (const [name, path] of item.seed ?? []) environment.registry.state.shelves.set(name, path);
       const before = environment.registry.read();
       const result = initializeShelf(environment, { name: item.name, path: item.path, makeDefault: false });
-      assert.equal(result.exitCode, 2);
-      assert.ok(result.errors.length);
+      assert.equal(result.exitCode, item.name === "Work" ? 1 : 3);
+      assert.equal(result.error?.code, item.name === "Work" ? "usage" : "refused");
       assert.equal(environment.registry.registerCalls, 0);
       assert.deepEqual(environment.registry.read(), before);
       assert.equal(environment.stores.size, 0);
@@ -317,7 +322,9 @@ describe("shelf commands", () => {
     environment.repositories.set("work", new FakeGit(false));
 
     const result = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
-    assert.equal(result.exitCode, 1);
+    assert.equal(result.exitCode, 4);
+    assert.equal(result.error?.code, "external");
+    assert.deepEqual(result.error?.details, { shelf: "work", created: result.created });
     assert.equal(environment.registry.state.shelves.has("work"), false);
     assert.deepEqual(result.created, ["Git repository for shelf \"work\"", "entries folder on shelf \"work\""]);
   });

@@ -7,6 +7,7 @@ import {
   compactEntry,
   summaryOf,
 } from "../domain/entry.ts";
+import { LibraryError, exitCodeOf } from "../domain/errors.ts";
 import type { CheckCommandResult } from "../commands/check.ts";
 import type { FindResult } from "../commands/find.ts";
 import type { InitResult } from "../commands/init.ts";
@@ -53,10 +54,6 @@ export type Options = {
   sort?: "created";
 };
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function printJson(value: unknown): void {
   console.log(JSON.stringify(value, null, 2));
 }
@@ -64,7 +61,7 @@ function printJson(value: unknown): void {
 export function parseArgs(argv: string[]): Options {
   const [commandValue, ...rest] = argv;
   if (!(COMMANDS as readonly string[]).includes(commandValue)) {
-    throw new Error("usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]");
+    throw new LibraryError("usage", "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag add> [arguments] [--json]");
   }
   const command = commandValue as Command;
   const options: Options = { command, json: false, all: false, stale: false, months: 6, makeDefault: false, smallFix: false };
@@ -107,16 +104,16 @@ export function parseArgs(argv: string[]): Options {
       options.stale = true;
       const next = rest[index + 1];
       if (next && !next.startsWith("--")) {
-        if (!/^\d+$/.test(next)) throw new Error("--stale months must be a non-negative integer");
+        if (!/^\d+$/.test(next)) throw new LibraryError("usage", "--stale months must be a non-negative integer");
         options.months = Number(next);
         index += 1;
       }
       continue;
     }
     if (argument.startsWith("--")) {
-      if (!valueOptions[command].includes(argument)) throw new Error(`unknown option for ${command}: ${argument}`);
+      if (!valueOptions[command].includes(argument)) throw new LibraryError("usage", `unknown option for ${command}: ${argument}`);
       const value = rest[index + 1];
-      if (!value || value.startsWith("--")) throw new Error(`${argument} requires a value`);
+      if (!value || value.startsWith("--")) throw new LibraryError("usage", `${argument} requires a value`);
       values.set(argument, value);
       index += 1;
       continue;
@@ -126,7 +123,7 @@ export function parseArgs(argv: string[]): Options {
 
   options.shelf = values.get("--shelf");
   if (command === "find") {
-    if (positional.length > 1) throw new Error("find accepts at most one text value");
+    if (positional.length > 1) throw new LibraryError("usage", "find accepts at most one text value");
     options.text = positional[0];
     options.type = values.get("--type");
     options.system = values.get("--system");
@@ -135,61 +132,63 @@ export function parseArgs(argv: string[]): Options {
     options.tag = values.get("--tag");
     options.status = values.get("--status");
     options.contact = values.get("--contact");
-    if (options.type && !ENTRY_TYPES.has(options.type as EntryType)) throw new Error("invalid type filter");
-    if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new Error("invalid status filter");
+    if (options.type && !ENTRY_TYPES.has(options.type as EntryType)) throw new LibraryError("usage", "invalid type filter");
+    if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new LibraryError("usage", "invalid status filter");
   } else if (command === "show") {
-    if (positional.length !== 1) throw new Error("show requires one entry ID");
+    if (positional.length !== 1) throw new LibraryError("usage", "show requires one entry ID");
     options.id = positional[0];
     options.section = values.get("--section");
   } else if (command === "list") {
-    if (positional.length) throw new Error("list accepts no positional arguments");
+    if (positional.length) throw new LibraryError("usage", "list accepts no positional arguments");
     options.status = values.get("--status");
-    if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new Error("invalid status filter");
+    if (options.status && !ENTRY_STATUSES.has(options.status as EntryStatus)) throw new LibraryError("usage", "invalid status filter");
     const origin = values.get("--origin");
-    if (origin !== undefined && origin !== "agent") throw new Error("invalid origin filter");
+    if (origin !== undefined && origin !== "agent") throw new LibraryError("usage", "invalid origin filter");
     options.origin = origin as "agent" | undefined;
     const sort = values.get("--sort");
-    if (sort !== undefined && sort !== "created") throw new Error("invalid sort value");
+    if (sort !== undefined && sort !== "created") throw new LibraryError("usage", "invalid sort value");
     options.sort = sort as "created" | undefined;
   } else if (command === "init") {
-    if (positional.length < 1 || positional.length > 2) throw new Error("init requires a shelf name and accepts one optional path");
+    if (positional.length < 1 || positional.length > 2) throw new LibraryError("usage", "init requires a shelf name and accepts one optional path");
     options.name = positional[0];
     options.path = positional[1];
   } else if (command === "add") {
-    if (positional.length !== 2) throw new Error(WRITE_USAGE.add);
+    if (positional.length !== 2) throw new LibraryError("usage", WRITE_USAGE.add);
     [options.type, options.id] = positional;
-    if (!ENTRY_TYPES.has(options.type as EntryType)) throw new Error("invalid type");
+    if (!ENTRY_TYPES.has(options.type as EntryType)) throw new LibraryError("usage", "invalid type");
     const origin = values.get("--origin");
-    if (origin !== undefined && origin !== "agent") throw new Error("invalid origin");
+    if (origin !== undefined && origin !== "agent") throw new LibraryError("usage", "invalid origin");
     options.origin = origin as "agent" | undefined;
   } else if (command === "retype") {
-    if (positional.length !== 2) throw new Error(WRITE_USAGE.retype);
+    if (positional.length !== 2) throw new LibraryError("usage", WRITE_USAGE.retype);
     [options.id, options.type] = positional;
     options.date = values.get("--date");
-    if (!ENTRY_TYPES.has(options.type as EntryType)) throw new Error("invalid type");
+    if (!ENTRY_TYPES.has(options.type as EntryType)) throw new LibraryError("usage", "invalid type");
   } else if (command === "edit" || command === "approve" || command === "archive") {
-    if (positional.length !== 1) throw new Error(WRITE_USAGE[command]);
+    if (positional.length !== 1) throw new LibraryError("usage", WRITE_USAGE[command]);
     options.id = positional[0];
     options.section = values.get("--section");
     options.replacedBy = values.get("--replaced-by");
   } else if (command === "tag") {
-    if (positional.length !== 3 || positional[0] !== "add") throw new Error(WRITE_USAGE.tag);
+    if (positional.length !== 3 || positional[0] !== "add") throw new LibraryError("usage", WRITE_USAGE.tag);
     [, options.name, options.meaning] = positional;
   } else if (positional.length) {
-    throw new Error(`${command} accepts no positional arguments`);
+    throw new LibraryError("usage", `${command} accepts no positional arguments`);
   }
   return options;
 }
 
-export function renderUsageError(error: unknown): number {
-  console.error(errorMessage(error));
-  return 2;
-}
-
-export function renderError(message: string, json: boolean): number {
-  if (json) printJson({ error: message });
-  else console.error(message);
-  return 2;
+/**
+ * Writes a failure as a typed error object on standard output with `--json`,
+ * or as its message on standard error, and returns its category's exit code.
+ * Any other error is external and shows only `command failed`, so that no
+ * store path leaves the Library (rule V).
+ */
+export function renderError(error: unknown, json: boolean): number {
+  const typed = error instanceof LibraryError ? error : new LibraryError("external", "command failed");
+  if (json) printJson({ error: { code: typed.code, message: typed.message, details: typed.details } });
+  else console.error(typed.message);
+  return exitCodeOf(typed.code);
 }
 
 function printWarnings(warnings: string[]): void {
@@ -253,11 +252,12 @@ export function renderCheck(result: CheckCommandResult, json: boolean): number {
 
 export function renderInit(result: InitResult, json: boolean): number {
   if (json) {
-    printJson({ ok: result.exitCode === 0, shelf: result.shelf, created: result.created, errors: result.errors });
+    if (result.error) return renderError(result.error, json);
+    printJson({ ok: true, shelf: result.shelf, created: result.created, errors: [] });
   } else {
     for (const item of result.created) console.log(`created ${item}`);
-    for (const error of result.errors) console.log(`ERROR: ${error}`);
-    if (!result.errors.length && !result.created.length) {
+    if (result.error) return renderError(result.error, json);
+    if (!result.created.length) {
       console.log(result.alreadyRegistered ? `init: shelf ${JSON.stringify(result.shelf)} is already registered` : `registered shelf ${JSON.stringify(result.shelf)}`);
     }
   }
@@ -277,7 +277,7 @@ export function renderShelves(result: ShelvesResult, json: boolean): number {
   return result.exitCode;
 }
 
-/** Prints `<shelf>/<id> · <status>`, or JSON with `shelf`, `id`, and `status`, and any errors. */
+/** Prints `<shelf>/<id> · <status>`, or JSON with `shelf`, `id`, and `status`, or the error. */
 export function renderWrite(result: WriteResult, json: boolean): number {
   printWarnings(result.warnings);
   if (result.error) return renderError(result.error, json);
@@ -286,11 +286,9 @@ export function renderWrite(result: WriteResult, json: boolean): number {
     if (result.shelf !== undefined) output.shelf = result.shelf;
     if (result.id !== undefined) output.id = result.id;
     if (result.status !== undefined) output.status = result.status;
-    if (result.errors.length) output.errors = result.errors;
     printJson(output);
-  } else {
-    if (result.status !== undefined) console.log(`${result.shelf}/${result.id} · ${result.status}`);
-    for (const error of result.errors) console.error(`ERROR: ${error}`);
+  } else if (result.status !== undefined) {
+    console.log(`${result.shelf}/${result.id} · ${result.status}`);
   }
   return result.exitCode;
 }

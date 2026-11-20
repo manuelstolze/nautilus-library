@@ -181,7 +181,7 @@ describe("Library check", () => {
     const privatePath = join(temporary, "private-shelf");
     new ShelfRegistryFile(root).register("private", privatePath, false);
     const check = capture(() => main(["check", "--shelf", "private"], root));
-    assert.equal(check.result, 1);
+    assert.equal(check.result, 3);
     assert.ok(check.output.includes("ERROR: private: shelf is missing"));
     const shelves = capture(() => main(["shelves", "--json"], root));
     assert.equal(JSON.parse(shelves.output.join("\n")).shelves[1].status, "missing");
@@ -264,7 +264,7 @@ describe("Library commands", () => {
     mkdirSync(invalid, { recursive: true });
     write(".git", "not Git metadata", invalid);
     const invalidInit = capture(() => main(["init", "private", invalid], root));
-    assert.equal(invalidInit.result, 1);
+    assert.equal(invalidInit.result, 4);
     assert.equal(readFileSync(join(invalid, ".git"), "utf8"), "not Git metadata");
     assert.equal(new ShelfRegistryFile(root).read().shelves.has("private"), false);
     assert.equal(JSON.stringify({ stdout: invalidInit.output, stderr: invalidInit.errors }).includes(invalid), false);
@@ -302,5 +302,75 @@ describe("Library commands", () => {
     } finally {
       rmSync(otherDirectory, { recursive: true, force: true });
     }
+  });
+});
+
+/** Runs the CLI against the fixture and returns its exit code and output. */
+function runCli(args: string[], options: { environment?: LibraryEnvironment; stdin?: string } = {}) {
+  const { result, output, errors } = capture(() =>
+    main(args, root, new Date("2026-03-31T12:00:00.000Z"), { readStdin: () => options.stdin ?? "" }, options.environment ?? environment()),
+  );
+  return { exitCode: result, stdout: output.join("\n"), stderr: errors.join("\n") };
+}
+
+describe("typed errors", () => {
+  const cases = [
+    { category: "usage", args: ["find", "--unknown"], code: "usage", message: "unknown option for find: --unknown", details: {}, exitCode: 1 },
+    { category: "not found", args: ["show", "missing-entry"], code: "entry-not-found", message: "unknown entry ID: missing-entry", details: { id: "missing-entry" }, exitCode: 2 },
+    {
+      category: "refused",
+      args: ["approve", "old-spike"],
+      code: "refused",
+      message: "cannot approve work/old-spike: the entry is archived",
+      details: { shelf: "work", id: "old-spike", errors: ["cannot approve work/old-spike: the entry is archived"] },
+      exitCode: 3,
+    },
+    { category: "external", args: ["shelves"], code: "external", message: "local/shelves.toml is invalid TOML", details: {}, exitCode: 4, brokenRegistry: true },
+  ];
+
+  for (const item of cases) {
+    test(`a ${item.category} failure prints an error object with --json and its message without, and exits ${item.exitCode}`, () => {
+      if (item.brokenRegistry) write("local/shelves.toml", "not = [valid\n");
+      const json = runCli([...item.args, "--json"]);
+      assert.equal(json.exitCode, item.exitCode);
+      assert.deepEqual(JSON.parse(json.stdout), { error: { code: item.code, message: item.message, details: item.details } });
+      assert.equal(json.stderr, "");
+
+      const text = runCli(item.args);
+      assert.equal(text.exitCode, item.exitCode);
+      assert.equal(text.stdout, "");
+      assert.equal(text.stderr, item.message);
+    });
+  }
+
+  test("an unexpected error is external, says only command failed, and has no details", () => {
+    const failing = environment();
+    const openShelf = failing.openShelf.bind(failing);
+    failing.openShelf = (name, path) => {
+      const adapters = openShelf(name, path);
+      adapters.store.load = () => {
+        throw new Error(`cannot read ${workPath}/entries`);
+      };
+      return adapters;
+    };
+    const json = runCli(["find", "--json"], { environment: failing });
+    assert.equal(json.exitCode, 4);
+    assert.deepEqual(JSON.parse(json.stdout), { error: { code: "external", message: "command failed", details: {} } });
+    const text = runCli(["find"], { environment: failing });
+    assert.equal(text.exitCode, 4);
+    assert.equal(text.stderr, "command failed");
+    assert.equal(`${json.stdout}${text.stderr}`.includes(workPath), false);
+  });
+
+  test("check with errors prints its report and exits 3", () => {
+    write("entries/broken.md", entryMarkdown("concept", "Broken", { status: "paused" }), workPath);
+    const text = runCli(["check"]);
+    assert.equal(text.exitCode, 3);
+    assert.ok(text.stdout.includes('ERROR: work/entries/broken.md: invalid status "paused"'));
+    const json = runCli(["check", "--json"]);
+    assert.equal(json.exitCode, 3);
+    const report = JSON.parse(json.stdout) as { ok: boolean; errors: string[] };
+    assert.equal(report.ok, false);
+    assert.ok(report.errors.includes('work/entries/broken.md: invalid status "paused"'));
   });
 });
