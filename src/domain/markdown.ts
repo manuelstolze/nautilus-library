@@ -116,7 +116,8 @@ export function markdownStructure(body: string): { title: string | null; section
 /** Parses Markdown text into an entry on a shelf. Parse errors are added to `errors`. */
 export function parseEntry(shelf: string, id: string, raw: string, errors: string[]): Entry {
   const file = `${shelf}/${entryFile(id)}`;
-  const parsed = readFrontmatter(raw, file, errors);
+  const label = `${shelf}/${id}`;
+  const parsed = readFrontmatter(raw, label, errors);
   return { shelf, id, file, raw, ...parsed, ...markdownStructure(parsed.body) };
 }
 

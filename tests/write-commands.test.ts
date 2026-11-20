@@ -113,7 +113,7 @@ describe("add", () => {
 
     const foreign = addEntry(environment, stdin(meeting.replace("contacts: jane-doe", "contacts: max-muster")), { type: "meeting", id: "other-sync" });
     assert.equal(foreign.exitCode, 3);
-    assert.deepEqual(errorsOf(foreign), ['work/entries/other-sync.md: contact "max-muster" does not name an entry on shelf "work"']);
+    assert.deepEqual(errorsOf(foreign), ['work/other-sync: contact "max-muster" does not name an entry on shelf "work"']);
     assert.equal(work.entryFiles.has("entries/other-sync.md"), false);
   });
 
@@ -143,10 +143,10 @@ describe("add", () => {
     const { environment, work, workGit } = setup();
     const missing = addEntry(environment, stdin(entry("how-to", "draft", undefined, ["Goal", "Prerequisites", "Steps"])), { type: "how-to", id: "node-setup" });
     assert.equal(missing.exitCode, 3);
-    assert.deepEqual(errorsOf(missing), ['work/entries/node-setup.md: missing section "Check"']);
+    assert.deepEqual(errorsOf(missing), ['work/node-setup: missing section "Check"']);
     const unknownTag = addEntry(environment, stdin(entry("how-to").replace("tags: setup", "tags: billing")), { type: "how-to", id: "node-setup" });
     assert.equal(unknownTag.exitCode, 3);
-    assert.deepEqual(errorsOf(unknownTag), ['work/entries/node-setup.md: tag "billing" is not defined in work/tags.toml']);
+    assert.deepEqual(errorsOf(unknownTag), ['work/node-setup: tag "billing" is not defined on shelf work']);
     assertNothingWritten({ store: work, git: workGit });
   });
 
@@ -299,7 +299,7 @@ describe("retype", () => {
     const missing = retypeEntry(environment, stdin(meetingBody), { id: "node-setup", type: "meeting" });
     assert.deepEqual(errorsOf(missing), ["retype to meeting needs --date <YYYY-MM-DD>"]);
     const bad = retypeEntry(environment, stdin(meetingBody), { id: "node-setup", type: "meeting", date: "16.11.2026" });
-    assert.deepEqual(errorsOf(bad), ['work/entries/node-setup.md: date "16.11.2026" is not a YYYY-MM-DD date']);
+    assert.deepEqual(errorsOf(bad), ['work/node-setup: date "16.11.2026" is not a YYYY-MM-DD date']);
     assert.deepEqual(workGit.commits, []);
 
     assert.equal(retypeEntry(environment, stdin(meetingBody), { id: "node-setup", type: "meeting", date: "2026-11-16" }).exitCode, 0);
@@ -342,7 +342,7 @@ describe("retype", () => {
     assert.deepEqual(errorsOf(retypeEntry(environment, stdin(TROUBLESHOOTING), { id: "node-setup", type: "how-to" })), ["work/node-setup already has type how-to"]);
     const misfit = retypeEntry(environment, stdin("# Node\n\n## Facts\nA.\n\n## Source\nB.\n"), { id: "node-setup", type: "troubleshooting" });
     assert.equal(misfit.exitCode, 3);
-    assert.ok(errorsOf(misfit).includes('work/entries/node-setup.md: missing section "Symptom"'));
+    assert.ok(errorsOf(misfit).includes('work/node-setup: missing section "Symptom"'));
     assert.equal(retypeEntry(environment, stdin(""), { id: "node-setup", type: "troubleshooting" }).exitCode, 1);
     assertNothingWritten({ store: work, git: workGit });
   });
@@ -353,8 +353,8 @@ describe("existing entries that fail the check", () => {
     const { environment, work, workGit } = setup();
     put(work, "doubled", entry("how-to").replace("summary: A summary.", "summary: A summary.\nsummary: Again."));
     put(work, "Bad_ID", entry("how-to"));
-    assert.deepEqual(errorsOf(approveEntry(environment, { id: "doubled" }, TODAY)), ['work/entries/doubled.md: duplicate frontmatter field "summary"']);
-    assert.deepEqual(errorsOf(approveEntry(environment, { id: "Bad_ID" }, TODAY)), ['work/entries/Bad_ID.md: ID "Bad_ID" is not lowercase kebab-case']);
+    assert.deepEqual(errorsOf(approveEntry(environment, { id: "doubled" }, TODAY)), ['work/doubled: duplicate frontmatter field "summary"']);
+    assert.deepEqual(errorsOf(approveEntry(environment, { id: "Bad_ID" }, TODAY)), ['work/Bad_ID: ID "Bad_ID" is not lowercase kebab-case']);
     assertNothingWritten({ store: work, git: workGit });
   });
 });
@@ -378,7 +378,7 @@ describe("approve", () => {
     put(work, "old", entry("how-to", "archived"));
     const invalid = approveEntry(environment, { id: "broken" }, TODAY);
     assert.equal(invalid.exitCode, 3);
-    assert.ok(errorsOf(invalid).includes('work/entries/broken.md: missing section "Steps"'));
+    assert.ok(errorsOf(invalid).includes('work/broken: missing section "Steps"'));
     assert.deepEqual(errorsOf(approveEntry(environment, { id: "old" }, TODAY)), ["cannot approve work/old: the entry is archived"]);
     assertNothingWritten({ store: work, git: workGit });
   });

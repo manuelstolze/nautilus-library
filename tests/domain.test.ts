@@ -220,10 +220,10 @@ describe("domain validation", () => {
       'work/broken: system ID "Bad ID" is not lowercase kebab-case',
       'work/broken: repository ID "bad_id" is not lowercase kebab-case',
       'work/broken: external ID "UPPER" is not lowercase kebab-case',
-      'work/broken: tag "missing" is not defined in work/tags.toml',
+      'work/broken: tag "missing" is not defined on shelf work',
       'work/broken: replaced-by "missing-entry" does not name an entry',
       "work/broken: replaced-by is only allowed on archived entries",
-      'work/broken: relative entry link "missing.md" does not exist',
+      'work/broken: relative entry link does not exist',
       "work/sections: missing title as the first heading",
       'work/sections: missing section "What it is"',
       'work/sections: missing section "How it works"',
@@ -284,7 +284,7 @@ describe("domain validation", () => {
     });
     assert.deepEqual(validateLibrary({ shelves: [], hasLegacyData: true }, () => ({ insideEntries: false, exists: false })), {
       errors: [],
-      warnings: ["no shelves; create one with `init <name>`", "data/ is not used; move entries to a shelf and register it with `init <name> <path>`"],
+      warnings: ["no shelves; create one with `init <name>`", "legacy data is not used; move entries to a shelf and register it with `init <name> <path>`"],
     });
   });
 
@@ -305,8 +305,8 @@ describe("domain validation", () => {
       ? { insideEntries: true, exists: true, targetShelf: "private" }
       : { insideEntries: false, exists: false });
 
-    assert.ok(checked.errors.includes('work/cross-link: tag "private-only" is not defined in work/tags.toml'));
-    assert.ok(checked.errors.includes('work/cross-link: relative entry link "private.md" points to shelf "private"'));
+    assert.ok(checked.errors.includes('work/cross-link: tag "private-only" is not defined on shelf work'));
+    assert.ok(checked.errors.includes('work/cross-link: relative entry link points to shelf private'));
     assert.ok(checked.errors.every((message) => !message.includes("/tmp/") && !message.includes("/Users/")));
   });
 

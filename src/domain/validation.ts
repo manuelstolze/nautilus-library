@@ -151,7 +151,7 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
   }
   for (const tag of stringList(fields, "tags")) {
     if (!context.tags.has(tag)) {
-      errors.push(`${label}: tag ${JSON.stringify(tag)} is not defined in ${context.shelf}/tags.toml`);
+      errors.push(`${label}: tag ${JSON.stringify(tag)} is not defined on shelf ${context.shelf}`);
     }
   }
 
@@ -165,9 +165,9 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
   for (const target of relativeLinks(entry.body)) {
     const fact = context.linkFacts(entry, target);
     if (fact.targetShelf && fact.targetShelf !== context.shelf) {
-      errors.push(`${label}: relative entry link ${JSON.stringify(target)} points to shelf ${JSON.stringify(fact.targetShelf)}`);
+      errors.push(`${label}: relative entry link points to shelf ${fact.targetShelf}`);
     } else if (fact.insideEntries && !fact.exists) {
-      errors.push(`${label}: relative entry link ${JSON.stringify(target)} does not exist`);
+      errors.push(`${label}: relative entry link does not exist`);
     }
   }
 
@@ -184,7 +184,7 @@ export function validateLibrary(snapshot: Snapshot, linkFacts: LinkFacts): Check
     warnings.push("no shelves; create one with `init <name>`");
   }
   if (snapshot.hasLegacyData) {
-    warnings.push("data/ is not used; move entries to a shelf and register it with `init <name> <path>`");
+    warnings.push("legacy data is not used; move entries to a shelf and register it with `init <name> <path>`");
   }
 
   for (const shelf of snapshot.shelves) {

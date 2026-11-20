@@ -82,7 +82,7 @@ export function validateOnShelf(shelf: LoadedShelf, entry: Entry): CheckResult {
   const errors: string[] = [];
   const tags = shelf.adapters.store.readTags();
   if (tags.error) errors.push(tags.error);
-  checkIdForm(entry.file, "ID", entry.id, errors);
+  checkIdForm(`${entry.shelf}/${entry.id}`, "ID", entry.id, errors);
   const written = parseEntry(shelf.name, entry.id, entry.raw, errors);
   const entryTypes = entryTypesOf(shelf.snapshot.entries);
   entryTypes.set(entry.id, scalar(written.frontmatter, "type"));

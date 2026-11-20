@@ -97,16 +97,16 @@ export class FileStore implements LibraryStore {
       try {
         return statSync(entriesFolder).isDirectory()
           ? { created: false }
-          : { created: false, error: `${this.shelfName}/entries exists and is not a folder` };
+          : { created: false, error: `shelf ${this.shelfName}: entries location is not a folder` };
       } catch {
-        return { created: false, error: `could not inspect ${this.shelfName}/entries` };
+        return { created: false, error: `could not inspect entries of shelf ${this.shelfName}` };
       }
     }
     try {
       mkdirSync(entriesFolder, { recursive: true });
       return { created: true };
     } catch {
-      return { created: false, error: `could not create ${this.shelfName}/entries/` };
+      return { created: false, error: `could not create the entries of shelf ${this.shelfName}` };
     }
   }
 
@@ -116,14 +116,14 @@ export class FileStore implements LibraryStore {
       try {
         return statSync(tagsPath).isFile()
           ? { created: false }
-          : { created: false, error: `${this.shelfName}/tags.toml exists and is not a file` };
+          : { created: false, error: `shelf ${this.shelfName}: tags are not a file` };
       } catch {
-        return { created: false, error: `could not inspect ${this.shelfName}/tags.toml` };
+        return { created: false, error: `could not inspect tags of shelf ${this.shelfName}` };
       }
     }
     const starter = join(this.root, "templates/tags.toml");
     if (!existsSync(starter)) {
-      return { created: false, error: "templates/tags.toml is missing; cannot create starter tags" };
+      return { created: false, error: "starter tags are missing; cannot create tags" };
     }
     try {
       copyFileSync(starter, tagsPath, constants.COPYFILE_EXCL);
@@ -131,7 +131,7 @@ export class FileStore implements LibraryStore {
     } catch {
       return existsSync(tagsPath)
         ? { created: false }
-        : { created: false, error: `could not create ${this.shelfName}/tags.toml` };
+        : { created: false, error: `could not create tags for shelf ${this.shelfName}` };
     }
   }
 
@@ -142,7 +142,7 @@ export class FileStore implements LibraryStore {
     try {
       text = readFileSync(path, "utf8");
     } catch {
-      return { text: "", error: `${this.shelfName}/${TAGS_FILE}: cannot read tags` };
+      return { text: "", error: `shelf ${this.shelfName}: cannot read tags` };
     }
     const errors: string[] = [];
     this.parseTags(text, new Set(), errors);
@@ -178,15 +178,18 @@ export class FileStore implements LibraryStore {
     } catch (error) {
       rmSync(temporary, { force: true });
       const exists = (error as { code?: string }).code === "EEXIST";
-      return { error: `could not write ${this.shelfName}/${relativeFile}${exists ? ": the file already exists" : ""}` };
+      const target = relativeFile === TAGS_FILE
+        ? `tags for shelf ${this.shelfName}`
+        : `entry ${this.shelfName}/${basename(relativeFile, ".md")}`;
+      return { error: `could not write ${target}${exists ? ": the file already exists" : ""}` };
     }
   }
 
   private loadTags(tags: Set<string>, loadErrors: string[]): void {
     const path = join(this.shelfRoot, TAGS_FILE);
-    const label = `${this.shelfName}/${TAGS_FILE}`;
+    const label = `shelf ${this.shelfName}`;
     if (!existsSync(path)) {
-      loadErrors.push(`${label} is missing`);
+      loadErrors.push(`${label}: tags are missing`);
       return;
     }
     let source: string;
@@ -200,7 +203,7 @@ export class FileStore implements LibraryStore {
   }
 
   private parseTags(source: string, tags: Set<string>, errors: string[]): void {
-    const label = `${this.shelfName}/${TAGS_FILE}`;
+    const label = `shelf ${this.shelfName}: tags`;
     try {
       const parsed: unknown = parseToml(source);
       if (!isRecord(parsed)) {
@@ -227,18 +230,18 @@ export class FileStore implements LibraryStore {
         .filter((entry) => entry.isFile())
         .sort((a, b) => a.name.localeCompare(b.name));
     } catch {
-      loadErrors.push(`${this.shelfName}/entries/: cannot read entries`);
+      loadErrors.push(`shelf ${this.shelfName}: cannot read entries`);
       return;
     }
 
     for (const item of files) {
       const path = join(folder, item.name);
-      const label = `${this.shelfName}/entries/${item.name}`;
       if (!item.name.endsWith(".md")) {
-        loadErrors.push(`${label}: file is not Markdown`);
+        loadErrors.push(`shelf ${this.shelfName}: found a file that is not Markdown`);
         continue;
       }
       const id = item.name.slice(0, -3);
+      const label = `${this.shelfName}/${id}`;
       checkIdForm(label, "ID", id, loadErrors);
       try {
         const raw = readFileSync(path, "utf8");
