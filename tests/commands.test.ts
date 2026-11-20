@@ -52,7 +52,7 @@ describe("shelf commands", () => {
     put(store, "broken", entry("concept", "broken", "paused"));
     const checked = checkLibrary(environment);
     assert.equal(checked.exitCode, 3);
-    assert.ok(checked.result.errors.includes('work/entries/broken.md: invalid status "paused"'));
+    assert.ok(checked.result.errors.includes('work/broken: invalid status "paused"'));
   });
 
   test("checks tags and links only within their own shelf", () => {
@@ -68,8 +68,8 @@ describe("shelf commands", () => {
 
     const result = checkLibrary(environment);
     assert.equal(result.exitCode, 3);
-    assert.ok(result.result.errors.includes('work/entries/cross.md: tag "secret" is not defined in work/tags.toml'));
-    assert.ok(result.result.errors.includes('work/entries/cross.md: relative entry link "../../private/entries/secret.md" points to shelf "private"'));
+    assert.ok(result.result.errors.includes('work/cross: tag "secret" is not defined on shelf work'));
+    assert.ok(result.result.errors.includes('work/cross: relative entry link points to shelf private'));
   });
 
   test("find and list search all shelves, narrow by name, and skip missing shelves", () => {

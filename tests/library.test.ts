@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -147,10 +147,10 @@ describe("Library check", () => {
       systems: ["Platform"], repositories: ["Client_Lib"], externals: ["identity provider"], tags: ["missing-tag"],
     }), workPath);
     const { result } = checkLibrary(environment());
-    assert.ok(result.errors.some((error) => error.includes("work/entries/notes.txt: file is not Markdown")));
-    assert.ok(result.errors.some((error) => error.includes('work/entries/Bad_ID.md: ID "Bad_ID" is not lowercase kebab-case')));
-    assert.ok(result.errors.some((error) => error.includes('work/entries/broken.md: unknown frontmatter field "extra"')));
-    assert.ok(result.errors.some((error) => error.includes('work/entries/bad-ids.md: tag "missing-tag" is not defined in work/tags.toml')));
+    assert.ok(result.errors.some((error) => error.includes("shelf work: found a file that is not Markdown")));
+    assert.ok(result.errors.some((error) => error.includes('work/Bad_ID: ID "Bad_ID" is not lowercase kebab-case')));
+    assert.ok(result.errors.some((error) => error.includes('work/broken: unknown frontmatter field "extra"')));
+    assert.ok(result.errors.some((error) => error.includes('work/bad-ids: tag "missing-tag" is not defined on shelf work')));
   });
 
   test("checks tags and links within each shelf", () => {
@@ -171,9 +171,9 @@ describe("Library check", () => {
     symlinkSync(join(privatePath, "entries/private-entry.md"), join(workPath, "entries/linked.md"));
 
     const result = checkLibrary(environment());
-    assert.ok(result.result.errors.some((error) => error.includes('work/entries/cross-link.md: tag "secret" is not defined in work/tags.toml')));
-    assert.ok(result.result.errors.some((error) => error.includes('work/entries/cross-link.md: relative entry link "../../../../../private-shelf/entries/private-entry.md" points to shelf "private"')));
-    assert.ok(result.result.errors.some((error) => error.includes('work/entries/symlink-link.md: relative entry link "linked.md" points to shelf "private"')));
+    assert.ok(result.result.errors.some((error) => error.includes('work/cross-link: tag "secret" is not defined on shelf work')));
+    assert.ok(result.result.errors.some((error) => error.includes('work/cross-link: relative entry link points to shelf private')));
+    assert.ok(result.result.errors.some((error) => error.includes('work/symlink-link: relative entry link points to shelf private')));
     assert.ok(result.result.errors.every((error) => !error.includes(temporary)));
   });
 
@@ -192,7 +192,7 @@ describe("Library check", () => {
     assert.equal(empty.result, 0);
     assert.deepEqual(JSON.parse(empty.output.join("\n")).warnings, [
       "no shelves; create one with `init <name>`",
-      "data/ is not used; move entries to a shelf and register it with `init <name> <path>`",
+      "legacy data is not used; move entries to a shelf and register it with `init <name> <path>`",
     ]);
   });
 
@@ -345,7 +345,7 @@ describe("typed errors", () => {
       details: { shelf: "work", id: "old-spike", errors: ["cannot approve work/old-spike: the entry is archived"] },
       exitCode: 3,
     },
-    { category: "external", args: ["shelves"], code: "external", message: "local/shelves.toml is invalid TOML", details: {}, exitCode: 4, brokenRegistry: true },
+    { category: "external", args: ["shelves"], code: "external", message: "the shelf registry is invalid TOML", details: {}, exitCode: 4, brokenRegistry: true },
   ];
 
   for (const item of cases) {
@@ -386,12 +386,64 @@ describe("typed errors", () => {
     write("entries/broken.md", entryMarkdown("concept", "Broken", { status: "paused" }), workPath);
     const text = runCli(["check"]);
     assert.equal(text.exitCode, 3);
-    assert.ok(text.stdout.includes('ERROR: work/entries/broken.md: invalid status "paused"'));
+    assert.ok(text.stdout.includes('ERROR: work/broken: invalid status "paused"'));
     const json = runCli(["check", "--json"]);
     assert.equal(json.exitCode, 3);
     const report = JSON.parse(json.stdout) as { ok: boolean; errors: string[] };
     assert.equal(report.ok, false);
-    assert.ok(report.errors.includes('work/entries/broken.md: invalid status "paused"'));
+    assert.ok(report.errors.includes('work/broken: invalid status "paused"'));
+  });
+
+  test("add, edit, and check errors do not show store paths", () => {
+    const brokenEntry = entryMarkdown("how-to", "Incomplete How-to", {}, ["Goal", "Prerequisites", "Steps"]);
+    write("entries/broken-entry.md", brokenEntry, workPath);
+
+    const blockedPath = join(temporary, "blocked-shelf");
+    registerShelf("blocked", blockedPath);
+    write("tags.toml", 'setup = "Installing tools."\n', blockedPath);
+    const entriesPath = join(blockedPath, "entries");
+    mkdirSync(entriesPath);
+    chmodSync(entriesPath, 0);
+    let unreadable = false;
+    try {
+      readdirSync(entriesPath);
+    } catch {
+      unreadable = true;
+    }
+    if (!unreadable) {
+      chmodSync(entriesPath, 0o700);
+      rmSync(entriesPath, { recursive: true });
+      writeFileSync(entriesPath, "entries cannot be read\n");
+    }
+
+    const cases: Array<{ name: string; args: string[]; input?: string }> = [
+      { name: "add", args: ["add", "how-to", "new-entry"], input: brokenEntry },
+      { name: "edit", args: ["edit", "alpha-setup"], input: brokenEntry },
+      { name: "check", args: ["check"] },
+      { name: "unreadable entries", args: ["check", "--shelf", "blocked"] },
+    ];
+    const captured: string[] = [];
+    try {
+      for (const item of cases) {
+        for (const json of [false, true]) {
+          const result = runCli([...item.args, ...(json ? ["--json"] : [])], { stdin: item.input });
+          assert.equal(result.exitCode, 3);
+          captured.push(result.stdout, result.stderr);
+          const output = `${result.stdout}\n${result.stderr}`.replaceAll('\\"', '"');
+          if (item.name === "add" || item.name === "edit") {
+            const id = item.name === "add" ? "new-entry" : "alpha-setup";
+            assert.ok(output.includes(`work/${id}: missing section "Check"`), `${item.name} ${json}: ${output}`);
+          } else if (item.name === "check") {
+            assert.ok(output.includes('work/broken-entry: missing section "Check"'));
+          } else {
+            assert.ok(output.includes("shelf blocked: cannot read entries"));
+          }
+        }
+      }
+    } finally {
+      if (unreadable) chmodSync(entriesPath, 0o700);
+    }
+    assert.doesNotMatch(captured.join("\n"), /entries\/|\.md|local\//);
   });
 });
 
@@ -444,8 +496,8 @@ describe("specific error codes", () => {
       exitCode: 3,
       error: {
         code: "invalid-entry",
-        message: 'work/entries/node-setup.md: missing section "Check"',
-        details: { shelf: "work", id: "node-setup", errors: ['work/entries/node-setup.md: missing section "Check"'] },
+        message: 'work/node-setup: missing section "Check"',
+        details: { shelf: "work", id: "node-setup", errors: ['work/node-setup: missing section "Check"'] },
       },
     });
     assert.equal(existsSync(join(workPath, "entries/node-setup.md")), false);
@@ -469,17 +521,17 @@ describe("help", () => {
 describe("version", () => {
   test("prints library and the version from package.json, as text or JSON", () => {
     const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { version: string };
-    assert.equal(manifest.version, "1.0.0");
-    assert.deepEqual(runCli(["--version"]), { exitCode: 0, stdout: "library 1.0.0", stderr: "" });
+    assert.equal(manifest.version, "1.0.1");
+    assert.deepEqual(runCli(["--version"]), { exitCode: 0, stdout: "library 1.0.1", stderr: "" });
     const json = runCli(["--version", "--json"]);
     assert.equal(json.exitCode, 0);
-    assert.deepEqual(JSON.parse(json.stdout), { module: "library", version: "1.0.0" });
+    assert.deepEqual(JSON.parse(json.stdout), { module: "library", version: "1.0.1" });
     assert.equal(JSON.parse(runCli(["describe", "--json"]).stdout).version, manifest.version);
   });
 
   test("keeps the version only in package.json", () => {
     for (const file of ["scripts/library.ts", "src/adapters/cli.ts"]) {
-      assert.equal(readFileSync(join(REPO_ROOT, file), "utf8").includes("1.0.0"), false, file);
+      assert.equal(readFileSync(join(REPO_ROOT, file), "utf8").includes("1.0.1"), false, file);
     }
   });
 });

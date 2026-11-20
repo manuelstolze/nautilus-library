@@ -25,12 +25,13 @@ export class GitCli implements GitRepository {
   }
 
   commit(relativeFile: string, message: string): { error?: string } {
-    const add = this.git(["add", "--", relativeFile]);
-    if (add.error) return { error: `could not stage ${this.shelfName}/${relativeFile}: ${add.error}` };
-    const commit = this.git(["commit", "--quiet", "--only", "-m", message, "--", relativeFile]);
+    const label = this.label(relativeFile);
+    const add = this.git(["add", "--", relativeFile], relativeFile);
+    if (add.error) return { error: `could not stage ${label}: ${add.error}` };
+    const commit = this.git(["commit", "--quiet", "--only", "-m", message, "--", relativeFile], relativeFile);
     if (commit.error) {
       this.unstage(relativeFile);
-      return { error: `could not commit ${this.shelfName}/${relativeFile}: ${commit.error}` };
+      return { error: `could not commit ${label}: ${commit.error}` };
     }
     return {};
   }
@@ -47,12 +48,22 @@ export class GitCli implements GitRepository {
     }
   }
 
-  /** Runs Git in the shelf and returns its error output with the shelf path left out. */
-  private git(args: string[]): { error?: string } {
+  /** Gives a file a label that does not expose its path into the shelf. */
+  private label(relativeFile: string): string {
+    if (relativeFile === "tags.toml") return `tags for shelf ${this.shelfName}`;
+    if (relativeFile.startsWith("entries/") && relativeFile.endsWith(".md")) {
+      return `${this.shelfName}/${relativeFile.slice("entries/".length, -".md".length)}`;
+    }
+    return `shelf ${this.shelfName}`;
+  }
+
+  /** Runs Git in the shelf and returns its error output with store paths left out. */
+  private git(args: string[], relativeFile?: string): { error?: string } {
     const result = spawnSync("git", ["-C", this.shelfPath, ...args], { encoding: "utf8" });
     if (!result.error && result.status === 0) return {};
     const output = (result.stderr || result.stdout || "").trim() || (result.error ? "git could not run" : `git exited with ${result.status}`);
-    return { error: this.withoutPaths(output.split("\n").slice(0, 5).join(" ")) };
+    const clean = this.withoutPaths(output.split("\n").slice(0, 5).join(" "));
+    return { error: relativeFile ? clean.replaceAll(relativeFile, this.label(relativeFile)) : clean };
   }
 
   private withoutPaths(text: string): string {

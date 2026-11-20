@@ -63,19 +63,19 @@ describe("write adapters", () => {
   });
 
   test("creating an entry never replaces an existing file", () => {
-    assert.deepEqual(store().writeEntry("old", "replaced\n", { create: true }), { error: "could not write work/entries/old.md: the file already exists" });
+    assert.deepEqual(store().writeEntry("old", "replaced\n", { create: true }), { error: "could not write entry work/old: the file already exists" });
     assert.equal(readFileSync(join(shelf, "entries/old.md"), "utf8"), "old\n");
     assert.deepEqual(readdirSync(join(shelf, "entries")), ["old.md"]);
   });
 
   test("readTags reports tags.toml that does not parse", () => {
     writeFileSync(join(shelf, "tags.toml"), "not valid = [\n");
-    assert.deepEqual(store().readTags(), { text: "not valid = [\n", error: "work/tags.toml: invalid TOML" });
+    assert.deepEqual(store().readTags(), { text: "not valid = [\n", error: "shelf work: tags: invalid TOML" });
   });
 
   test("commit reports a failure without the shelf path", () => {
     const result = new GitCli("work", shelf).commit("entries/missing.md", "message");
-    assert.ok(result.error?.startsWith("could not stage work/entries/missing.md: "), result.error ?? "no error");
+    assert.ok(result.error?.startsWith("could not stage work/missing: "), result.error ?? "no error");
     assert.equal(result.error?.includes(shelf), false);
   });
 
@@ -87,7 +87,7 @@ describe("write adapters", () => {
     mkdirSync(join(shelf, "entries/blocked.md"));
     writeFileSync(join(shelf, "entries/blocked.md/keep"), "keep\n");
     const failed = store().writeEntry("blocked", "new\n");
-    assert.deepEqual(failed, { error: "could not write work/entries/blocked.md" });
+    assert.deepEqual(failed, { error: "could not write entry work/blocked" });
     assert.equal(readFileSync(join(shelf, "entries/blocked.md/keep"), "utf8"), "keep\n");
     assert.deepEqual(readdirSync(join(shelf, "entries")).sort(), ["blocked.md", "old.md"]);
     assert.deepEqual(readdirSync(shelf).filter((name) => name.endsWith(".tmp")), []);

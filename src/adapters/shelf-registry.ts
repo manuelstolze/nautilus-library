@@ -46,21 +46,21 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
     try {
       parsed = parseToml(readFileSync(this.registryPath, "utf8"));
     } catch {
-      throw new LibraryError("external", "local/shelves.toml is invalid TOML");
+      throw new LibraryError("external", "the shelf registry is invalid TOML");
     }
     if (!isRecord(parsed) || (parsed.default !== undefined && typeof parsed.default !== "string") || !isRecord(parsed.shelves)) {
-      throw new LibraryError("external", "local/shelves.toml must contain an optional default and a shelves table");
+      throw new LibraryError("external", "the shelf registry must contain an optional default and a shelves table");
     }
     const shelves = new Map<string, string>();
     for (const [name, path] of Object.entries(parsed.shelves)) {
-      if (!isShelfName(name)) throw new LibraryError("external", "local/shelves.toml has an invalid shelf name");
+      if (!isShelfName(name)) throw new LibraryError("external", "the shelf registry has an invalid shelf name");
       if (typeof path !== "string" || !isAbsolute(path)) {
-        throw new LibraryError("external", `local/shelves.toml has an invalid path for shelf ${JSON.stringify(name)}`);
+        throw new LibraryError("external", `the shelf registry has an invalid path for shelf ${JSON.stringify(name)}`);
       }
       shelves.set(name, canonicalPath(path));
     }
     if (typeof parsed.default === "string" && !shelves.has(parsed.default)) {
-      throw new LibraryError("external", "local/shelves.toml default must name a registered shelf");
+      throw new LibraryError("external", "the shelf registry default must name a registered shelf");
     }
     return {
       ...(typeof parsed.default === "string" ? { default: parsed.default } : {}),
@@ -80,7 +80,7 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
       }
       return {};
     } catch {
-      return { error: "could not update local/shelves.toml" };
+      return { error: "could not update the shelf registry" };
     }
   }
 
