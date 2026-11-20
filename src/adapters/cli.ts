@@ -46,14 +46,17 @@ export type Options = {
   sort?: "created";
 };
 
-/** Whether the arguments ask for help, for the version, or for JSON output. `--json` may stand anywhere. */
+/**
+ * Whether the arguments ask for help, for the version, or for JSON output. `--json` may stand
+ * anywhere; `--help` and `-h` only first, so that they stay usable as values, such as a tag's meaning.
+ */
 export type Invocation = { json: boolean; help: boolean; version: boolean };
 
 export function readInvocation(argv: string[]): Invocation {
   const args = argv.filter((argument) => argument !== "--json");
   return {
     json: argv.includes("--json"),
-    help: args.length === 0 || args.includes("--help") || args.includes("-h"),
+    help: args.length === 0 || args[0] === "--help" || args[0] === "-h",
     version: args.length === 1 && args[0] === "--version",
   };
 }
@@ -412,8 +415,13 @@ export const COMMANDS: CommandSpec[] = [
   },
 ];
 
+/** A command's help line: its name and its usage. */
+function usageLine({ name, usage }: { name: string; usage: string }): string {
+  return usage === "" ? name : `${name} ${usage}`;
+}
+
 export function helpText(): string {
-  const lines = COMMANDS.map(({ name, usage }) => `  ${usage === "" ? name : `${name} ${usage}`}`);
+  const lines = COMMANDS.map((command) => `  ${usageLine(command)}`);
   return ["Usage: library [--json] <command>", "       library --version [--json]", "Commands:", ...lines].join("\n");
 }
 
@@ -478,7 +486,7 @@ export function renderDescribe(info: ModuleInfo, json: boolean): number {
   }
   const lines = [`${description.module} ${description.version}`, "Commands:"];
   for (const command of description.commands) {
-    lines.push(`  ${command.usage === "" ? command.name : `${command.name} ${command.usage}`}`, `      ${command.summary}`);
+    lines.push(`  ${usageLine(command)}`, `      ${command.summary}`);
   }
   lines.push("Error codes:");
   for (const error of description.errors) lines.push(`  ${error.code} (exit ${error.exit_code}): ${error.meaning}`);

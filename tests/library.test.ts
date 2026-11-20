@@ -452,6 +452,20 @@ describe("specific error codes", () => {
   });
 });
 
+describe("help", () => {
+  test("prints the help for no arguments, --help, or -h first, and keeps -h usable as a value", () => {
+    for (const args of [[], ["--help"], ["-h"], ["--json"]]) {
+      const help = runCli(args);
+      assert.equal(help.exitCode, 0, args.join(" "));
+      assert.match(help.stdout, /^Usage: library \[--json\] <command>\n/);
+    }
+    const found = runCli(["find", "-h", "--json"]);
+    assert.equal(found.exitCode, 0);
+    assert.deepEqual(JSON.parse(found.stdout), { entries: [] });
+    assert.equal(runCli(["show", "--help"]).exitCode, 1);
+  });
+});
+
 describe("version", () => {
   test("prints library and the version from package.json, as text or JSON", () => {
     const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { version: string };
