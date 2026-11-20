@@ -20,15 +20,21 @@ function git(args) {
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 const tag = `v${version}`;
 
-try {
-  if (git(["ls-remote", "--tags", "origin", `refs/tags/${tag}`]).trim() !== "") {
-    console.log(`${tag} already exists on origin; nothing to do.`);
-  } else {
-    git(["tag", tag]);
-    git(["push", "origin", tag]);
-    console.log(`Tagged HEAD with ${tag} and pushed it to origin.`);
-  }
-} catch {
-  console.error(`Tagging ${tag} failed: a Git command failed.`);
+if (typeof version !== "string" || version === "") {
+  console.error("package.json has no version to tag.");
   process.exitCode = 1;
+} else {
+  try {
+    if (git(["ls-remote", "--tags", "origin", `refs/tags/${tag}`]).trim() !== "") {
+      console.log(`${tag} already exists on origin; nothing to do.`);
+    } else {
+      // Push HEAD straight to the tag ref: no local tag is left behind, and
+      // tag settings such as tag.gpgSign cannot change or stop it.
+      git(["push", "origin", `HEAD:refs/tags/${tag}`]);
+      console.log(`Tagged HEAD with ${tag} and pushed it to origin.`);
+    }
+  } catch {
+    console.error(`Tagging ${tag} failed: a Git command failed.`);
+    process.exitCode = 1;
+  }
 }
