@@ -288,9 +288,9 @@ describe("validateEntry", () => {
       .replace("## Check\nRun node --version.", "See [other](other-entry.md).");
     const result = validateEntry(parse(raw), context());
     assert.deepEqual(result.errors, [
-      'work/entries/node-setup.md: missing section "Check"',
-      'work/entries/node-setup.md: tag "billing" is not defined in work/tags.toml',
-      'work/entries/node-setup.md: relative entry link "other-entry.md" does not exist',
+      'work/node-setup: missing section "Check"',
+      'work/node-setup: tag "billing" is not defined on shelf work',
+      'work/node-setup: relative entry link does not exist',
     ]);
   });
 });

@@ -112,14 +112,14 @@ test("a failed commit keeps the file, exits 4, and names the commit without a pa
 
   const result = run(["add", "how-to", "node-setup"], ENTRY);
   assert.equal(result.exitCode, 4);
-  assert.match(result.output, /^commit failed; the change is written but not committed: could not commit work\/entries\/node-setup\.md: blocked by hook$/);
+  assert.match(result.output, /^commit failed; the change is written but not committed: could not commit work\/node-setup: blocked by hook$/);
 
   const json = run(["add", "how-to", "other-setup", "--json"], ENTRY);
   assert.equal(json.exitCode, 4);
   assert.deepEqual(JSON.parse(json.output), {
     error: {
       code: "not-committed",
-      message: "commit failed; the change is written but not committed: could not commit work/entries/other-setup.md: blocked by hook",
+      message: "commit failed; the change is written but not committed: could not commit work/other-setup: blocked by hook",
       details: { shelf: "work", id: "other-setup", status: "draft" },
     },
   });
