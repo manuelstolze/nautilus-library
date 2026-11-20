@@ -340,42 +340,42 @@
   "check-errors:text": {
     "exitCode": 3,
     "stdout": [
-      "ERROR: work/tags.toml: invalid TOML",
-      "ERROR: work/entries/Bad_ID.md: ID \"Bad_ID\" is not lowercase kebab-case",
-      "ERROR: work/entries/broken-fields.md: duplicate frontmatter field \"type\"",
-      "ERROR: work/entries/missing-frontmatter.md: frontmatter must start with ---",
-      "ERROR: work/entries/notes.txt: file is not Markdown",
-      "ERROR: work/entries/alpha-setup.md: tag \"setup\" is not defined in work/tags.toml",
-      "ERROR: work/entries/alpha-setup.md: tag \"auth\" is not defined in work/tags.toml",
-      "ERROR: work/entries/Bad_ID.md: invalid type \"invalid\"",
-      "ERROR: work/entries/Bad_ID.md: summary must not be empty",
-      "ERROR: work/entries/Bad_ID.md: tag \"undefined\" is not defined in work/tags.toml",
-      "ERROR: work/entries/broken-fields.md: unknown frontmatter field \"extra\"",
-      "ERROR: work/entries/broken-fields.md: missing required frontmatter field \"summary\"",
-      "ERROR: work/entries/broken-fields.md: invalid status \"paused\"",
-      "ERROR: work/entries/broken-fields.md: missing title as the first heading",
-      "ERROR: work/entries/broken-fields.md: missing section \"What it is\"",
-      "ERROR: work/entries/broken-fields.md: missing section \"How it works\"",
-      "ERROR: work/entries/broken-fields.md: missing section \"Related\"",
-      "ERROR: work/entries/broken-fields.md: unknown section \"Unknown\"",
-      "ERROR: work/entries/cache-concept.md: tag \"caching\" is not defined in work/tags.toml",
-      "ERROR: work/entries/missing-frontmatter.md: missing required frontmatter field \"type\"",
-      "ERROR: work/entries/missing-frontmatter.md: missing required frontmatter field \"summary\"",
-      "ERROR: work/entries/missing-frontmatter.md: missing required frontmatter field \"status\""
+      "ERROR: shelf work: tags: invalid TOML",
+      "ERROR: work/Bad_ID: ID \"Bad_ID\" is not lowercase kebab-case",
+      "ERROR: work/broken-fields: duplicate frontmatter field \"type\"",
+      "ERROR: work/missing-frontmatter: frontmatter must start with ---",
+      "ERROR: shelf work: found a file that is not Markdown",
+      "ERROR: work/alpha-setup: tag \"setup\" is not defined on shelf work",
+      "ERROR: work/alpha-setup: tag \"auth\" is not defined on shelf work",
+      "ERROR: work/Bad_ID: invalid type \"invalid\"",
+      "ERROR: work/Bad_ID: summary must not be empty",
+      "ERROR: work/Bad_ID: tag \"undefined\" is not defined on shelf work",
+      "ERROR: work/broken-fields: unknown frontmatter field \"extra\"",
+      "ERROR: work/broken-fields: missing required frontmatter field \"summary\"",
+      "ERROR: work/broken-fields: invalid status \"paused\"",
+      "ERROR: work/broken-fields: missing title as the first heading",
+      "ERROR: work/broken-fields: missing section \"What it is\"",
+      "ERROR: work/broken-fields: missing section \"How it works\"",
+      "ERROR: work/broken-fields: missing section \"Related\"",
+      "ERROR: work/broken-fields: unknown section \"Unknown\"",
+      "ERROR: work/cache-concept: tag \"caching\" is not defined on shelf work",
+      "ERROR: work/missing-frontmatter: missing required frontmatter field \"type\"",
+      "ERROR: work/missing-frontmatter: missing required frontmatter field \"summary\"",
+      "ERROR: work/missing-frontmatter: missing required frontmatter field \"status\""
     ],
     "stderr": []
   },
   "check-errors:json": {
     "exitCode": 3,
     "stdout": [
-      "{\n  \"ok\": false,\n  \"errors\": [\n    \"work/tags.toml: invalid TOML\",\n    \"work/entries/Bad_ID.md: ID \\\"Bad_ID\\\" is not lowercase kebab-case\",\n    \"work/entries/broken-fields.md: duplicate frontmatter field \\\"type\\\"\",\n    \"work/entries/missing-frontmatter.md: frontmatter must start with ---\",\n    \"work/entries/notes.txt: file is not Markdown\",\n    \"work/entries/alpha-setup.md: tag \\\"setup\\\" is not defined in work/tags.toml\",\n    \"work/entries/alpha-setup.md: tag \\\"auth\\\" is not defined in work/tags.toml\",\n    \"work/entries/Bad_ID.md: invalid type \\\"invalid\\\"\",\n    \"work/entries/Bad_ID.md: summary must not be empty\",\n    \"work/entries/Bad_ID.md: tag \\\"undefined\\\" is not defined in work/tags.toml\",\n    \"work/entries/broken-fields.md: unknown frontmatter field \\\"extra\\\"\",\n    \"work/entries/broken-fields.md: missing required frontmatter field \\\"summary\\\"\",\n    \"work/entries/broken-fields.md: invalid status \\\"paused\\\"\",\n    \"work/entries/broken-fields.md: missing title as the first heading\",\n    \"work/entries/broken-fields.md: missing section \\\"What it is\\\"\",\n    \"work/entries/broken-fields.md: missing section \\\"How it works\\\"\",\n    \"work/entries/broken-fields.md: missing section \\\"Related\\\"\",\n    \"work/entries/broken-fields.md: unknown section \\\"Unknown\\\"\",\n    \"work/entries/cache-concept.md: tag \\\"caching\\\" is not defined in work/tags.toml\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"type\\\"\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"summary\\\"\",\n    \"work/entries/missing-frontmatter.md: missing required frontmatter field \\\"status\\\"\"\n  ],\n  \"warnings\": []\n}"
+      "{\n  \"ok\": false,\n  \"errors\": [\n    \"shelf work: tags: invalid TOML\",\n    \"work/Bad_ID: ID \\\"Bad_ID\\\" is not lowercase kebab-case\",\n    \"work/broken-fields: duplicate frontmatter field \\\"type\\\"\",\n    \"work/missing-frontmatter: frontmatter must start with ---\",\n    \"shelf work: found a file that is not Markdown\",\n    \"work/alpha-setup: tag \\\"setup\\\" is not defined on shelf work\",\n    \"work/alpha-setup: tag \\\"auth\\\" is not defined on shelf work\",\n    \"work/Bad_ID: invalid type \\\"invalid\\\"\",\n    \"work/Bad_ID: summary must not be empty\",\n    \"work/Bad_ID: tag \\\"undefined\\\" is not defined on shelf work\",\n    \"work/broken-fields: unknown frontmatter field \\\"extra\\\"\",\n    \"work/broken-fields: missing required frontmatter field \\\"summary\\\"\",\n    \"work/broken-fields: invalid status \\\"paused\\\"\",\n    \"work/broken-fields: missing title as the first heading\",\n    \"work/broken-fields: missing section \\\"What it is\\\"\",\n    \"work/broken-fields: missing section \\\"How it works\\\"\",\n    \"work/broken-fields: missing section \\\"Related\\\"\",\n    \"work/broken-fields: unknown section \\\"Unknown\\\"\",\n    \"work/cache-concept: tag \\\"caching\\\" is not defined on shelf work\",\n    \"work/missing-frontmatter: missing required frontmatter field \\\"type\\\"\",\n    \"work/missing-frontmatter: missing required frontmatter field \\\"summary\\\"\",\n    \"work/missing-frontmatter: missing required frontmatter field \\\"status\\\"\"\n  ],\n  \"warnings\": []\n}"
     ],
     "stderr": []
   },
   "check-warnings:text": {
     "exitCode": 0,
     "stdout": [
-      "WARNING: work/entries/long-reference.md: entry has 173 lines; keep entries under about 150 lines",
+      "WARNING: work/long-reference: entry has 173 lines; keep entries under about 150 lines",
       "check: ok"
     ],
     "stderr": []
@@ -383,7 +383,7 @@
   "check-warnings:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"work/entries/long-reference.md: entry has 173 lines; keep entries under about 150 lines\"\n  ]\n}"
+      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"work/long-reference: entry has 173 lines; keep entries under about 150 lines\"\n  ]\n}"
     ],
     "stderr": []
   },
@@ -406,7 +406,7 @@
     "exitCode": 0,
     "stdout": [
       "WARNING: no shelves; create one with `init <name>`",
-      "WARNING: data/ is not used; move entries to a shelf and register it with `init <name> <path>`",
+      "WARNING: legacy data is not used; move entries to a shelf and register it with `init <name> <path>`",
       "check: ok"
     ],
     "stderr": []
@@ -414,7 +414,7 @@
   "check-legacy-data:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"no shelves; create one with `init <name>`\",\n    \"data/ is not used; move entries to a shelf and register it with `init <name> <path>`\"\n  ]\n}"
+      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"no shelves; create one with `init <name>`\",\n    \"legacy data is not used; move entries to a shelf and register it with `init <name> <path>`\"\n  ]\n}"
     ],
     "stderr": []
   },
@@ -524,13 +524,13 @@
       "created entries folder on shelf \"work\""
     ],
     "stderr": [
-      "templates/tags.toml is missing; cannot create starter tags"
+      "starter tags are missing; cannot create tags"
     ]
   },
   "init-missing-starter-tags:json": {
     "exitCode": 4,
     "stdout": [
-      "{\n  \"error\": {\n    \"code\": \"external\",\n    \"message\": \"templates/tags.toml is missing; cannot create starter tags\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"created\": [\n        \"Git repository for shelf \\\"work\\\"\",\n        \"entries folder on shelf \\\"work\\\"\"\n      ]\n    }\n  }\n}"
+      "{\n  \"error\": {\n    \"code\": \"external\",\n    \"message\": \"starter tags are missing; cannot create tags\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"created\": [\n        \"Git repository for shelf \\\"work\\\"\",\n        \"entries folder on shelf \\\"work\\\"\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
@@ -987,22 +987,22 @@
   "new-types-check-errors:text": {
     "exitCode": 3,
     "stdout": [
-      "ERROR: work/entries/bad-contacts.md: contact ID \"Jane Doe\" is not lowercase kebab-case",
-      "ERROR: work/entries/bad-contacts.md: contact \"nobody\" does not name an entry on shelf \"work\"",
-      "ERROR: work/entries/bad-contacts.md: contact \"fresh-reference\" is a reference entry, not a contact",
-      "ERROR: work/entries/bad-contacts.md: contact \"private-contact\" does not name an entry on shelf \"work\"",
-      "ERROR: work/entries/dated-how-to.md: date is only allowed on meeting entries",
-      "ERROR: work/entries/dated-how-to.md: attendees is only allowed on meeting entries",
-      "ERROR: work/entries/dotted-meeting.md: date \"16.11.2026\" is not a YYYY-MM-DD date",
-      "ERROR: work/entries/undated-meeting.md: missing required frontmatter field \"date\"",
-      "ERROR: work/entries/unfenced-snippet.md: section \"Code\" has no fenced code block"
+      "ERROR: work/bad-contacts: contact ID \"Jane Doe\" is not lowercase kebab-case",
+      "ERROR: work/bad-contacts: contact \"nobody\" does not name an entry on shelf \"work\"",
+      "ERROR: work/bad-contacts: contact \"fresh-reference\" is a reference entry, not a contact",
+      "ERROR: work/bad-contacts: contact \"private-contact\" does not name an entry on shelf \"work\"",
+      "ERROR: work/dated-how-to: date is only allowed on meeting entries",
+      "ERROR: work/dated-how-to: attendees is only allowed on meeting entries",
+      "ERROR: work/dotted-meeting: date \"16.11.2026\" is not a YYYY-MM-DD date",
+      "ERROR: work/undated-meeting: missing required frontmatter field \"date\"",
+      "ERROR: work/unfenced-snippet: section \"Code\" has no fenced code block"
     ],
     "stderr": []
   },
   "new-types-check-errors:json": {
     "exitCode": 3,
     "stdout": [
-      "{\n  \"ok\": false,\n  \"errors\": [\n    \"work/entries/bad-contacts.md: contact ID \\\"Jane Doe\\\" is not lowercase kebab-case\",\n    \"work/entries/bad-contacts.md: contact \\\"nobody\\\" does not name an entry on shelf \\\"work\\\"\",\n    \"work/entries/bad-contacts.md: contact \\\"fresh-reference\\\" is a reference entry, not a contact\",\n    \"work/entries/bad-contacts.md: contact \\\"private-contact\\\" does not name an entry on shelf \\\"work\\\"\",\n    \"work/entries/dated-how-to.md: date is only allowed on meeting entries\",\n    \"work/entries/dated-how-to.md: attendees is only allowed on meeting entries\",\n    \"work/entries/dotted-meeting.md: date \\\"16.11.2026\\\" is not a YYYY-MM-DD date\",\n    \"work/entries/undated-meeting.md: missing required frontmatter field \\\"date\\\"\",\n    \"work/entries/unfenced-snippet.md: section \\\"Code\\\" has no fenced code block\"\n  ],\n  \"warnings\": []\n}"
+      "{\n  \"ok\": false,\n  \"errors\": [\n    \"work/bad-contacts: contact ID \\\"Jane Doe\\\" is not lowercase kebab-case\",\n    \"work/bad-contacts: contact \\\"nobody\\\" does not name an entry on shelf \\\"work\\\"\",\n    \"work/bad-contacts: contact \\\"fresh-reference\\\" is a reference entry, not a contact\",\n    \"work/bad-contacts: contact \\\"private-contact\\\" does not name an entry on shelf \\\"work\\\"\",\n    \"work/dated-how-to: date is only allowed on meeting entries\",\n    \"work/dated-how-to: attendees is only allowed on meeting entries\",\n    \"work/dotted-meeting: date \\\"16.11.2026\\\" is not a YYYY-MM-DD date\",\n    \"work/undated-meeting: missing required frontmatter field \\\"date\\\"\",\n    \"work/unfenced-snippet: section \\\"Code\\\" has no fenced code block\"\n  ],\n  \"warnings\": []\n}"
     ],
     "stderr": []
   },

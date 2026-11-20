@@ -521,17 +521,17 @@ describe("help", () => {
 describe("version", () => {
   test("prints library and the version from package.json, as text or JSON", () => {
     const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { version: string };
-    assert.equal(manifest.version, "1.0.0");
-    assert.deepEqual(runCli(["--version"]), { exitCode: 0, stdout: "library 1.0.0", stderr: "" });
+    assert.equal(manifest.version, "1.0.1");
+    assert.deepEqual(runCli(["--version"]), { exitCode: 0, stdout: "library 1.0.1", stderr: "" });
     const json = runCli(["--version", "--json"]);
     assert.equal(json.exitCode, 0);
-    assert.deepEqual(JSON.parse(json.stdout), { module: "library", version: "1.0.0" });
+    assert.deepEqual(JSON.parse(json.stdout), { module: "library", version: "1.0.1" });
     assert.equal(JSON.parse(runCli(["describe", "--json"]).stdout).version, manifest.version);
   });
 
   test("keeps the version only in package.json", () => {
     for (const file of ["scripts/library.ts", "src/adapters/cli.ts"]) {
-      assert.equal(readFileSync(join(REPO_ROOT, file), "utf8").includes("1.0.0"), false, file);
+      assert.equal(readFileSync(join(REPO_ROOT, file), "utf8").includes("1.0.1"), false, file);
     }
   });
 });
