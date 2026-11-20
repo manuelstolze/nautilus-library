@@ -120,7 +120,7 @@ test("a failed commit keeps the file, exits 4, and names the commit without a pa
     error: {
       code: "not-committed",
       message: "commit failed; the change is written but not committed: could not commit work/entries/other-setup.md: blocked by hook",
-      details: { shelf: "work", id: "other-setup" },
+      details: { shelf: "work", id: "other-setup", status: "draft" },
     },
   });
   assert.ok(existsSync(join(shelf, "entries/other-setup.md")));

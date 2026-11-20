@@ -464,7 +464,12 @@ describe("shared write failures", () => {
       assert.equal(result.error?.code, "not-committed");
       assert.equal(result.error?.category, "external");
       assert.equal(result.error?.message, `commit failed; the change is written but not committed: could not commit work/${item.file}: Author identity unknown`);
-      assert.deepEqual(result.error?.details, { shelf: "work", id: { add: "new-entry", "tag add": "billing" }[item.name] ?? "node-setup" });
+      assert.deepEqual(result.error?.details, {
+        shelf: "work",
+        id: { add: "new-entry", "tag add": "billing" }[item.name] ?? "node-setup",
+        status: result.status,
+      });
+      assert.ok(result.status);
       assertNoPaths(result);
     });
   }

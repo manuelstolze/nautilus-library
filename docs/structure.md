@@ -184,7 +184,7 @@ Without `--json`, it prints the message on standard error. Each code belongs to 
 | `refused` | refused | 3 | A rule refuses the command, for example an archived entry, an existing ID, or an existing shelf name. | `shelf`, `id`, `errors` for a write |
 | `invalid-entry` | refused | 3 | The entry fails the `check` rules of its shelf; nothing was written. | `shelf`, `id`, `errors` |
 | `external` | external | 4 | Git, a file, or `local/shelves.toml` failed, or an unexpected error. | — or `shelf` |
-| `not-committed` | external | 4 | The entry or tag is written, but the commit failed. | `shelf`, `id` |
+| `not-committed` | external | 4 | The entry or tag is written, but the commit failed. | `shelf`, `id`, `status` |
 | `unsupported-runtime` | external | 4 | The running Node is below `engines` in `package.json`. | `required`, `running` |
 
 ### The `describe` format

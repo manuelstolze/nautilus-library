@@ -106,7 +106,11 @@ export function commitWritten(
   const committed = shelf.adapters.git.commit(file, message);
   if (committed.error) {
     const message = `commit failed; the change is written but not committed: ${committed.error}`;
-    const error = new LibraryError("not-committed", message, { shelf: result.shelf, ...(result.id === undefined ? {} : { id: result.id }) });
+    const error = new LibraryError("not-committed", message, {
+      shelf: result.shelf,
+      ...(result.id === undefined ? {} : { id: result.id }),
+      ...(result.status === undefined ? {} : { status: result.status }),
+    });
     return { ...result, written: true, warnings, error, exitCode: exitCodeOf(error.code) };
   }
   return { ...result, written: true, warnings, exitCode: 0 };
