@@ -313,6 +313,26 @@ function runCli(args: string[], options: { environment?: LibraryEnvironment; std
   return { exitCode: result, stdout: output.join("\n"), stderr: errors.join("\n") };
 }
 
+describe("library command", () => {
+  test("runs through a symbolic link from another folder like the script", () => {
+    for (const folder of ["bin", "scripts", "src"]) cpSync(join(REPO_ROOT, folder), join(root, folder), { recursive: true });
+    copyFileSync(join(REPO_ROOT, "package.json"), join(root, "package.json"));
+    symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"));
+    const linkFolder = join(temporary, "local-bin");
+    mkdirSync(linkFolder);
+    symlinkSync(join(root, "bin/library.js"), join(linkFolder, "library"));
+    const otherDirectory = join(temporary, "elsewhere");
+    mkdirSync(otherDirectory);
+
+    const linked = execFileSync(join(linkFolder, "library"), ["shelves", "--json"], { cwd: otherDirectory, encoding: "utf8" });
+    const script = execFileSync(process.execPath, ["scripts/library.ts", "shelves", "--json"], { cwd: root, encoding: "utf8" });
+    assert.equal(linked, script);
+    assert.deepEqual(JSON.parse(linked).shelves.map((shelf: { name: string }) => shelf.name), ["work"]);
+    // main runs exactly once: one JSON document.
+    assert.equal(linked.split("\n}\n").length, 2);
+  });
+});
+
 describe("typed errors", () => {
   const cases = [
     { category: "usage", args: ["find", "--unknown"], code: "usage", message: "unknown option for find: --unknown", details: {}, exitCode: 1 },
