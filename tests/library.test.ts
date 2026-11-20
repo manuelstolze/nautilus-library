@@ -13,7 +13,6 @@ import { checkLibrary } from "../src/commands/check.ts";
 import { main } from "../scripts/library.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const TSX = join(REPO_ROOT, "node_modules/.bin/tsx");
 const TYPE_SECTIONS: Record<string, string[]> = {
   concept: ["What it is", "How it works", "Related"],
   "how-to": ["Goal", "Prerequisites", "Steps", "Check"],
@@ -294,7 +293,7 @@ describe("Library commands", () => {
     symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"));
     const otherDirectory = mkdtempSync(join(tmpdir(), "library-cwd-"));
     try {
-      const output = execFileSync(TSX, [realpathSync(join(root, "scripts/library.ts")), "find", "--json"], {
+      const output = execFileSync(process.execPath, [realpathSync(join(root, "scripts/library.ts")), "find", "--json"], {
         cwd: otherDirectory,
         encoding: "utf8",
       });

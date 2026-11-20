@@ -9,7 +9,11 @@ export class FakeGit implements GitRepository {
   /** Files with uncommitted changes, for example after a failed commit. */
   readonly dirty = new Set<string>();
 
-  constructor(public repository = true) {}
+  repository: boolean;
+
+  constructor(repository = true) {
+    this.repository = repository;
+  }
 
   isRepository(): boolean {
     this.isRepositoryCalls += 1;

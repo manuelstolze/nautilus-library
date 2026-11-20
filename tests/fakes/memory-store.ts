@@ -19,7 +19,11 @@ export class MemoryStore implements LibraryStore {
   writeError?: string;
   readonly writes: string[] = [];
 
-  constructor(public readonly name = "work") {}
+  readonly name: string;
+
+  constructor(name = "work") {
+    this.name = name;
+  }
 
   load(): ShelfSnapshot {
     const entries: Entry[] = [];
