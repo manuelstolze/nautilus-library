@@ -77,32 +77,36 @@ Ask an agent, for example Pi or Claude, from any repository after linking the `l
 - The agent may draft useful knowledge on its own as a trial. It marks each such draft for review.
 - "Archive `<id>`" asks first, and points to a newer entry when there is one.
 
-Or run the script directly from the Library root:
+Or run the `library` command yourself, from any folder:
 
 ```bash
-npm run --silent library -- find [text] [--shelf <name>]   # filters: --type, --system, --repo, --external, --tag, --status, --contact, --all
-npm run --silent library -- show <id|shelf/id> [--section <name>] [--shelf <name>]
-npm run --silent library -- list [--status <status>] [--stale [months]] [--shelf <name>] [--origin agent] [--sort created]
-npm run --silent library -- check [--shelf <name>]
-npm run --silent library -- shelves [--json]
-npm run --silent library -- init <name> [path] [--default]
-npm run --silent library -- add <type> <id> [--shelf <name>] [--origin agent] < entry.md
-npm run --silent library -- edit <id|shelf/id> [--section <name>] [--small-fix] < content.md
-npm run --silent library -- retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] < body.md
-npm run --silent library -- approve <id|shelf/id>
-npm run --silent library -- archive <id|shelf/id> [--replaced-by <id>]
-npm run --silent library -- tag add <name> <meaning> [--shelf <name>]
+library find [text] [--shelf <name>]   # filters: --type, --system, --repo, --external, --tag, --status, --contact, --all
+library show <id|shelf/id> [--section <name>] [--shelf <name>]
+library list [--status <status>] [--stale [months]] [--shelf <name>] [--origin agent] [--sort created]
+library check [--shelf <name>]
+library shelves [--json]
+library init <name> [path] [--default]
+library add <type> <id> [--shelf <name>] [--origin agent] < entry.md
+library edit <id|shelf/id> [--section <name>] [--small-fix] < content.md
+library retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] < body.md
+library approve <id|shelf/id>
+library archive <id|shelf/id> [--replaced-by <id>]
+library tag add <name> <meaning> [--shelf <name>]
+library describe --json   # every command, its options and output, and every error code
+library --version         # add --json for {"module": "library", "version": "…"}
 ```
 
 Find and list print qualified IDs such as `work/node-setup`. Add `--json` when another tool reads a result; JSON keeps `id` bare and adds `shelf`. A bare ID works with `show` when it occurs on one shelf. Use `<shelf>/<id>` when it is not unique. Each line in `shelves` reports the shelf name, default status, entry count, and Git status. No command prints a shelf path.
 
-`add`, `edit`, `retype`, `approve`, `archive`, and `tag add` write entries and tags. Each checks the result first and writes nothing when there are errors. It then commits only the file it changed on its shelf and prints `<shelf>/<id> · <status>`. Content comes from stdin. `edit --small-fix` keeps an entry's status; other edits and `retype` set an approved entry back to `draft`. See [docs/structure.md](docs/structure.md#the-library-script) for refusals and commit messages.
+`add`, `edit`, `retype`, `approve`, `archive`, and `tag add` write entries and tags. Each checks the result first and writes nothing when there are errors. It then commits only the file it changed on its shelf and prints `<shelf>/<id> · <status>`. Content comes from stdin. `edit --small-fix` keeps an entry's status; other edits and `retype` set an approved entry back to `draft`. See [docs/structure.md](docs/structure.md#the-library-command) for refusals and commit messages.
+
+With `--json`, a failure prints `{"error": {"code", "message", "details"}}` and exits with 1 for a usage error, 2 for not found, 3 for a refusal, and 4 for an external failure; [docs/structure.md](docs/structure.md#errors-and-exit-codes) lists the codes. `check` with errors prints its report and exits with 3.
 
 ## Requirements
 
 | Needs | Without it |
 | --- | --- |
-| Node 26 or later | The `library` script does not run. The Markdown entries stay readable. |
+| Node 26 or later | The `library` command stops with the error code `unsupported-runtime`. The Markdown entries stay readable. |
 | Git | `init` cannot create a shelf, and the write commands cannot commit on it. |
 
 ## Setup
@@ -110,13 +114,18 @@ Find and list print qualified IDs such as `work/node-setup`. Add `--json` when a
 ```bash
 cd "$NAUTILUS_HOME/nautilus-library"
 npm ci
-npm run library -- init private
+mkdir -p ~/.local/bin
+ln -sf "$PWD/bin/library.js" ~/.local/bin/library
+library --version
+library init private
 npm run check
 ```
 
+The link puts the `library` command on `PATH` when `~/.local/bin` is on it, whichever Node version nvm has active; do not use `npm link`. Link it once per machine. The command runs with plain Node and works from any folder.
+
 `init <name>` creates a shelf at `local/shelves/<name>/` and registers it in the ignored `local/shelves.toml`. The first shelf becomes the default. Use `--default` to choose another default. Or give `init` an absolute or Library-root-relative path. It creates a Git repository, `entries/`, and starter `tags.toml` only when needed. It never overwrites a file and does not commit. A shelf that already has its own Git repository is only registered.
 
-Use `npm run library -- shelves` to see shelf names, entry counts, and status. Use `--shelf <name>` on `find`, `list`, `show`, and `check` to limit a command to one shelf. The commands never print shelf paths.
+Use `library shelves` to see shelf names, entry counts, and status. Use `--shelf <name>` on `find`, `list`, `show`, and `check` to limit a command to one shelf. The commands never print shelf paths.
 
 The Library starts empty. Ask the `library` skill to draft entries, or pipe an entry written from `templates/` to `add`. Each shelf has no remote by default, so back it up yourself. The old `data/` folder is not used. If it exists, `check` warns. Move entries by hand, register the folder with `init <name> <path>`, then remove `data/` when it is empty.
 

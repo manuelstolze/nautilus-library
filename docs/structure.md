@@ -136,9 +136,9 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 
 `library list --stale [months]` shows approved entries whose `reviewed` date is older than the given number of months, by default 6. Re-approving an entry after checking it clears it from the list. Meetings never go stale: a meeting records what happened on its date, so `--stale` never lists a `meeting` entry.
 
-## The `library` script
+## The `library` command
 
-`scripts/library.ts` is the TypeScript entry point over `src/`. It follows the setup of `nautilus-charts`: Node 26 or later and ES modules. `npm run library -- <command>` runs it. `npm run typecheck` runs `tsc --noEmit`; `npm test` runs the `node:test` tests; and `npm run check` runs the type check, tests, and `library check`. It uses no runtime dependencies unless one is needed. It prints compact text by default. `--json` prints JSON for other modules.
+`bin/library.js` is the `library` command. It is plain JavaScript: it checks the running Node version against `engines` in `package.json` before it loads the rest of the Library, then runs `scripts/library.ts`, the TypeScript entry point over `src/`, which wires the adapters to the commands. Node 26 or later runs the TypeScript files directly by stripping their types. The [README](../README.md#setup) shows how to link the command into `~/.local/bin`. `npm run typecheck` runs `tsc --noEmit`; `npm test` runs the `node:test` tests; and `npm run check` runs the type check, tests, and `library check`. It uses no runtime dependencies unless one is needed. It prints compact text by default. `--json` prints JSON for other modules.
 
 | Command | Purpose |
 | --- | --- |
@@ -148,6 +148,8 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 | `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. |
 | `shelves` | List shelf names, default status, entry counts, and status. `--json` prints the same fields. |
 | `init <name> [path] [--default]` | Create or register a shelf. Without a path, use `local/shelves/<name>/`. The first shelf becomes the default. |
+| `describe` | Describe the module, its error codes, and its commands. Use `--json`; see [the `describe` format](#the-describe-format). |
+| `--version` | Print `library <version>`, or with `--json` `{"module": "library", "version": "<version>"}`. |
 
 The write commands change one entry or the tags of one shelf. Each validates the result with the `check` rules of that shelf before it writes, and writes nothing when there are errors. Each write replaces the file atomically, then commits only that file on the shelf and leaves other changes on the shelf alone. Every write command takes `--shelf <name>` and `--json`. `add` and `tag add` use the default shelf without `--shelf`; the other commands find the entry as `show` does. Content comes from stdin.
 
@@ -160,7 +162,44 @@ The write commands change one entry or the tags of one shelf. Each validates the
 | `archive <id> [--replaced-by <id>]` | Set `status: archived` and, when given, `replaced-by`. | An entry that is already archived, and a replacement that is not on the same shelf or is archived. | `📝 docs(library): archive <id>` |
 | `tag add <name> <meaning>` | Append `<name> = "<meaning>"` to the shelf's `tags.toml`, keeping all existing text. | A name that is not lowercase kebab-case, an existing name, and an empty meaning. | `📝 docs(library): add tag <name>` |
 
-A write command prints `<shelf>/<id> · <status>`, or with `--json` an object with `shelf`, `id`, and `status`; `tag add` prints the tag name and `added`. It never prints a path. Refusals and validation errors exit with code 1 and write nothing. Empty stdin, a missing shelf, an unknown or ambiguous entry ID, or invalid arguments exit with code 2 before anything is written. A shelf that is not a Git repository also exits with code 2. When the commit fails after the write, the command keeps the file, names the failed commit and its reason, and exits with code 1. A write that changes nothing writes and commits nothing.
+A write command prints `<shelf>/<id> · <status>`, or with `--json` an object with `shelf`, `id`, and `status`; `tag add` prints the tag name and `added`. It never prints a path. Refusals and validation errors write nothing. Empty stdin, a missing shelf, an unknown or ambiguous entry ID, or invalid arguments stop the command before anything is written. When the commit fails after the write, the command keeps the file and fails with `not-committed`, which names the failed commit and its reason. A write that changes nothing writes and commits nothing. Failures use the [error codes](#errors-and-exit-codes).
+
+### Errors and exit codes
+
+Every failure has an error code. Callers branch on the code, never on the message. The error object, the categories, and the exit codes are the shared format of the Nautilus modules ([nautilus-bridge ADR 0017](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/adr/0017-module-commands-are-versioned-commands-on-path.md)), as the [Logbook](https://github.com/manuelstolze/nautilus-logbook/blob/main/docs/structure.md#errors-and-exit-codes) defines them. With `--json`, a failed command prints one object on standard output and nothing else:
+
+```json
+{"error": {"code": "ambiguous-entry", "message": "ambiguous entry ID \"node-setup\"; use one of: work/node-setup, private/node-setup", "details": {"matches": ["work/node-setup", "private/node-setup"]}}}
+```
+
+Without `--json`, it prints the message on standard error. Each code belongs to a category, and the category sets the exit code. A case that callers decide on has its own code; every other failure has its category's code. An unexpected error is `external` with the message `command failed` and no details, so that no store path leaves the Library ([rule V](../CONSTITUTION.md#v-the-library-is-reached-only-through-its-commands)). `check` with errors is not a failure of the command: it prints its report and exits with 3.
+
+| Code | Category | Exit | When | `details` |
+| --- | --- | --- | --- | --- |
+| `usage` | usage | 1 | An unknown command, a missing or invalid argument or option, or empty stdin. | — |
+| `ambiguous-entry` | usage | 1 | More than one shelf has the bare entry ID. | `matches`: the qualified IDs |
+| `not-found` | not found | 2 | An unknown section. | `shelf`, `id` |
+| `entry-not-found` | not found | 2 | No entry has the ID. | `id`, only when it is a valid ID |
+| `shelf-not-found` | not found | 2 | An unknown or missing shelf, or no default shelf. | `shelf` when it is known, `registered` for an unknown shelf |
+| `refused` | refused | 3 | A rule refuses the command, for example an archived entry, an existing ID, or an existing shelf name. | `shelf`, `id`, `errors` for a write |
+| `invalid-entry` | refused | 3 | The entry fails the `check` rules of its shelf; nothing was written. | `shelf`, `id`, `errors` |
+| `external` | external | 4 | Git, a file, or `local/shelves.toml` failed, or an unexpected error. | — or `shelf` |
+| `not-committed` | external | 4 | The entry or tag is written, but the commit failed. | `shelf`, `id` |
+| `unsupported-runtime` | external | 4 | The running Node is below `engines` in `package.json`. | `required`, `running` |
+
+### The `describe` format
+
+`library describe --json` prints the contract in one object, read from the same command table as the argument parser and the help text, in the same format as the Logbook's:
+
+- `module` and `version`: `library` and the version from `package.json`.
+- `errors`: every error code with its `category`, `exit_code`, and `meaning`.
+- `commands`: every command with its `name`, `usage` (the help line), `summary`, `arguments` (the positional arguments as a JSON Schema array with `prefixItems`), `options` (the options as a JSON Schema object, keyed by the name without `--`), `output` (`type` and the `--json` output `fields` with a description each), and `errors` (the codes the command can fail with).
+
+`--json`, `--help`, and `--version` are global and appear in no command's options. Without `--json`, `describe` prints the same as prose.
+
+### Versions
+
+The version in `package.json` is the version of this contract. [CONTRIBUTING.md](../CONTRIBUTING.md#versions) states when it changes and the tag step after the merge.
 
 `check` reports:
 
@@ -183,7 +222,7 @@ A write command prints `<shelf>/<id> · <status>`, or with `--json` an object wi
 
 `.agents/skills/library/SKILL.md` tells agents how to:
 
-- Find the Library from any repository with `NAUTILUS_LIBRARY`, `NAUTILUS_HOME`, or the standard fallback.
+- Run the `library` command from any repository, and ask the owner to link it when it is missing.
 - Offer `init <name>` on first use when no shelf is registered.
 - Search before capture, choose the entry type, and confirm the shelf for a requested draft.
 - Capture on the agent's own initiative as a trial, only when sure of the shelf, and mark the draft with `origin: agent`.
@@ -201,10 +240,10 @@ The Library checkout holds the tool: scripts, templates, docs, and skills. Each 
 Set up the first shelf in a new Library checkout:
 
 ```bash
-npm run library -- init private
+library init private
 ```
 
-This creates `local/shelves/private/`, its Git repository, `entries/`, and starter `tags.toml`. The first registered shelf becomes the default. Use `npm run library -- shelves` to inspect registered names, entry counts, and status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf.
+This creates `local/shelves/private/`, its Git repository, `entries/`, and starter `tags.toml`. The first registered shelf becomes the default. Use `library shelves` to inspect registered names, entry counts, and status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf.
 
 `init <name> [path]` creates only missing parts when the path is not already a shelf. It never overwrites a file and does not commit. A path that already has its own Git repository is only registered. The write commands commit their own changes on the shelf. If such a commit fails, the change stays written, and the owner commits it on the shelf by hand. Shelves have no remote by default, so back them up yourself.
 
