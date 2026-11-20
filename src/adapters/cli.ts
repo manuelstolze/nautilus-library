@@ -488,6 +488,13 @@ export function renderDescribe(info: ModuleInfo, json: boolean): number {
   return 0;
 }
 
+/** Prints `library <version>`, or the module and version as JSON. */
+export function renderVersion(info: ModuleInfo, json: boolean): number {
+  if (json) printJson({ module: info.module, version: info.version });
+  else console.log(`${info.module} ${info.version}`);
+  return 0;
+}
+
 export function renderHelp(): number {
   console.log(helpText());
   return 0;

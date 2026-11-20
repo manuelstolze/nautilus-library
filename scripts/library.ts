@@ -14,6 +14,7 @@ import {
   renderList,
   renderShelves,
   renderShow,
+  renderVersion,
   renderWrite,
   type ModuleInfo,
 } from "../src/adapters/cli.ts";
@@ -73,6 +74,7 @@ export function main(
   let options;
   try {
     if (invocation.help) return renderHelp();
+    if (invocation.version) return renderVersion(moduleInfo(), invocation.json);
     options = parseArgs(argv);
     if (options.command === "describe") return renderDescribe(moduleInfo(), options.json);
   } catch (error) {
