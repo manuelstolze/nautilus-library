@@ -129,14 +129,16 @@ Use `library shelves` to see shelf names, entry counts, and status. Use `--shelf
 
 The Library starts empty. Ask the `library` skill to draft entries, or pipe an entry written from `templates/` to `add`. Each shelf has no remote by default, so back it up yourself. The old `data/` folder is not used. If it exists, `check` warns. Move entries by hand, register the folder with `init <name> <path>`, then remove `data/` when it is empty.
 
-Skills live in `.agents/skills/`. For Claude Code, link the Library and engineering skills into the ignored project folder:
+Skills live in `.agents/skills/`. Claude Code uses the tracked relative links in
+`.claude/skills/`. To add a link for a new skill, run this from the repository root:
 
 ```bash
-mkdir -p .claude/skills
-for skill in .agents/skills/library .agents/skills/engineering/*; do
-  ln -sfn "../../$skill" ".claude/skills/$(basename "$skill")"
-done
+ln -s ../../.agents/skills/<path> .claude/skills/<name>
 ```
+
+On Windows, enable symlinks before cloning. Turn on Developer Mode and run
+`git config --global core.symlinks true`. Otherwise, Git checks each link out as a
+text file.
 
 To use the Library skill from any repository, link it for Claude and Pi at user level:
 

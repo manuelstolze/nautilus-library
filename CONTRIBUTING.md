@@ -85,14 +85,16 @@ Approval, small fixes, and archiving follow [rule I of the constitution](./CONST
 
 ## Skills
 
-Skills live in `.agents/skills/`. For Claude Code, link them into the ignored `.claude/skills/`:
+Skills live in `.agents/skills/`. Claude Code uses the tracked relative links in
+`.claude/skills/`. To add a link for a new skill, run this from the repository root:
 
 ```bash
-mkdir -p .claude/skills
-for skill in .agents/skills/library .agents/skills/engineering/*; do
-  ln -sfn "../../$skill" ".claude/skills/$(basename "$skill")"
-done
+ln -s ../../.agents/skills/<path> .claude/skills/<name>
 ```
+
+On Windows, enable symlinks before cloning. Turn on Developer Mode and run
+`git config --global core.symlinks true`. Otherwise, Git checks each link out as a
+text file.
 
 The engineering skills in `.agents/skills/engineering/` are copies from nautilus-bridge. Change them in the Bridge first, then copy the folder unchanged from the Library root:
 
