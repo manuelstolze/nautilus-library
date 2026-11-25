@@ -92,8 +92,10 @@ const HAND_WRITTEN = [
 ].join("\n");
 
 describe("serializeEntry", () => {
-  test("gives back every template and a hand-written entry byte for byte", () => {
-    const templates = readdirSync(join(REPO_ROOT, "templates")).filter((file) => file.endsWith(".md"));
+  test("gives back every entry template and a hand-written entry byte for byte", () => {
+    const templates = readdirSync(join(REPO_ROOT, "templates")).filter(
+      (file) => file.endsWith(".md") && !file.endsWith(".template.md"),
+    );
     assert.ok(templates.length >= 5);
     for (const file of templates) {
       const raw = readFileSync(join(REPO_ROOT, "templates", file), "utf8");
