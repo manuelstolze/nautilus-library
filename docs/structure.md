@@ -22,7 +22,7 @@ nautilus-library/
 │   ├── commands/             # use cases and ports
 │   └── adapters/             # file, Git, and CLI adapters
 ├── scripts/library.ts        # command entry point
-├── templates/                # one template per type, and starter tags.toml
+├── templates/                # entry and project-document templates, starter tags.toml
 ├── tests/
 ├── docs/adr/
 ├── package.json
