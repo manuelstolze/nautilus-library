@@ -45,7 +45,7 @@ The Bridge looks up knowledge in the Library while it specifies a change, and wo
 
 - Each shelf stores one Markdown file per entry in `<shelf-path>/entries/`. The file name is the ID, in lowercase kebab-case.
 - Each entry starts with frontmatter, then a title and the sections of its type. `templates/` holds one entry template per type.
-- `templates/CONSTITUTION.template.md` and `templates/CONTRIBUTING.template.md` provide starting points for project rules and contribution guidance.
+- `templates/CONSTITUTION.template.md` and `templates/CONTRIBUTING.template.md` are project-document templates: starting points for another repository's `CONSTITUTION.md` and `CONTRIBUTING.md`. The Library provides them under [rule IV](CONSTITUTION.md#iv-the-library-stays-within-its-responsibilities); `library` commands and `check` do not read them.
 - An agent writes an entry as a `draft`. Only the owner approves it, which sets `status: approved` and the `reviewed` date.
 - Each shelf has its own `tags.toml`. Tags on one shelf do not apply to another shelf.
 - Any entry can name people in `contacts`, a list of IDs of `contact` entries on its own shelf. A `meeting` needs a `date`, such as `2026-11-16`, and names people without a contact entry in `attendees`. Meetings never go stale. A snippet's *Code* section holds a fenced code block.

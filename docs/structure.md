@@ -96,6 +96,10 @@ Each section is a second-level heading with exactly this name. A `spike` entry s
 - A `meeting` records one meeting on its `date`. People with a contact entry go in `contacts`; others go in `attendees`.
 - A `snippet` holds reusable code or a command under *Code*, in a fenced code block that opens and closes with ```` ``` ```` or `~~~`. An indented code block or a fence that is never closed does not count.
 
+### Project-document templates
+
+`templates/CONSTITUTION.template.md` and `templates/CONTRIBUTING.template.md` are starting points for another repository's `CONSTITUTION.md` and `CONTRIBUTING.md`. They are not entries and not entry templates. The Library provides them as one of its responsibilities under [rule IV](../CONSTITUTION.md#iv-the-library-stays-within-its-responsibilities). `library` commands and `check` never read them; copy one into a repository and fill it in there.
+
 ### Length
 
 Keep an entry under about 150 lines. Split a larger topic into linked entries.
