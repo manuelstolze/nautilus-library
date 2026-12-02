@@ -45,7 +45,7 @@ The Bridge looks up knowledge in the Library while it specifies a change, and wo
 
 - Each shelf stores one Markdown file per entry in `<shelf-path>/entries/`. The file name is the ID, in lowercase kebab-case.
 - Each entry starts with frontmatter, then a title and the sections of its type. `templates/` holds one entry template per type.
-- `templates/CONSTITUTION.template.md` and `templates/CONTRIBUTING.template.md` provide starting points for project rules and contribution guidance.
+- `templates/CONSTITUTION.template.md` and `templates/CONTRIBUTING.template.md` are project-document templates: starting points for another repository's `CONSTITUTION.md` and `CONTRIBUTING.md`. The Library provides them under [rule IV](CONSTITUTION.md#iv-the-library-stays-within-its-responsibilities); `library` commands and `check` do not read them.
 - An agent writes an entry as a `draft`. Only the owner approves it, which sets `status: approved` and the `reviewed` date.
 - Each shelf has its own `tags.toml`. Tags on one shelf do not apply to another shelf.
 - Any entry can name people in `contacts`, a list of IDs of `contact` entries on its own shelf. A `meeting` needs a `date`, such as `2026-11-16`, and names people without a contact entry in `attendees`. Meetings never go stale. A snippet's *Code* section holds a fenced code block.
@@ -88,10 +88,10 @@ library check [--shelf <name>]
 library shelves [--json]
 library init <name> [path] [--default]
 library add <type> <id> [--shelf <name>] [--origin agent] < entry.md
-library edit <id|shelf/id> [--section <name>] [--small-fix] < content.md
-library retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] < body.md
-library approve <id|shelf/id>
-library archive <id|shelf/id> [--replaced-by <id>]
+library edit <id|shelf/id> [--section <name>] [--small-fix] [--shelf <name>] < content.md
+library retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] [--shelf <name>] < body.md
+library approve <id|shelf/id> [--shelf <name>]
+library archive <id|shelf/id> [--replaced-by <id>] [--shelf <name>]
 library tag add <name> <meaning> [--shelf <name>]
 library describe --json   # every command, its options and output, and every error code
 library --version         # add --json for {"module": "library", "version": "…"}
@@ -158,6 +158,7 @@ These user-level links include only the Library skill. Keep the engineering skil
 
 ## More
 
+- [docs/getting-started.md](docs/getting-started.md): a first shelf, a first draft, its approval, and a backup remote.
 - [docs/structure.md](docs/structure.md): entry fields, types, statuses, approval, and the `library` script in detail.
 - [CONSTITUTION.md](CONSTITUTION.md): the mandatory rules.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to change the Library.

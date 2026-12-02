@@ -16,9 +16,33 @@ _Avoid_: Note, article, page, record
 The lowercase kebab-case name of an entry, equal to its file name.
 _Avoid_: Slug, file name
 
+**Qualified ID**:
+An entry ID with its shelf, written `<shelf>/<id>`, for example `work/node-setup`. It names one entry when the bare ID is on more than one shelf.
+_Avoid_: full ID, path
+
 **Type**:
 The kind of an entry, which fixes its sections.
 _Avoid_: Category, kind
+
+**Concept**:
+An entry that explains what something is and how it works.
+_Avoid_: explanation, overview
+
+**How-to**:
+An entry that gives the steps to reach one goal and how to check it.
+_Avoid_: guide, tutorial, recipe
+
+**Spike**:
+An entry that records a question, its answer, the evidence, and the answer's limits, often from a Sonar investigation.
+_Avoid_: investigation, research note
+
+**Reference**:
+An entry that holds facts and their source.
+_Avoid_: fact sheet, lookup
+
+**Troubleshooting**:
+An entry that links a symptom to its cause and fix.
+_Avoid_: bug note, runbook
 
 **Contact**:
 An entry about a person, who they are and what to ask them about.
@@ -40,7 +64,7 @@ Whether an entry is a draft, approved, or archived.
 _Avoid_: State
 
 **Draft**:
-An entry that an agent wrote or changed and the owner has not approved yet. It is findable but unconfirmed.
+An entry that is new or changed in meaning and that the owner has not approved yet. It is findable but unconfirmed.
 _Avoid_: Proposal, pending entry
 
 **Capture**:
@@ -50,6 +74,10 @@ _Avoid_: save, log
 **Unrequested draft**:
 A draft that an agent wrote without being asked.
 _Avoid_: auto entry, suggestion
+
+**Origin**:
+The entry field that marks an unrequested draft with `agent`. Other entries have no origin.
+_Avoid_: author, source
 
 **Approval**:
 The owner's explicit confirmation of an entry, which sets its review date.
@@ -85,3 +113,15 @@ _Avoid_: store, scope, space
 
 **Default shelf**:
 The shelf a new entry goes to unless another is named.
+
+**Shelf registry**:
+The ignored file `local/shelves.toml` that maps shelf names to their paths and names the default shelf.
+_Avoid_: config, shelf list
+
+**Project-document template**:
+A starting point for a repository's constitution or contribution guide, provided by the Library.
+_Avoid_: entry template, project template
+
+**Module owner**:
+The person who governs a Nautilus module's mandatory rules and approves changes to them. In the Library, this is the owner. See the [Bridge glossary](https://github.com/manuelstolze/nautilus-bridge/blob/main/GLOSSARY.md).
+_Avoid_: repository owner, maintainer

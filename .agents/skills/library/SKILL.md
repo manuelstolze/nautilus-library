@@ -15,7 +15,7 @@ Run every Library command with this form, from any working directory:
 library <command> [arguments]
 ```
 
-If `library` is not found, stop and ask the owner to link the command as the [README](../../../README.md#setup) shows. `library describe --json` lists every command and error code.
+If `library` is not found, stop and ask the owner to link the command as the Setup section of the Library README shows. `library describe --json` lists every command and error code.
 
 When a command fails, it writes nothing unless the error says otherwise. With `--json`, read the error's `code`, not its message:
 
@@ -41,20 +41,89 @@ Find searches all shelves by default. Each result names its shelf and uses a qua
 
 Read a result with `show <id>`. Use `<shelf>/<id>` if the bare ID is not unique. Read one section with `show <id> --section <section-name>`. Use the exact section name. Read the full entry only when its other sections are needed.
 
-## Choose the type
+## Write an entry
 
-Choose the entry type and write its required sections. Ask the owner only when no type fits. Use the matching template as a guide:
+Choose the entry type and write its required sections. Ask the owner only when no type fits. These rules are the whole format; `library add` and `library edit` reject an entry that breaks them.
 
-- `concept`: What it is, How it works, Related
-- `how-to`: Goal, Prerequisites, Steps, Check
-- `spike`: Question, Answer, Evidence, Limits
-- `reference`: Facts, Source
-- `troubleshooting`: Symptom, Cause, Fix
-- `contact`: Role, Reach, Ask about
-- `meeting`: Topics, Decisions, Actions
-- `snippet`: Purpose, Code, Notes
+### Frontmatter
 
-Use `contact` only for a person named in this session. Use `meeting` for one meeting, with its date in `YYYY-MM-DD` form. Put reusable code in a fenced block under `Code` for a `snippet`.
+An entry starts with frontmatter between two `---` lines:
+
+- Write one simple `key: value` line per field. Do not use nested YAML, quotes, or multi-line values.
+- Write a list as comma-separated values on one line, such as `tags: setup, testing`. A YAML list (`- item` lines) is rejected.
+- There is no `title` field. The title is the entry's first `#` heading.
+- Write IDs for systems, repositories, and externals in lowercase kebab-case.
+
+| Field | Required | Applies to | Meaning |
+| --- | --- | --- | --- |
+| `type` | yes | every type | One of the eight types below. |
+| `summary` | yes | every type | One line that says what the entry answers, useful on its own. |
+| `status` | yes | every type | `draft`, `approved`, or `archived`. Write `draft`; only Library commands change it. |
+| `reviewed` | when approved | `approved` entries | Date of the latest approval. `approve` sets it. |
+| `created` | no | every type | Date the draft was written, `YYYY-MM-DD`. `add` sets it. |
+| `origin` | no | drafts | `agent` for an unrequested draft. `add --origin agent` sets it. |
+| `systems` | no | every type | System IDs. |
+| `repositories` | no | every type | Repository IDs. |
+| `externals` | no | every type | External IDs. |
+| `tags` | no | every type | Topic tags from the target shelf's tags. |
+| `contacts` | no | every type | IDs of `contact` entries on the same shelf. |
+| `sonar` | no | mainly `spike` | ID of the Sonar spike the entry came from. |
+| `date` | yes for meetings | `meeting` only | Date of the meeting, `YYYY-MM-DD`. |
+| `attendees` | no | `meeting` only | Names of people without a contact entry, in free text. |
+| `replaced-by` | no | `archived` entries | ID of the entry on the same shelf that replaces it. `archive --replaced-by` sets it. |
+
+### Title and sections
+
+After the frontmatter, write the title as the first `#` heading. Then write each section of the type as a second-level heading (`## Name`) with exactly the listed name, in this order:
+
+| Type | Sections |
+| --- | --- |
+| `concept` | What it is, How it works, Related |
+| `how-to` | Goal, Prerequisites, Steps, Check |
+| `spike` | Question, Answer, Evidence, Limits |
+| `reference` | Facts, Source |
+| `troubleshooting` | Symptom, Cause, Fix |
+| `contact` | Role, Reach, Ask about |
+| `meeting` | Topics, Decisions, Actions |
+| `snippet` | Purpose, Code, Notes |
+
+A missing section or a section with another name is an error. Keep an entry under about 150 lines. Link only to entries on the same shelf, with relative links such as `[Node setup](node-setup.md)`.
+
+### Rules for some types
+
+- `meeting`: one meeting. It needs `date` in `YYYY-MM-DD` form. People with a contact entry go in `contacts`; others go in `attendees`.
+- `snippet`: put the reusable code or command under *Code* in a fenced code block that opens and closes with ```` ``` ```` or `~~~`. An indented block or an unclosed fence does not count.
+- `contact`: one person, named in this session. The title is the person's name, and *Ask about* lists what to ask them. Contact details are personal data, so they stay on the owner's local shelves.
+- `spike`: summarize the key sources under *Evidence* in a few lines.
+
+### Example
+
+A complete minimal entry:
+
+```markdown
+---
+type: how-to
+summary: Install Node on a new machine and check that it runs.
+status: draft
+repositories: nautilus-library
+tags: setup
+---
+
+# Set up Node
+
+## Goal
+Node 26 or later runs on the machine.
+
+## Prerequisites
+A shell with internet access.
+
+## Steps
+1. Install Node 26 with the system's package manager or a version manager.
+2. Open a new shell.
+
+## Check
+`node --version` prints `v26` or later.
+```
 
 ## Capture on request
 
@@ -63,20 +132,17 @@ When the owner asks to capture knowledge:
 1. Search all shelves for the topic and read likely matches.
 2. If an entry already covers the topic, propose an `edit` instead of a duplicate draft.
 3. Confirm the target shelf with the owner. Use the default shelf unless the owner chooses another.
-4. Choose the type and write the sections. Use tags from the target shelf. Add system, repository, or external IDs in lowercase kebab-case when they apply.
+4. Choose the type and write the entry as [Write an entry](#write-an-entry) describes. Use tags from the target shelf. Add system, repository, or external IDs in lowercase kebab-case when they apply.
 5. Pipe the complete entry to `add <type> <id>`, with `--shelf <name>` when needed. The command sets `status: draft` and `created` to today's date. Leave the entry as a draft.
 
-Example:
+Example, with the entry from [Write an entry](#write-an-entry):
 
 ```sh
 library add how-to node-setup <<'ENTRY'
 ---
 type: how-to
-summary: Install Node on a new machine.
+summary: Install Node on a new machine and check that it runs.
 status: draft
----
-
-# Set up Node
 ...
 ENTRY
 ```
@@ -111,7 +177,7 @@ At the end, report the number approved, changed, retyped, archived, and skipped.
 
 ## Queue reminder
 
-When this skill runs, check the review queue once per session. Run `list --status draft --sort created`, then use `show <shelf>/<id>` to read each draft's `created` date. Count drafts whose valid date is more than 14 days old. Mention the number to the owner once, then remember that the reminder was given for this session. Do not count drafts without a valid `created` date. Reuse entries already read during a review.
+When this skill runs, check the review queue once per session. Run `list --status draft --sort created --json` and read each entry's `created` field from that result. Count drafts whose valid date is more than 14 days old. Mention the number to the owner once, then remember that the reminder was given for this session. Do not count drafts whose `created` is `null` or not a valid date.
 
 ## Change, approve, archive, and tag
 

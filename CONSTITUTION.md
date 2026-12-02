@@ -1,16 +1,16 @@
 <!--
 Sync Impact Report
 
-3.0.0 (2026-11-17)
-- Version: 2.0.0 → 3.0.0
-- Changed rules: Rule II. Entries and topic tags now live only on independent shelves.
-- Affected guidance: `README.md`, `CONTRIBUTING.md`, `docs/structure.md`, `GLOSSARY.md`, and the `library` skill.
-- Open follow-up: `NBR-0021`.
+3.1.0 (2026-12-02)
+- Version: 3.0.0 → 3.1.0
+- Changed rules: Rule IV. The Library is also responsible for providing project-document templates. Governance wording: the module owner approves rule changes.
+- Affected guidance: `README.md`, `docs/structure.md`, `GLOSSARY.md`.
+- Open follow-up: none.
 -->
 
 # nautilus-library Constitution
 
-Version 3.0.0
+Version 3.1.0
 
 These are the mandatory rules for the Library. They bind every change to this repository and every agent that runs its skills. Other guidance in this repository links to these rules instead of repeating them. Conventions, such as branch names, commit messages, and checks, are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -37,6 +37,7 @@ The Library is responsible for:
 - Storing, finding, and updating knowledge entries.
 - Recording each entry's approval and review date.
 - Linking entries to the systems, repositories, and externals they concern.
+- Providing templates for project documents: a constitution and a contribution guide, in `templates/`.
 
 The Library is not responsible for:
 
@@ -58,4 +59,4 @@ The Library uses lean hexagonal architecture (ADR 0001). The core, in `src/domai
 
 - This file is the only source of the Library's mandatory rules. Other documents and skills link to a rule instead of copying it.
 - A rule that comes from an architecture decision names its ADR. The ADR keeps the reasons and the rejected options.
-- Change these rules only through the `update-constitution` skill and with the repository owner's explicit approval. That skill sets the version and adds a Sync Impact Report at the top of this file.
+- Change these rules only through the `update-constitution` skill and with the module owner's explicit approval. That skill sets the version and adds a Sync Impact Report at the top of this file.

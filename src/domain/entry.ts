@@ -105,6 +105,8 @@ export function summaryOf(entry: Entry): Record<string, string | null> {
     status: scalar(entry.frontmatter, "status") ?? null,
     summary: scalar(entry.frontmatter, "summary") ?? null,
     title: entry.title,
+    created: scalar(entry.frontmatter, "created") ?? null,
+    origin: scalar(entry.frontmatter, "origin") ?? null,
   };
 }
 

@@ -1,6 +1,6 @@
 # Contributing to nautilus-library
 
-nautilus-library is the knowledge catalog of Nautilus. Read [the README](./README.md), [the constitution](./CONSTITUTION.md), and [the structure](./docs/structure.md) before contributing. The constitution's rules are mandatory; this guide holds the conventions.
+nautilus-library is the knowledge catalog of Nautilus. Read [the README](./README.md), [the constitution](./CONSTITUTION.md), and [the structure](./docs/structure.md) before contributing. The constitution's rules are mandatory; this guide holds the conventions. New to the Library? Start with [the getting-started guide](./docs/getting-started.md).
 
 ## Scope and change discipline
 
@@ -99,8 +99,10 @@ text file.
 The engineering skills in `.agents/skills/engineering/` are copies from nautilus-bridge. Change them in the Bridge first, then copy the folder unchanged from the Library root:
 
 ```bash
-rsync -a --delete "$NAUTILUS_HOME/nautilus-bridge/.agents/skills/engineering/" .agents/skills/engineering/
+rsync -a --delete --exclude newspaper-code-structure "$NAUTILUS_HOME/nautilus-bridge/.agents/skills/engineering/" .agents/skills/engineering/
 ```
+
+The command leaves out `newspaper-code-structure`, because the Library adopts it in its own change.
 
 `grill-me` and `grill-with-docs` are shortcuts for the owner: `grill-me` calls `grilling`, and `grill-with-docs` calls `grilling` with `domain-modeling`. Agents cannot invoke them.
 

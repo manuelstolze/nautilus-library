@@ -46,6 +46,7 @@ const CASES: Case[] = [
   { name: "list-stale-three-months", args: ["list", "--stale", "3"] },
   { name: "list-invalid-months", args: ["list", "--stale", "nope"] },
   { name: "list-created", args: ["list", "--status", "draft", "--sort", "created"], fixture: { metadata: true } },
+  { name: "find-metadata", args: ["find", "Agent"], fixture: { metadata: true } },
   { name: "list-origin-agent", args: ["list", "--origin", "agent"], fixture: { metadata: true } },
   { name: "list-invalid-origin", args: ["list", "--origin", "owner"] },
   { name: "list-invalid-sort", args: ["list", "--sort", "id"] },

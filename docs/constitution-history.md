@@ -5,6 +5,12 @@ This file holds the earlier Sync Impact Reports of [CONSTITUTION.md](../CONSTITU
 Each open follow-up ends with `(open)`, or with `(closed: <change or document>)` naming what closed it. A report with no follow-up has no marker. A later change that resolves an open follow-up marks it closed.
 
 ```text
+3.0.0 (2026-11-17)
+- Version: 2.0.0 → 3.0.0
+- Changed rules: Rule II. Entries and topic tags now live only on independent shelves.
+- Affected guidance: `README.md`, `CONTRIBUTING.md`, `docs/structure.md`, `GLOSSARY.md`, and the `library` skill.
+- Open follow-up: `NBR-0021`. (closed: NBR-0021)
+
 2.0.0 (2026-11-17)
 - Version: 1.2.0 → 2.0.0
 - Changed rules: Rule I. Drafts remain in a review queue until the owner reviews them.
