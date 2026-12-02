@@ -142,9 +142,9 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 
 | Command | Purpose |
 | --- | --- |
-| `find [text]` | Find entries by text in the ID, title, and summary. Filters: `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, `--all`, and `--shelf <name>`. `--contact <id>` finds the entries whose `contacts` field names the ID. Prints `<shelf>/<id> · type · status · summary`. |
+| `find [text]` | Find entries by text in the ID, title, and summary. Filters: `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, `--all`, and `--shelf <name>`. `--contact <id>` finds the entries whose `contacts` field names the ID. Prints `<shelf>/<id> · type · status · summary`. With `--json`, each entry has `id`, `shelf`, `type`, `status`, `summary`, `title`, `created`, and `origin`; `created` and `origin` are `null` when the entry has none. |
 | `show <id>` | Show an entry. A bare ID must be unique; use `<shelf>/<id>` when it is not. `--shelf <name>` narrows the search. `--section <name>` prints only that section and the frontmatter. |
-| `list` | List entries across shelves. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. `--shelf <name>` narrows the list. `--origin agent` lists only agent-written drafts. `--sort created` puts entries without a date first, then sorts oldest first and breaks ties by qualified ID. |
+| `list` | List entries across shelves. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. `--shelf <name>` narrows the list. `--origin agent` lists only agent-written drafts. `--sort created` puts entries without a date first, then sorts oldest first and breaks ties by qualified ID. With `--json`, each entry has the same fields as in `find`, including `created` and `origin`. |
 | `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. |
 | `shelves` | List shelf names, default status, entry counts, and status. `--json` prints the same fields. |
 | `init <name> [path] [--default]` | Create or register a shelf. Without a path, use `local/shelves/<name>/`. The first shelf becomes the default. |

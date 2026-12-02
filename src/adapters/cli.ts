@@ -108,7 +108,7 @@ function optionsSchema(properties: Record<string, JsonSchema> = {}): JsonSchema 
 const text = (description: string): JsonSchema => ({ type: "string", description });
 const flag = (description: string): JsonSchema => ({ type: "boolean", description });
 
-const ENTRY_LIST_FIELDS = { entries: "the matching entries, each with id, shelf, type, status, summary, and title" };
+const ENTRY_LIST_FIELDS = { entries: "the matching entries, each with id, shelf, type, status, summary, title, created, and origin; created and origin are null when the entry has none" };
 const WRITE_FIELDS = {
   shelf: "the shelf that was written",
   id: "the entry ID, or the tag name",

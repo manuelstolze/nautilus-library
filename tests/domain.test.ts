@@ -164,8 +164,18 @@ describe("domain entries and parsing", () => {
       status: "draft",
       summary: "same summary",
       title: "Title",
+      created: null,
+      origin: null,
     });
     assert.match(compactEntry(entry), /^work\/same · /);
+  });
+
+  test("summarizes the creation date and origin of an entry that has them", () => {
+    const entry = makeEntry("dated", {
+      type: "reference", summary: "dated summary", status: "draft", created: "2026-03-20", origin: "agent",
+    });
+    assert.equal(summaryOf(entry).created, "2026-03-20");
+    assert.equal(summaryOf(entry).origin, "agent");
   });
 });
 
