@@ -1,6 +1,6 @@
 # Contributing to nautilus-library
 
-nautilus-library is the knowledge catalog of Nautilus. Read [the README](./README.md), [the constitution](./CONSTITUTION.md), and [the structure](./docs/structure.md) before contributing. The constitution's rules are mandatory; this guide holds the conventions.
+nautilus-library is the knowledge catalog of Nautilus. Read [the README](./README.md), [the constitution](./CONSTITUTION.md), and [the structure](./docs/structure.md) before contributing. The constitution's rules are mandatory; this guide holds the conventions. New to the Library? Start with [the getting-started guide](./docs/getting-started.md).
 
 ## Scope and change discipline
 

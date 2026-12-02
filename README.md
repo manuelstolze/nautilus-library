@@ -158,6 +158,7 @@ These user-level links include only the Library skill. Keep the engineering skil
 
 ## More
 
+- [docs/getting-started.md](docs/getting-started.md): a first shelf, a first draft, its approval, and a backup remote.
 - [docs/structure.md](docs/structure.md): entry fields, types, statuses, approval, and the `library` script in detail.
 - [CONSTITUTION.md](CONSTITUTION.md): the mandatory rules.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to change the Library.
