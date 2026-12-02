@@ -149,7 +149,7 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 | `find [text]` | Find entries by text in the ID, title, and summary. Filters: `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, `--all`, and `--shelf <name>`. `--contact <id>` finds the entries whose `contacts` field names the ID. Prints `<shelf>/<id> · type · status · summary`. With `--json`, each entry has `id`, `shelf`, `type`, `status`, `summary`, `title`, `created`, and `origin`; `created` and `origin` are `null` when the entry has none. |
 | `show <id>` | Show an entry. A bare ID must be unique; use `<shelf>/<id>` when it is not. `--shelf <name>` narrows the search. `--section <name>` prints only that section and the frontmatter. |
 | `list` | List entries across shelves. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. `--shelf <name>` narrows the list. `--origin agent` lists only agent-written drafts. `--sort created` puts entries without a date first, then sorts oldest first and breaks ties by qualified ID. With `--json`, each entry has the same fields as in `find`, including `created` and `origin`. |
-| `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. |
+| `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. [What check reports](#what-check-reports) lists the findings. |
 | `shelves` | List shelf names, default status, entry counts, and status. `--json` prints the same fields. |
 | `init <name> [path] [--default]` | Create or register a shelf. Without a path, use `local/shelves/<name>/`. The first shelf becomes the default. |
 | `describe` | Describe the module, its error codes, and its commands. Use `--json`; see [the `describe` format](#the-describe-format). |
@@ -167,6 +167,25 @@ The write commands change one entry or the tags of one shelf. Each validates the
 | `tag add <name> <meaning>` | Append `<name> = "<meaning>"` to the shelf's `tags.toml`, keeping all existing text. | A name that is not lowercase kebab-case, an existing name, and an empty meaning. | `📝 docs(library): add tag <name>` |
 
 A write command prints `<shelf>/<id> · <status>`, or with `--json` an object with `shelf`, `id`, and `status`; `tag add` prints the tag name and `added`. It never prints a path. Refusals and validation errors write nothing. Empty stdin, a missing shelf, an unknown or ambiguous entry ID, or invalid arguments stop the command before anything is written. When the commit fails after the write, the command keeps the file and fails with `not-committed`, which names the failed commit and its reason. A write that changes nothing writes and commits nothing. Failures use the [error codes](#errors-and-exit-codes).
+
+### What check reports
+
+`check` reports:
+
+- File names that are not kebab-case IDs, and files in `<shelf>/entries/` that are not Markdown.
+- Missing or unknown frontmatter fields, an invalid type or status, an empty summary, and a `reviewed` date that is missing on an approved entry.
+- A `created` date that is not a valid `YYYY-MM-DD` calendar date, or an `origin` other than `agent`.
+- Missing or unknown sections for the entry's type, and a missing title.
+- A `meeting` without a `date`, a `date` that is not a `YYYY-MM-DD` calendar date, and `date` or `attendees` on another type.
+- A `snippet` whose *Code* section holds no fenced code block.
+- System, repository, and external IDs that are not lowercase kebab-case.
+- `contacts` IDs that are not lowercase kebab-case, that name no entry on the same shelf, or that name an entry that is not a `contact`.
+- Tags that are not in that shelf's `tags.toml`.
+- Relative links to entries that do not exist, a `replaced-by` that names no entry, and `replaced-by` on an entry that is not archived.
+- Entries longer than about 150 lines, as warnings.
+- Missing or non-Git shelves, and warnings for no registered shelves or a leftover `data/` folder.
+
+`sonar` IDs are not checked until `nautilus-sonar` defines its structure.
 
 ### Errors and exit codes
 
@@ -204,23 +223,6 @@ Without `--json`, it prints the message on standard error. Each code belongs to 
 ### Versions
 
 The version in `package.json` is the version of this contract. [CONTRIBUTING.md](../CONTRIBUTING.md#versions) states when it changes and the tag step after the merge.
-
-`check` reports:
-
-- File names that are not kebab-case IDs, and files in `<shelf>/entries/` that are not Markdown.
-- Missing or unknown frontmatter fields, an invalid type or status, an empty summary, and a `reviewed` date that is missing on an approved entry.
-- A `created` date that is not a valid `YYYY-MM-DD` calendar date, or an `origin` other than `agent`.
-- Missing or unknown sections for the entry's type, and a missing title.
-- A `meeting` without a `date`, a `date` that is not a `YYYY-MM-DD` calendar date, and `date` or `attendees` on another type.
-- A `snippet` whose *Code* section holds no fenced code block.
-- System, repository, and external IDs that are not lowercase kebab-case.
-- `contacts` IDs that are not lowercase kebab-case, that name no entry on the same shelf, or that name an entry that is not a `contact`.
-- Tags that are not in that shelf's `tags.toml`.
-- Relative links to entries that do not exist, a `replaced-by` that names no entry, and `replaced-by` on an entry that is not archived.
-- Entries longer than about 150 lines, as warnings.
-- Missing or non-Git shelves, and warnings for no registered shelves or a leftover `data/` folder.
-
-`sonar` IDs are not checked until `nautilus-sonar` defines its structure.
 
 ## The `library` skill
 

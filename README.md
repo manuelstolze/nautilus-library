@@ -88,10 +88,10 @@ library check [--shelf <name>]
 library shelves [--json]
 library init <name> [path] [--default]
 library add <type> <id> [--shelf <name>] [--origin agent] < entry.md
-library edit <id|shelf/id> [--section <name>] [--small-fix] < content.md
-library retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] < body.md
-library approve <id|shelf/id>
-library archive <id|shelf/id> [--replaced-by <id>]
+library edit <id|shelf/id> [--section <name>] [--small-fix] [--shelf <name>] < content.md
+library retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] [--shelf <name>] < body.md
+library approve <id|shelf/id> [--shelf <name>]
+library archive <id|shelf/id> [--replaced-by <id>] [--shelf <name>]
 library tag add <name> <meaning> [--shelf <name>]
 library describe --json   # every command, its options and output, and every error code
 library --version         # add --json for {"module": "library", "version": "…"}
