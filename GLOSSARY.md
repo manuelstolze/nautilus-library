@@ -123,5 +123,5 @@ A starting point for a repository's constitution or contribution guide, provided
 _Avoid_: entry template, project template
 
 **Module owner**:
-The person who governs a Nautilus module's mandatory rules and approves changes to them. In the Library, this is the owner. See the [Bridge glossary](https://github.com/manuelstolze/nautilus-bridge/blob/main/GLOSSARY.md).
+The person who governs a Nautilus module's mandatory rules and approves changes to them. Each module has one; the module owner approves a change to that module's constitution through the `update-constitution` skill. In the Library, this is the owner.
 _Avoid_: repository owner, maintainer

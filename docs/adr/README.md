@@ -20,6 +20,8 @@ When a changed decision affects a constitution rule, change the rule through the
 
 Each ADR with its status, as its frontmatter holds it:
 
-- [ADR 0001: The Library uses lean hexagonal architecture](0001-hexagonal-architecture.md) (accepted). [nautilus-bridge ADR 0014](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/adr/0014-the-bridge-applies-the-shared-style-at-its-boundaries.md) describes how the Bridge applies the shared style.
+- [ADR 0001: The Library uses lean hexagonal architecture](0001-hexagonal-architecture.md) (accepted)
 - [ADR 0002: Knowledge lives on independent shelves](0002-knowledge-lives-on-independent-shelves.md) (accepted)
 - [ADR 0003: Contacts live in the Library, not in Charts](0003-contacts-live-in-the-library.md) (accepted)
+- [ADR 0004: Module documentation is self-contained](0004-module-documentation-is-self-contained.md) (accepted)
+- [ADR 0005: The Library knows no other module and is reached only through its command](0005-the-library-knows-no-other-module.md) (accepted)
