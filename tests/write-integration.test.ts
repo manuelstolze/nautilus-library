@@ -112,7 +112,7 @@ test("a failed commit keeps the file, exits 4, and names the commit without a pa
 
   const result = run(["add", "how-to", "node-setup"], ENTRY);
   assert.equal(result.exitCode, 4);
-  assert.match(result.output, /^commit failed; the change is written but not committed: could not commit work\/node-setup: blocked by hook$/);
+  assert.match(result.output, /^ERROR: commit failed; the change is written but not committed: could not commit work\/node-setup: blocked by hook$/);
 
   const json = run(["add", "how-to", "other-setup", "--json"], ENTRY);
   assert.equal(json.exitCode, 4);

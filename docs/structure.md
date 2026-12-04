@@ -189,13 +189,13 @@ A write command prints `<shelf>/<id> · <status>`, or with `--json` an object wi
 
 ### Errors and exit codes
 
-Every failure has an error code. Callers branch on the code, never on the message. The error object, the categories, and the exit codes are the shared format of the Nautilus modules ([nautilus-bridge ADR 0017](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/adr/0017-module-commands-are-versioned-commands-on-path.md)), as the [Logbook](https://github.com/manuelstolze/nautilus-logbook/blob/main/docs/structure.md#errors-and-exit-codes) defines them. With `--json`, a failed command prints one object on standard output and nothing else:
+Every failure has an error code; callers branch on the code, never on the message. The error object, the categories and their exit codes, and the shared codes follow the [command-line contract](conventions.md#errors-and-exit-codes) of the shared conventions. For example, with `--json`:
 
 ```json
 {"error": {"code": "ambiguous-entry", "message": "ambiguous entry ID \"node-setup\"; use one of: work/node-setup, private/node-setup", "details": {"matches": ["work/node-setup", "private/node-setup"]}}}
 ```
 
-Without `--json`, it prints the message on standard error. Each code belongs to a category, and the category sets the exit code. A case that callers decide on has its own code; every other failure has its category's code. An unexpected error is `external` with the message `command failed` and no details, so that no store path leaves the Library ([rule V](../CONSTITUTION.md#v-the-library-is-reached-only-through-its-commands)). `check` with errors is not a failure of the command: it prints its report and exits with 3.
+An unexpected error is `external` with the message `command failed` and no details, so that no store path leaves the Library ([rule V](../CONSTITUTION.md#v-the-library-is-reached-only-through-its-commands)). `check` with errors is not a failure of the command: it prints its report and exits with 3. The Library's codes:
 
 | Code | Category | Exit | When | `details` |
 | --- | --- | --- | --- | --- |
@@ -212,13 +212,7 @@ Without `--json`, it prints the message on standard error. Each code belongs to 
 
 ### The `describe` format
 
-`library describe --json` prints the contract in one object, read from the same command table as the argument parser and the help text, in the same format as the Logbook's:
-
-- `module` and `version`: `library` and the version from `package.json`.
-- `errors`: every error code with its `category`, `exit_code`, and `meaning`.
-- `commands`: every command with its `name`, `usage` (the help line), `summary`, `arguments` (the positional arguments as a JSON Schema array with `prefixItems`), `options` (the options as a JSON Schema object, keyed by the name without `--`), `output` (`type` and the `--json` output `fields` with a description each), and `errors` (the codes the command can fail with).
-
-`--json`, `--help`, and `--version` are global and appear in no command's options. Without `--json`, `describe` prints the same as prose.
+`library describe --json` prints the contract in the [`describe` format](conventions.md#the-describe-format) of the shared conventions, with `library` as the module. The global options `--json`, `--help`, and `--version` follow the [shared global options](conventions.md#global-options); the Library reads `--help` only as the first argument, so that it stays usable as a value, such as a tag's meaning.
 
 ### Versions
 

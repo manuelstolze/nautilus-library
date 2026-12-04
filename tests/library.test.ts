@@ -349,7 +349,7 @@ describe("typed errors", () => {
   ];
 
   for (const item of cases) {
-    test(`a ${item.category} failure prints an error object with --json and its message without, and exits ${item.exitCode}`, () => {
+    test(`a ${item.category} failure prints an error object with --json and ERROR: with its message without, and exits ${item.exitCode}`, () => {
       if (item.brokenRegistry) write("local/shelves.toml", "not = [valid\n");
       const json = runCli([...item.args, "--json"]);
       assert.equal(json.exitCode, item.exitCode);
@@ -359,7 +359,7 @@ describe("typed errors", () => {
       const text = runCli(item.args);
       assert.equal(text.exitCode, item.exitCode);
       assert.equal(text.stdout, "");
-      assert.equal(text.stderr, item.message);
+      assert.equal(text.stderr, `ERROR: ${item.message}`);
     });
   }
 
@@ -378,7 +378,7 @@ describe("typed errors", () => {
     assert.deepEqual(JSON.parse(json.stdout), { error: { code: "external", message: "command failed", details: {} } });
     const text = runCli(["find"], { environment: failing });
     assert.equal(text.exitCode, 4);
-    assert.equal(text.stderr, "command failed");
+    assert.equal(text.stderr, "ERROR: command failed");
     assert.equal(`${json.stdout}${text.stderr}`.includes(workPath), false);
   });
 
@@ -519,19 +519,20 @@ describe("help", () => {
 });
 
 describe("version", () => {
+  const { version } = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { version: string };
+
   test("prints library and the version from package.json, as text or JSON", () => {
-    const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { version: string };
-    assert.equal(manifest.version, "1.1.0");
-    assert.deepEqual(runCli(["--version"]), { exitCode: 0, stdout: "library 1.1.0", stderr: "" });
+    assert.match(version, /^\d+\.\d+\.\d+$/);
+    assert.deepEqual(runCli(["--version"]), { exitCode: 0, stdout: `library ${version}`, stderr: "" });
     const json = runCli(["--version", "--json"]);
     assert.equal(json.exitCode, 0);
-    assert.deepEqual(JSON.parse(json.stdout), { module: "library", version: "1.1.0" });
-    assert.equal(JSON.parse(runCli(["describe", "--json"]).stdout).version, manifest.version);
+    assert.deepEqual(JSON.parse(json.stdout), { module: "library", version });
+    assert.equal(JSON.parse(runCli(["describe", "--json"]).stdout).version, version);
   });
 
   test("keeps the version only in package.json", () => {
     for (const file of ["scripts/library.ts", "src/adapters/cli.ts"]) {
-      assert.equal(readFileSync(join(REPO_ROOT, file), "utf8").includes("1.1.0"), false, file);
+      assert.equal(readFileSync(join(REPO_ROOT, file), "utf8").includes(version), false, file);
     }
   });
 });

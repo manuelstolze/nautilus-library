@@ -514,14 +514,14 @@ function printJson(value: unknown): void {
 
 /**
  * Writes a failure as a typed error object on standard output with `--json`,
- * or as its message on standard error, and returns its category's exit code.
+ * or as `ERROR: <message>` on standard error, and returns its category's exit code.
  * Any other error is external and shows only `command failed`, so that no
  * store path leaves the Library (rule V).
  */
 export function renderError(error: unknown, json: boolean): number {
   const typed = error instanceof LibraryError ? error : new LibraryError("external", "command failed");
   if (json) printJson({ error: { code: typed.code, message: typed.message, details: typed.details } });
-  else console.error(typed.message);
+  else console.error(`ERROR: ${typed.message}`);
   return exitCodeOf(typed.code);
 }
 
