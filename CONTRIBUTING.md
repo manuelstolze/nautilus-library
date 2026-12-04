@@ -12,11 +12,21 @@ nautilus-library is the knowledge catalog of Nautilus. Read [the README](./READM
 
 ## Shared conventions
 
-The skill layout and the command-line contract follow [the shared conventions](./docs/conventions.md), as [rule VII](./CONSTITUTION.md#vii-every-change-follows-the-shared-conventions) of the constitution requires. `docs/conventions.md` is a copy from the Bridge: change it in the Bridge first, then copy it here unchanged in the Library's own change. All other rules are in this guide, aligned with the branch, commit, version, tooling, repository-file, and check rules of the [Bridge's `CONTRIBUTING.md`](https://github.com/manuelstolze/nautilus-bridge/blob/main/CONTRIBUTING.md).
+The skill layout and the command-line contract follow [the shared conventions](./docs/conventions.md), as [rule VII](./CONSTITUTION.md#vii-every-change-follows-the-shared-conventions) of the constitution requires. The Library owns its copy of `docs/conventions.md`: a change to it may start in any module, and the same change follows in every other module's copy, in that module's own change ([ADR 0004](./docs/adr/0004-module-documentation-is-self-contained.md)). All other rules are in this guide, aligned with the branch, commit, version, tooling, repository-file, and check rules of the other Nautilus modules.
 
 ## Tooling
 
-The Library uses the [shared Nautilus toolchain](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/overview.md#toolchain). All tooling is TypeScript that Node runs directly by stripping its types: `tsconfig.json` sets `erasableSyntaxOnly`, so the type check, `tsc --noEmit`, rejects, for example, enums and parameter properties. Tests use `node:test`. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it. `bin/library.js` is the `library` command; it checks Node before it loads the Library, and the [README](./README.md#setup) shows how to link it into `~/.local/bin`.
+The Library uses the shared Nautilus toolchain:
+
+| Tool | Version |
+| --- | --- |
+| Node | `>=26` |
+| `typescript` | `^7.0.2` |
+| `@types/node` | `^26.6.6` |
+
+Every Nautilus module with a `package.json` declares these versions. A toolchain change may start in any module, and the same change follows in every other module.
+
+All tooling is TypeScript that Node runs directly by stripping its types: `tsconfig.json` sets `erasableSyntaxOnly`, so the type check, `tsc --noEmit`, rejects, for example, enums and parameter properties. Tests use `node:test`. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it. `bin/library.js` is the `library` command; it checks Node before it loads the Library, and the [README](./README.md#setup) shows how to link it into `~/.local/bin`.
 
 Keep production code under `src/`, the entry point in `scripts/`, and tests under `tests/`.
 
@@ -32,10 +42,10 @@ Every Nautilus module has these files at its root.
 | `CLAUDE.md` | A symbolic link to `AGENTS.md` |
 | `CONSTITUTION.md` | The module's mandatory rules, including the rule that binds every change to `docs/conventions.md` |
 | `GLOSSARY.md` | The module's terms |
-| `docs/conventions.md` | The [shared conventions](./docs/conventions.md), copied unchanged from the Bridge |
+| `docs/conventions.md` | The [shared conventions](./docs/conventions.md), the same text in every module, each owning its copy |
 | `LICENSE` | The MIT license |
-| `SECURITY.md` | The security policy, copied unchanged from Charts |
-| `CODE_OF_CONDUCT.md` | The code of conduct, copied unchanged from Charts |
+| `SECURITY.md` | The security policy, the same in every module |
+| `CODE_OF_CONDUCT.md` | The code of conduct, the same in every module |
 
 ## Versions
 
@@ -55,7 +65,7 @@ After the merge, the [`tag-version` workflow](./.github/workflows/tag-version.ym
 
 ## Branches and merge requests
 
-Use a branch for changes that will be shared for review, in this format ([Bridge ADR 0016](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/adr/0016-commits-and-branches-use-the-ticket-as-their-scope.md)):
+Use a branch for changes that will be shared for review, in this format. The scope is the ticket, not the repository key, because repositories can share a ticket project key and checks often require a tracker ticket:
 
 ```text
 <type>/<scope>_<short-description>
@@ -135,7 +145,7 @@ Approval, small fixes, and archiving follow [rule I of the constitution](./CONST
 
 ## Skills
 
-The engineering skills in `.agents/skills/engineering/` are copies from nautilus-bridge; the [shared skill layout](./docs/conventions.md#skill-layout) holds the copy commands. The Library has not adopted `newspaper-code-structure` yet, so it copies the skills without it.
+The Library owns its copy of the engineering skills in `.agents/skills/engineering/`, as the [shared skill layout](./docs/conventions.md#skill-layout) sets out: a change to one may start in any module, and the same change follows in every other module's copy. The Library has not adopted `newspaper-code-structure` yet.
 
 To add the `.claude/skills/` link for a new skill, run this from the repository root:
 
@@ -155,7 +165,7 @@ Each fact has one home. Other documents link to the home instead of copying it. 
 | --- | --- | --- |
 | [README.md](./README.md) | Getting started with the Library, for a new user | What the Library holds, how to use it, its requirements, and its setup |
 | [docs/getting-started.md](./docs/getting-started.md) | A first shelf and entry, for a new user | Installing, a first shelf, a first draft, approving it, and backing up the shelf |
-| [docs/conventions.md](./docs/conventions.md) | Shared conventions that every Nautilus module relies on, for contributors to any module; copied unchanged from the Bridge | The skill layout and the command-line contract |
+| [docs/conventions.md](./docs/conventions.md) | Shared conventions that every Nautilus module relies on, for contributors to any module; the Library owns its copy | The skill layout and the command-line contract |
 | [docs/structure.md](./docs/structure.md) | The Library's design, for contributors | Layout, code structure, entries, statuses, approval, the `library` command with its own error codes, the `library` skill, and Git on shelves |
 | [docs/adr/README.md](./docs/adr/README.md) | Architecture decisions, for contributors | When to write an ADR and the list of records |
 | [docs/constitution-history.md](./docs/constitution-history.md) | The constitution's history, for contributors | Earlier Sync Impact Reports and whether their follow-ups are open or closed |
