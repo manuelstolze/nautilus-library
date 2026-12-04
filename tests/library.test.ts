@@ -349,7 +349,7 @@ describe("typed errors", () => {
   ];
 
   for (const item of cases) {
-    test(`a ${item.category} failure prints an error object with --json and its message without, and exits ${item.exitCode}`, () => {
+    test(`a ${item.category} failure prints an error object with --json and ERROR: with its message without, and exits ${item.exitCode}`, () => {
       if (item.brokenRegistry) write("local/shelves.toml", "not = [valid\n");
       const json = runCli([...item.args, "--json"]);
       assert.equal(json.exitCode, item.exitCode);
@@ -359,7 +359,7 @@ describe("typed errors", () => {
       const text = runCli(item.args);
       assert.equal(text.exitCode, item.exitCode);
       assert.equal(text.stdout, "");
-      assert.equal(text.stderr, item.message);
+      assert.equal(text.stderr, `ERROR: ${item.message}`);
     });
   }
 
@@ -378,7 +378,7 @@ describe("typed errors", () => {
     assert.deepEqual(JSON.parse(json.stdout), { error: { code: "external", message: "command failed", details: {} } });
     const text = runCli(["find"], { environment: failing });
     assert.equal(text.exitCode, 4);
-    assert.equal(text.stderr, "command failed");
+    assert.equal(text.stderr, "ERROR: command failed");
     assert.equal(`${json.stdout}${text.stderr}`.includes(workPath), false);
   });
 

@@ -71,7 +71,7 @@ async function run(argv) {
   /** @param {{ code: string, message: string, details: object }} error */
   const fail = (error) => {
     if (argv.includes("--json")) process.stdout.write(`${JSON.stringify({ error }, null, 2)}\n`);
-    else process.stderr.write(`${error.message}\n`);
+    else process.stderr.write(`ERROR: ${error.message}\n`);
     return 4;
   };
   try {

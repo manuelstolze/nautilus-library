@@ -68,7 +68,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "invalid type filter"
+      "ERROR: invalid type filter"
     ]
   },
   "find-invalid-type:json": {
@@ -82,7 +82,7 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "unknown shelf \"other\"; registered shelves: work, private"
+      "ERROR: unknown shelf \"other\"; registered shelves: work, private"
     ]
   },
   "find-unknown-shelf:json": {
@@ -126,7 +126,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"
+      "ERROR: ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"
     ]
   },
   "show-ambiguous-entry:json": {
@@ -140,7 +140,7 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "unknown entry ID: missing-entry"
+      "ERROR: unknown entry ID: missing-entry"
     ]
   },
   "show-unknown-entry:json": {
@@ -154,7 +154,7 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "unknown section for work/cache-concept"
+      "ERROR: unknown section for work/cache-concept"
     ]
   },
   "show-unknown-section:json": {
@@ -248,7 +248,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "--stale months must be a non-negative integer"
+      "ERROR: --stale months must be a non-negative integer"
     ]
   },
   "list-invalid-months:json": {
@@ -315,7 +315,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "invalid origin filter"
+      "ERROR: invalid origin filter"
     ]
   },
   "list-invalid-origin:json": {
@@ -329,7 +329,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "invalid sort value"
+      "ERROR: invalid sort value"
     ]
   },
   "list-invalid-sort:json": {
@@ -452,7 +452,7 @@
     "exitCode": 2,
     "stdout": [],
     "stderr": [
-      "unknown shelf \"other\"; registered shelves: work, private"
+      "ERROR: unknown shelf \"other\"; registered shelves: work, private"
     ]
   },
   "check-unknown-shelf:json": {
@@ -540,7 +540,7 @@
       "created entries folder on shelf \"work\""
     ],
     "stderr": [
-      "starter tags are missing; cannot create tags"
+      "ERROR: starter tags are missing; cannot create tags"
     ]
   },
   "init-missing-starter-tags:json": {
@@ -554,7 +554,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]"
+      "ERROR: usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]"
     ]
   },
   "usage-unknown-command:json": {
@@ -568,7 +568,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "show requires one entry ID"
+      "ERROR: show requires one entry ID"
     ]
   },
   "usage-missing-show-id:json": {
@@ -582,7 +582,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "init requires a shelf name and accepts one optional path"
+      "ERROR: init requires a shelf name and accepts one optional path"
     ]
   },
   "usage-init-missing-name:json": {
@@ -596,7 +596,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "unknown option for find: --unknown"
+      "ERROR: unknown option for find: --unknown"
     ]
   },
   "usage-unknown-option:json": {
@@ -638,7 +638,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "invalid origin"
+      "ERROR: invalid origin"
     ]
   },
   "add-invalid-origin:json": {
@@ -652,7 +652,7 @@
     "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "entry work/cache-concept already exists"
+      "ERROR: entry work/cache-concept already exists"
     ]
   },
   "add-duplicate:json": {
@@ -666,7 +666,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "add reads its content from stdin, but stdin is empty"
+      "ERROR: add reads its content from stdin, but stdin is empty"
     ]
   },
   "add-empty-stdin:json": {
@@ -708,7 +708,7 @@
     "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "cannot edit work/old-spike: the entry is archived"
+      "ERROR: cannot edit work/old-spike: the entry is archived"
     ]
   },
   "edit-archived:json": {
@@ -722,7 +722,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"
+      "ERROR: ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"
     ]
   },
   "edit-ambiguous:json": {
@@ -750,7 +750,7 @@
     "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "work/cache-concept already has type concept"
+      "ERROR: work/cache-concept already has type concept"
     ]
   },
   "retype-unchanged:json": {
@@ -778,7 +778,7 @@
     "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "cannot approve work/old-spike: the entry is archived"
+      "ERROR: cannot approve work/old-spike: the entry is archived"
     ]
   },
   "approve-archived:json": {
@@ -806,7 +806,7 @@
     "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "the replacement is not an entry on shelf \"work\""
+      "ERROR: the replacement is not an entry on shelf \"work\""
     ]
   },
   "archive-foreign-replacement:json": {
@@ -834,7 +834,7 @@
     "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "tag \"setup\" already exists"
+      "ERROR: tag \"setup\" already exists"
     ]
   },
   "tag-add-duplicate:json": {
@@ -848,7 +848,7 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "usage: library add <type> <id> [--shelf <name>] [--origin agent] < entry.md"
+      "ERROR: usage: library add <type> <id> [--shelf <name>] [--origin agent] < entry.md"
     ]
   },
   "usage-add-missing-id:json": {
@@ -1040,7 +1040,7 @@
     "exitCode": 3,
     "stdout": [],
     "stderr": [
-      "cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts"
+      "ERROR: cannot retype work/jane-doe: work/list-ports, work/login-fails and work/platform-sync name it in contacts"
     ]
   },
   "new-types-retype-named-contact:json": {
