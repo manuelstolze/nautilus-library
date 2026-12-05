@@ -227,7 +227,7 @@ describe("shelf commands", () => {
     assert.deepEqual(listEntries(empty, { stale: false, months: 6 }, fixedDate).entries, []);
     assert.deepEqual(checkLibrary(empty).result, {
       errors: [],
-      warnings: ["no shelves; create one with `init <name>`"],
+      warnings: ["no shelves; create one with `init <name> <path>`"],
     });
   });
 

@@ -282,7 +282,7 @@ export const COMMANDS: CommandSpec[] = [
     summary: "Creates or registers a shelf as its own Git repository.",
     arguments: positionalSchema([
       { ...text("the shelf name, lowercase kebab-case"), title: "name" },
-      { ...text("the shelf folder"), title: "path" },
+      { ...text("the shelf folder, outside the Library root; a relative path resolves against the current directory"), title: "path" },
     ]),
     options: optionsSchema({ default: flag("make this shelf the default") }),
     output: {

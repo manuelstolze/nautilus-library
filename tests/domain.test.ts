@@ -289,7 +289,7 @@ describe("domain validation", () => {
   test("warns when there are no shelves", () => {
     assert.deepEqual(validateLibrary(snapshot([]), () => ({ insideEntries: false, exists: false })), {
       errors: [],
-      warnings: ["no shelves; create one with `init <name>`"],
+      warnings: ["no shelves; create one with `init <name> <path>`"],
     });
   });
 

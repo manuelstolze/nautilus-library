@@ -190,7 +190,7 @@ describe("Library check", () => {
     const empty = capture(() => main(["check", "--json"], root));
     assert.equal(empty.result, 0);
     assert.deepEqual(JSON.parse(empty.output.join("\n")).warnings, [
-      "no shelves; create one with `init <name>`",
+      "no shelves; create one with `init <name> <path>`",
     ]);
   });
 
