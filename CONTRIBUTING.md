@@ -145,7 +145,7 @@ Approval, small fixes, and archiving follow [rule I of the constitution](./CONST
 
 ## Skills
 
-The Library owns its copy of the engineering skills in `.agents/skills/engineering/`, as the [shared skill layout](./docs/conventions.md#skill-layout) sets out: a change to one may start in any module, and the same change follows in every other module's copy. The Library has not adopted `newspaper-code-structure` yet.
+The Library owns its copy of the engineering skills in `.agents/skills/engineering/`, as the [shared skill layout](./docs/conventions.md#skill-layout) sets out: a change to one may start in any module, and the same change follows in every other module's copy. Code follows [`newspaper-code-structure`](./.agents/skills/engineering/newspaper-code-structure/SKILL.md), and tests follow [`testing-boundaries`](./.agents/skills/engineering/testing-boundaries/SKILL.md).
 
 To add the `.claude/skills/` link for a new skill, run this from the repository root:
 
