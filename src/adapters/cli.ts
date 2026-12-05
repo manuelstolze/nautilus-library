@@ -182,12 +182,10 @@ function parseOrigin(value: string | undefined, message: string): "agent" | unde
   return value;
 }
 
-/** A write command that takes only `<id|shelf/id>` and its options. */
+/** A write command that takes only `<id|shelf/id>`; its own options are read by its parse hook. */
 function entryCommand(scanned: Scanned, options: Options): void {
   if (scanned.positional.length !== 1) throw usageError(options.command);
   options.id = scanned.positional[0];
-  options.section = scanned.values.get("section");
-  options.replacedBy = scanned.values.get("replaced-by");
 }
 
 /** `shelf create` and `shelf clone`: a name and the required `--path` and `--remote`. */
@@ -398,6 +396,7 @@ export const COMMANDS: CommandSpec[] = [
     errors: [...ENTRY_ERRORS, ...WRITE_ERRORS],
     parse: (scanned, options) => {
       entryCommand(scanned, options);
+      options.section = scanned.values.get("section");
       options.smallFix = scanned.flags.has("small-fix");
     },
   },
@@ -434,7 +433,10 @@ export const COMMANDS: CommandSpec[] = [
     options: optionsSchema({ "replaced-by": text("the entry on the same shelf that replaces it"), shelf: WRITE_SHELF_OPTION }),
     output: { type: "object", fields: WRITE_FIELDS },
     errors: [...ENTRY_ERRORS, ...WRITE_ERRORS],
-    parse: entryCommand,
+    parse: (scanned, options) => {
+      entryCommand(scanned, options);
+      options.replacedBy = scanned.values.get("replaced-by");
+    },
   },
   {
     name: "tag",
