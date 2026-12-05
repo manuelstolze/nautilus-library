@@ -72,14 +72,13 @@ function environment(libraryRoot = root): LibraryEnvironment {
       const git = new GitCli(name, path);
       return { git, store: new FileStore(libraryRoot, name, path, shelves, () => git.isRepository()) };
     },
-    hasLegacyData: () => registry.hasLegacyData(),
   };
 }
 
 function makeFixture(): void {
   temporary = mkdtempSync(join(tmpdir(), "library-test-"));
   root = join(temporary, "library");
-  workPath = join(root, "local/shelves/work");
+  workPath = join(temporary, "work-shelf");
   write("templates/tags.toml", 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
   registerShelf("work", workPath, true);
   write("tags.toml", readFileSync(join(root, "templates/tags.toml"), "utf8"), workPath);
@@ -162,7 +161,7 @@ describe("Library check", () => {
     write("entries/private-entry.md", entryMarkdown("reference", "Private Entry"), privatePath);
     write("entries/cross-link.md", entryMarkdown("reference", "Cross Link", { tags: ["secret"] }).replace(
       "## Source\nContent for Source.",
-      "## Source\n[Private](../../../../../private-shelf/entries/private-entry.md)",
+      "## Source\n[Private](../../private-shelf/entries/private-entry.md)",
     ), workPath);
     write("entries/symlink-link.md", entryMarkdown("reference", "Symlink Link").replace(
       "## Source\nContent for Source.",
@@ -177,7 +176,7 @@ describe("Library check", () => {
     assert.ok(result.result.errors.every((error) => !error.includes(temporary)));
   });
 
-  test("reports missing shelves and warns about no shelves and legacy data", () => {
+  test("reports missing shelves, warns about no shelves, and ignores a data folder", () => {
     const privatePath = join(temporary, "private-shelf");
     new ShelfRegistryFile(root).register("private", privatePath, false);
     const check = capture(() => main(["check", "--shelf", "private"], root));
@@ -191,8 +190,7 @@ describe("Library check", () => {
     const empty = capture(() => main(["check", "--json"], root));
     assert.equal(empty.result, 0);
     assert.deepEqual(JSON.parse(empty.output.join("\n")).warnings, [
-      "no shelves; create one with `init <name>`",
-      "legacy data is not used; move entries to a shelf and register it with `init <name> <path>`",
+      "no shelves; create one with `init <name> <path>`",
     ]);
   });
 
@@ -236,9 +234,10 @@ describe("Library commands", () => {
       shelves: new Map([["work", realpathSync(externalShelf)]]),
     });
 
-    const privateShelf = capture(() => main(["init", "private"], integrationRoot));
+    const privateShelfPath = join(temporary, "private-init-shelf");
+    const privateShelf = capture(() => main(["init", "private", privateShelfPath], integrationRoot));
     assert.equal(privateShelf.result, 0);
-    assert.ok(existsSync(join(integrationRoot, "local/shelves/private/.git")));
+    assert.ok(existsSync(join(privateShelfPath, ".git")));
     assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: integrationRoot, encoding: "utf8" }), "");
 
     const registryFile = join(integrationRoot, "local/shelves.toml");
@@ -312,6 +311,38 @@ function runCli(args: string[], options: { environment?: LibraryEnvironment; std
   );
   return { exitCode: result, stdout: output.join("\n"), stderr: errors.join("\n") };
 }
+
+describe("shelves inside the Library root", () => {
+  test("shelves flags only the inside shelf, warns once, and find and add still work on it", () => {
+    const insidePath = join(root, "local/inside");
+    registerShelf("inside", insidePath);
+    for (const [key, value] of [["user.name", "Test"], ["user.email", "test@example.invalid"], ["commit.gpgsign", "false"]]) {
+      execFileSync("git", ["-C", insidePath, "config", key, value]);
+    }
+    write("tags.toml", 'setup = "Installing tools."\n', insidePath);
+    write("entries/inside-note.md", entryMarkdown("reference", "Inside Note"), insidePath);
+
+    const json = runCli(["shelves", "--json"]);
+    assert.equal(json.exitCode, 0);
+    assert.deepEqual(JSON.parse(json.stdout).shelves, [
+      { name: "work", default: true, entries: 5, status: "ok", inside_library_root: false },
+      { name: "inside", default: false, entries: 1, status: "ok", inside_library_root: true },
+    ]);
+
+    const text = runCli(["shelves"]);
+    assert.equal(text.exitCode, 0);
+    assert.equal(text.stderr, "WARNING: shelf inside lies inside the Library root; a shelf must lie outside it");
+
+    const found = runCli(["find", "Inside", "--shelf", "inside", "--json"]);
+    assert.equal(found.exitCode, 0);
+    assert.deepEqual(JSON.parse(found.stdout).entries.map((entry: { id: string }) => entry.id), ["inside-note"]);
+    const added = runCli(["add", "how-to", "inside-setup", "--shelf", "inside"], {
+      stdin: entryMarkdown("how-to", "Inside Setup", { tags: ["setup"] }),
+    });
+    assert.equal(added.exitCode, 0, added.stderr);
+    assert.equal(added.stdout, "inside/inside-setup · draft");
+  });
+});
 
 describe("library command", () => {
   test("runs through a symbolic link from another folder like the script", () => {

@@ -164,7 +164,7 @@ describe("add", () => {
     assertNothingWritten({ store: work, git: workGit });
 
     const empty = addEntry(new FakeEnvironment(), NO_STDIN, { type: "how-to", id: "node-setup" });
-    assert.deepEqual(empty, stopped("shelf-not-found", "no default shelf; create one with `init <name>` or use --shelf <name>"));
+    assert.deepEqual(empty, stopped("shelf-not-found", "no default shelf; create one with `init <name> <path>` or use --shelf <name>"));
   });
 
   test("exits 4 for a shelf that is not a Git repository and 2 for a missing shelf", () => {

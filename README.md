@@ -50,7 +50,7 @@ The Bridge looks up knowledge in the Library while it specifies a change, and wo
 - Each shelf has its own `tags.toml`. Tags on one shelf do not apply to another shelf.
 - Any entry can name people in `contacts`, a list of IDs of `contact` entries on its own shelf. A `meeting` needs a `date`, such as `2026-11-16`, and names people without a contact entry in `attendees`. Meetings never go stale. A snippet's *Code* section holds a fenced code block.
 - Contact details are personal data. They stay on your local shelves, which have no remote unless you add one.
-- A shelf is a separate local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. A shelf can be anywhere on disk.
+- A shelf is a separate local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. A shelf can be anywhere on disk outside the Library root.
 
 ```markdown
 ---
@@ -86,7 +86,7 @@ library show <id|shelf/id> [--section <name>] [--shelf <name>]
 library list [--status <status>] [--stale [months]] [--shelf <name>] [--origin agent] [--sort created]
 library check [--shelf <name>]
 library shelves [--json]
-library init <name> [path] [--default]
+library init <name> <path> [--default]
 library add <type> <id> [--shelf <name>] [--origin agent] < entry.md
 library edit <id|shelf/id> [--section <name>] [--small-fix] [--shelf <name>] < content.md
 library retype <id|shelf/id> <type> [--date <YYYY-MM-DD>] [--shelf <name>] < body.md
@@ -97,7 +97,7 @@ library describe --json   # every command, its options and output, and every err
 library --version         # add --json for {"module": "library", "version": "…"}
 ```
 
-Find and list print qualified IDs such as `work/node-setup`. Add `--json` when another tool reads a result; JSON keeps `id` bare and adds `shelf`. A bare ID works with `show` when it occurs on one shelf. Use `<shelf>/<id>` when it is not unique. Each line in `shelves` reports the shelf name, default status, entry count, and Git status. No command prints a shelf path.
+Find and list print qualified IDs such as `work/node-setup`. Add `--json` when another tool reads a result; JSON keeps `id` bare and adds `shelf`. A bare ID works with `show` when it occurs on one shelf. Use `<shelf>/<id>` when it is not unique. Each line in `shelves` reports the shelf name, default status, entry count, and Git status; with `--json`, `inside_library_root` says whether the shelf lies inside the Library root. No command prints a shelf path.
 
 `add`, `edit`, `retype`, `approve`, `archive`, and `tag add` write entries and tags. Each checks the result first and writes nothing when there are errors. It then commits only the file it changed on its shelf and prints `<shelf>/<id> · <status>`. Content comes from stdin. `edit --small-fix` keeps an entry's status; other edits and `retype` set an approved entry back to `draft`. See [docs/structure.md](docs/structure.md#the-library-command) for refusals and commit messages.
 
@@ -118,17 +118,17 @@ npm ci
 mkdir -p ~/.local/bin
 ln -sf "$PWD/bin/library.js" ~/.local/bin/library
 library --version
-library init private
+library init example ~/library/example   # example path; any folder outside the Library root
 npm run check
 ```
 
 The link puts the `library` command on `PATH` when `~/.local/bin` is on it, whichever Node version nvm has active; do not use `npm link`. Link it once per machine. The command runs with plain Node and works from any folder.
 
-`init <name>` creates a shelf at `local/shelves/<name>/` and registers it in the ignored `local/shelves.toml`. The first shelf becomes the default. Use `--default` to choose another default. Or give `init` an absolute or Library-root-relative path. It creates a Git repository, `entries/`, and starter `tags.toml` only when needed. It never overwrites a file and does not commit. A shelf that already has its own Git repository is only registered.
+`init <name> <path>` creates a shelf at `<path>` and registers its absolute path in the ignored `local/shelves.toml`. The path is required, and a relative path resolves against the current directory. A shelf never lies inside the Library root: `init` refuses such a path, and `library shelves` warns about a registered shelf that does. The first shelf becomes the default. Use `--default` to choose another default. It creates a Git repository, `entries/`, and starter `tags.toml` only when needed. It never overwrites a file and does not commit. A shelf that already has its own Git repository is only registered.
 
 Use `library shelves` to see shelf names, entry counts, and status. Use `--shelf <name>` on `find`, `list`, `show`, and `check` to limit a command to one shelf. The commands never print shelf paths.
 
-The Library starts empty. Ask the `library` skill to draft entries, or pipe an entry written from `templates/` to `add`. Each shelf has no remote by default, so back it up yourself. The old `data/` folder is not used. If it exists, `check` warns. Move entries by hand, register the folder with `init <name> <path>`, then remove `data/` when it is empty.
+The Library starts empty. Ask the `library` skill to draft entries, or pipe an entry written from `templates/` to `add`. Each shelf has no remote by default, so back it up yourself.
 
 Skills live in `.agents/skills/`. Claude Code uses the tracked relative links in
 `.claude/skills/`. To add a link for a new skill, run this from the repository root:

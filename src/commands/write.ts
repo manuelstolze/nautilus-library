@@ -58,7 +58,7 @@ export function shelfProblem(shelf: LoadedShelf): LibraryError | undefined {
 export function writableShelf(environment: LibraryEnvironment, name?: string): { shelf?: LoadedShelf; error?: LibraryError } {
   const selected = name ?? environment.registry.read().default;
   if (!selected) {
-    return { error: new LibraryError("shelf-not-found", "no default shelf; create one with `init <name>` or use --shelf <name>") };
+    return { error: new LibraryError("shelf-not-found", "no default shelf; create one with `init <name> <path>` or use --shelf <name>") };
   }
   const selection = loadShelves(environment, selected);
   if (selection.error) return { error: selection.error };

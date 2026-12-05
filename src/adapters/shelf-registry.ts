@@ -14,10 +14,6 @@ function isInside(folder: string, path: string): boolean {
   return offset === "" || (offset !== ".." && !offset.startsWith(`..${sep}`) && !isAbsolute(offset));
 }
 
-function isStrictlyInside(folder: string, path: string): boolean {
-  return isInside(folder, path) && resolve(folder) !== resolve(path);
-}
-
 function canonicalPath(path: string): string {
   const absolute = resolve(path);
   let existing = absolute;
@@ -33,10 +29,13 @@ function canonicalPath(path: string): string {
 
 export class ShelfRegistryFile implements ShelfRegistryPort {
   private readonly root: string;
+  private readonly cwd: string;
   private readonly registryPath: string;
 
-  constructor(root: string) {
+  /** A relative shelf path resolves against `cwd`, the folder the command runs in, never against the Library root. */
+  constructor(root: string, cwd = process.cwd()) {
     this.root = canonicalPath(root);
+    this.cwd = resolve(cwd);
     this.registryPath = join(this.root, "local", "shelves.toml");
   }
 
@@ -84,18 +83,12 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
     }
   }
 
-  resolvePath(path?: string, name?: string): ResolvedShelfPath {
-    if (path === undefined && !name) throw new LibraryError("usage", "a shelf name is required when no path is given");
-    const absolutePath = canonicalPath(resolve(this.root, path ?? join("local", "shelves", name!)));
-    const localPath = canonicalPath(join(this.root, "local"));
-    return {
-      path: absolutePath,
-      insideLibrary: isInside(this.root, absolutePath),
-      insideLocal: isStrictlyInside(localPath, absolutePath),
-    };
+  resolvePath(path: string): ResolvedShelfPath {
+    const absolutePath = canonicalPath(resolve(this.cwd, path));
+    return { path: absolutePath, insideLibrary: this.insideRoot(absolutePath) };
   }
 
-  hasLegacyData(): boolean {
-    return existsSync(join(this.root, "data"));
+  insideRoot(path: string): boolean {
+    return isInside(this.root, canonicalPath(path));
   }
 }

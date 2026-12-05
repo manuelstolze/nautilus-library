@@ -181,10 +181,7 @@ export function validateLibrary(snapshot: Snapshot, linkFacts: LinkFacts): Check
   const errors = snapshot.shelves.flatMap((shelf) => shelf.loadErrors);
   const warnings: string[] = [];
   if (snapshot.shelves.length === 0) {
-    warnings.push("no shelves; create one with `init <name>`");
-  }
-  if (snapshot.hasLegacyData) {
-    warnings.push("legacy data is not used; move entries to a shelf and register it with `init <name> <path>`");
+    warnings.push("no shelves; create one with `init <name> <path>`");
   }
 
   for (const shelf of snapshot.shelves) {

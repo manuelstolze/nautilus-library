@@ -108,7 +108,7 @@ A topic from the tag list of the entry's own shelf. Tags on one shelf do not app
 _Avoid_: Label, category
 
 **Shelf**:
-An independent set of entries and tags in its own local Git repository, named by the owner, for example `work`.
+An independent set of entries and tags in its own local Git repository, named by the owner, for example `work`. A shelf never lies inside the Library's own repository.
 _Avoid_: store, scope, space
 
 **Default shelf**:

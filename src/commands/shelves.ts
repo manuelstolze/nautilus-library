@@ -5,6 +5,8 @@ export type ShelfInfo = {
   default: boolean;
   entries: number;
   status: "ok" | "missing" | "not a Git repository";
+  /** Whether the shelf's registered path is the Library root or lies inside it; the shelf stays usable. */
+  inside_library_root: boolean;
 };
 
 export type ShelvesResult = { shelves: ShelfInfo[]; exitCode: number };
@@ -18,6 +20,7 @@ export function listShelves(environment: LibraryEnvironment): ShelvesResult {
       default: registry.default === name,
       entries: snapshot.entries.length,
       status: snapshot.status === "not-git" ? "not a Git repository" : snapshot.status,
+      inside_library_root: environment.registry.insideRoot(path),
     };
   });
   return { shelves, exitCode: 0 };

@@ -13,7 +13,7 @@ export type InitResult = {
 
 export function initializeShelf(
   environment: LibraryEnvironment,
-  options: { name: string; path?: string; makeDefault: boolean },
+  options: { name: string; path: string; makeDefault: boolean },
 ): InitResult {
   const created: string[] = [];
   const failed = (code: "usage" | "refused" | "external", message: string, alreadyRegistered = false): InitResult => {
@@ -22,11 +22,8 @@ export function initializeShelf(
     return { shelf: options.name, created, error, exitCode: exitCodeOf(code), alreadyRegistered };
   };
   const registry = environment.registry.read();
-  const resolved = environment.registry.resolvePath(options.path, options.name);
-  const invalid = validateShelfRegistration(options.name, resolved.path, registry, {
-    insideLibrary: resolved.insideLibrary,
-    insideLocal: resolved.insideLocal,
-  });
+  const resolved = environment.registry.resolvePath(options.path);
+  const invalid = validateShelfRegistration(options.name, resolved.path, registry, { insideLibrary: resolved.insideLibrary });
   if (invalid) return failed(isShelfName(options.name) ? "refused" : "usage", invalid);
 
   const alreadyRegistered = registry.shelves.get(options.name) === resolved.path;

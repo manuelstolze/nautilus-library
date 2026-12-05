@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { parseArgs } from "../src/adapters/cli.ts";
+import { describeModule, parseArgs } from "../src/adapters/cli.ts";
 import { checkLibrary } from "../src/commands/check.ts";
 import { findEntries } from "../src/commands/find.ts";
 import { initializeShelf } from "../src/commands/init.ts";
@@ -11,6 +11,7 @@ import { LibraryError } from "../src/domain/errors.ts";
 import { FakeEnvironment } from "./fakes/fake-environment.ts";
 import { FakeGit } from "./fakes/fake-git.ts";
 import { MemoryStore } from "./fakes/memory-store.ts";
+import { main } from "../scripts/library.ts";
 
 const sectionsByType: Record<string, string[]> = {
   concept: ["What it is", "How it works", "Related"],
@@ -226,7 +227,7 @@ describe("shelf commands", () => {
     assert.deepEqual(listEntries(empty, { stale: false, months: 6 }, fixedDate).entries, []);
     assert.deepEqual(checkLibrary(empty).result, {
       errors: [],
-      warnings: ["no shelves; create one with `init <name>`"],
+      warnings: ["no shelves; create one with `init <name> <path>`"],
     });
   });
 
@@ -247,10 +248,23 @@ describe("shelf commands", () => {
     assert.equal(checked.exitCode, 3);
     assert.deepEqual(checked.result.errors, ["private: shelf is missing", "notes: shelf is not a Git repository"]);
     assert.deepEqual(listShelves(environment).shelves, [
-      { name: "work", default: true, entries: 1, status: "ok" },
-      { name: "private", default: false, entries: 0, status: "missing" },
-      { name: "notes", default: false, entries: 0, status: "not a Git repository" },
+      { name: "work", default: true, entries: 1, status: "ok", inside_library_root: false },
+      { name: "private", default: false, entries: 0, status: "missing", inside_library_root: false },
+      { name: "notes", default: false, entries: 0, status: "not a Git repository", inside_library_root: false },
     ]);
+  });
+
+  test("shelves flags a shelf registered inside the Library root and keeps it usable", () => {
+    const environment = new FakeEnvironment();
+    const inside = new MemoryStore("inside");
+    put(inside, "alpha", entry("how-to", "alpha"));
+    environment.addShelf("outside", "/shelves/outside");
+    environment.addShelf("inside", "/library/local/inside", inside);
+    assert.deepEqual(listShelves(environment).shelves.map((shelf) => [shelf.name, shelf.inside_library_root]), [
+      ["outside", false],
+      ["inside", true],
+    ]);
+    assert.deepEqual(findEntries(environment, { all: false, shelf: "inside" }).entries.map((found) => found.id), ["alpha"]);
   });
 
   test("init creates missing parts and keeps a second run unchanged", () => {
@@ -298,6 +312,8 @@ describe("shelf commands", () => {
       { name: "work", path: "/tmp/other", seed: [["work", "/tmp/work"]] as const },
       { name: "private", path: "/tmp/work", seed: [["work", "/tmp/work"]] as const },
       { name: "private", path: "/library/src/x" },
+      { name: "private", path: "/library" },
+      { name: "private", path: "/library/local/work" },
     ];
     for (const item of cases) {
       const environment = new FakeEnvironment();
@@ -306,10 +322,45 @@ describe("shelf commands", () => {
       const result = initializeShelf(environment, { name: item.name, path: item.path, makeDefault: false });
       assert.equal(result.exitCode, item.name === "Work" ? 1 : 3);
       assert.equal(result.error?.code, item.name === "Work" ? "usage" : "refused");
+      if (item.path.startsWith("/library")) assert.equal(result.error?.message, "a shelf must not lie inside the Library root");
       assert.equal(environment.registry.registerCalls, 0);
       assert.deepEqual(environment.registry.read(), before);
       assert.equal(environment.stores.size, 0);
     }
+  });
+
+  test("init without a path fails with usage, names <path>, and changes nothing", () => {
+    for (const json of [false, true]) {
+      const environment = new FakeEnvironment();
+      const lines: string[] = [];
+      const originalLog = console.log;
+      const originalError = console.error;
+      console.log = (...values: unknown[]) => lines.push(values.map(String).join(" "));
+      console.error = (...values: unknown[]) => lines.push(values.map(String).join(" "));
+      let exitCode: number;
+      try {
+        exitCode = main(json ? ["init", "work", "--json"] : ["init", "work"], "/library", new Date(), { readStdin: () => "" }, environment);
+      } finally {
+        console.log = originalLog;
+        console.error = originalError;
+      }
+      assert.equal(exitCode, 1);
+      const output = lines.join("\n");
+      if (json) assert.equal(JSON.parse(output).error.code, "usage");
+      assert.match(output, /<path>/);
+      assert.equal(environment.registry.registerCalls, 0);
+      assert.equal(environment.registry.state.shelves.size, 0);
+      assert.equal(environment.stores.size, 0);
+      assert.equal(environment.repositories.size, 0);
+    }
+    assert.throws(() => parseArgs(["init", "work"]), (error: unknown) => error instanceof LibraryError && error.code === "usage");
+  });
+
+  test("describe lists the init name and path as required", () => {
+    const init = describeModule({ module: "library", version: "0.0.0" }).commands.find((command) => command.name === "init")!;
+    assert.equal(init.usage, "<name> <path> [--default]");
+    assert.equal(init.arguments.minItems, 2);
+    assert.equal(init.arguments.maxItems, 2);
   });
 
   test("init does not register a shelf when creation fails", () => {

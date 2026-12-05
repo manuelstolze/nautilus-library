@@ -27,7 +27,7 @@ When a command fails, it writes nothing unless the error says otherwise. With `-
 
 ## First use
 
-Run `shelves` to see the registered shelves. If there are none, offer to create one with `init <name>` and ask the owner for the shelf name before running it. The first shelf becomes the default. Do not initialize a shelf without the owner's name.
+Run `shelves` to see the registered shelves. If there are none, offer to create one with `init <name> <path>` and ask the owner for the shelf name and its folder before running it. The folder must lie outside the Library root; a relative path resolves against the current directory. The first shelf becomes the default. Do not initialize a shelf without the owner's name and folder.
 
 ## Find and read
 

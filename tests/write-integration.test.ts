@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
+import { ShelfRegistryFile } from "../src/adapters/shelf-registry.ts";
 import { main } from "../scripts/library.ts";
 
 let temporary: string;
@@ -13,7 +14,7 @@ let shelf: string;
 beforeEach(() => {
   temporary = mkdtempSync(join(tmpdir(), "library-integration-"));
   root = join(temporary, "library");
-  shelf = join(root, "local/shelves/work");
+  shelf = join(temporary, "shelves/work");
   mkdirSync(join(root, "templates"), { recursive: true });
   writeFileSync(join(root, "templates/tags.toml"), 'setup = "Installing tools."\n');
 });
@@ -66,7 +67,7 @@ const ENTRY = [
 ].join("\n");
 
 test("add, edit --small-fix, approve, and archive each commit one file through the CLI", () => {
-  assert.equal(run(["init", "work"]).exitCode, 0);
+  assert.equal(run(["init", "work", shelf]).exitCode, 0);
   git("config", "user.name", "Test");
   git("config", "user.email", "test@example.invalid");
   git("config", "commit.gpgsign", "false");
@@ -102,7 +103,7 @@ test("add, edit --small-fix, approve, and archive each commit one file through t
 });
 
 test("a failed commit keeps the file, exits 4, and names the commit without a path", () => {
-  assert.equal(run(["init", "work"]).exitCode, 0);
+  assert.equal(run(["init", "work", shelf]).exitCode, 0);
   git("config", "user.name", "Test");
   git("config", "user.email", "test@example.invalid");
   git("config", "commit.gpgsign", "false");
@@ -128,4 +129,21 @@ test("a failed commit keeps the file, exits 4, and names the commit without a pa
     readFileSync(join(shelf, "entries/node-setup.md"), "utf8"),
     ENTRY.replace("tags: setup\n---", "tags: setup\ncreated: 2026-11-17\n---"),
   );
+});
+
+test("init resolves a relative path against the current directory and registers it as absolute", () => {
+  const folder = join(temporary, "projects");
+  mkdirSync(folder);
+  const previous = process.cwd();
+  process.chdir(folder);
+  try {
+    assert.equal(run(["init", "work", "../data/work"]).exitCode, 0);
+  } finally {
+    process.chdir(previous);
+  }
+  const expected = join(realpathSync(temporary), "data/work");
+  assert.ok(existsSync(join(expected, ".git")));
+  assert.equal(existsSync(join(root, "data")), false);
+  assert.deepEqual(new ShelfRegistryFile(root).read().shelves, new Map([["work", expected]]));
+  assert.ok(readFileSync(join(root, "local/shelves.toml"), "utf8").includes(`work = ${JSON.stringify(expected)}`));
 });

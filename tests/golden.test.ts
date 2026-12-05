@@ -16,10 +16,10 @@ type FixtureOptions = {
   longEntry?: boolean;
   errors?: boolean;
   noStarterTags?: boolean;
-  legacyData?: boolean;
   newTypes?: boolean;
   newTypeErrors?: boolean;
   metadata?: boolean;
+  insideShelf?: boolean;
 };
 
 const GOLDEN_PATH = new URL("./golden/outputs.json", import.meta.url);
@@ -54,15 +54,15 @@ const CASES: Case[] = [
   { name: "check-errors", args: ["check"], fixture: { errors: true } },
   { name: "check-warnings", args: ["check"], fixture: { longEntry: true } },
   { name: "check-no-shelves", args: ["check"], fixture: { noShelves: true } },
-  { name: "check-legacy-data", args: ["check"], fixture: { noShelves: true, legacyData: true } },
   { name: "check-missing-shelf", args: ["check"], fixture: { missingPrivate: true } },
   { name: "check-unknown-shelf", args: ["check", "--shelf", "other"] },
   { name: "shelves-list", args: ["shelves"] },
   { name: "shelves-json", args: ["shelves", "--json"] },
   { name: "shelves-empty", args: ["shelves"], fixture: { noShelves: true } },
-  { name: "init-from-scratch", args: ["init", "work"], fixture: { noShelves: true } },
-  { name: "init-already-registered", args: ["init", "work"] },
-  { name: "init-missing-starter-tags", args: ["init", "work"], fixture: { noShelves: true, noStarterTags: true } },
+  { name: "shelves-inside-root", args: ["shelves"], fixture: { insideShelf: true } },
+  { name: "init-from-scratch", args: ["init", "work", "$SHELVES/work"], fixture: { noShelves: true } },
+  { name: "init-already-registered", args: ["init", "work", "$SHELVES/work"] },
+  { name: "init-missing-starter-tags", args: ["init", "work", "$SHELVES/work"], fixture: { noShelves: true, noStarterTags: true } },
   { name: "usage-unknown-command", args: ["unknown"] },
   { name: "usage-missing-show-id", args: ["show"] },
   { name: "usage-init-missing-name", args: ["init"] },
@@ -136,15 +136,15 @@ function write(root: string, path: string, content: string): void {
   writeFileSync(fullPath, content, "utf8");
 }
 
-function makeFixture(options: FixtureOptions = {}): { root: string; shelfPaths: string[] } {
+function makeFixture(options: FixtureOptions = {}): { root: string; shelves: string; shelfPaths: string[] } {
   temporary = mkdtempSync(join(tmpdir(), "library-golden-"));
   const root = join(temporary, "library");
+  const shelves = join(temporary, "shelves");
   const shelfPaths: string[] = [];
   if (!options.noStarterTags) write(root, "templates/tags.toml", 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
-  if (options.legacyData) mkdirSync(join(root, "data"), { recursive: true });
-  if (options.noShelves) return { root, shelfPaths };
+  if (options.noShelves) return { root, shelves, shelfPaths };
 
-  const workPath = join(root, "local/shelves/work");
+  const workPath = join(shelves, "work");
   shelfPaths.push(workPath);
   mkdirSync(workPath, { recursive: true });
   execFileSync("git", ["init", "--quiet", workPath]);
@@ -153,7 +153,7 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelfPaths: 
   }
   const registry = new ShelfRegistryFile(root);
   registry.register("work", workPath, true);
-  write(root, "local/shelves/work/tags.toml", options.errors ? "not valid TOML = [\n" : 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
+  write(shelves, "work/tags.toml", options.errors ? "not valid TOML = [\n" : 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
   const workEntries: Array<[string, string]> = [
     ["alpha-setup", entry("how-to", "Install Widget", {
       status: "approved", reviewed: "2025-09-14", systems: ["platform"], repositories: ["client-lib"],
@@ -197,41 +197,50 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelfPaths: 
       }, sectionsByType.reference)],
     );
   }
-  for (const [id, content] of workEntries) write(root, `local/shelves/work/entries/${id}.md`, content);
-  write(root, "local/shelves/work/entries/subfolder/note.md", "A relative link target in a subfolder.\n");
+  for (const [id, content] of workEntries) write(shelves, `work/entries/${id}.md`, content);
+  write(shelves, "work/entries/subfolder/note.md", "A relative link target in a subfolder.\n");
   if (options.longEntry) {
-    write(root, "local/shelves/work/entries/long-reference.md", `${entry("reference", "Long Reference", {}, sectionsByType.reference)}${"Extra line.\n".repeat(160)}`);
+    write(shelves, "work/entries/long-reference.md", `${entry("reference", "Long Reference", {}, sectionsByType.reference)}${"Extra line.\n".repeat(160)}`);
   }
   if (options.errors) {
-    write(root, "local/shelves/work/entries/broken-fields.md", "---\ntype: concept\ntype: reference\nstatus: paused\nextra: value\n---\n\n## Unknown\nText.\n");
-    write(root, "local/shelves/work/entries/Bad_ID.md", entry("invalid", "Bad ID", { summary: "", tags: ["undefined"] }));
-    write(root, "local/shelves/work/entries/notes.txt", "not a Markdown entry\n");
-    write(root, "local/shelves/work/entries/missing-frontmatter.md", "# Missing frontmatter\n");
+    write(shelves, "work/entries/broken-fields.md", "---\ntype: concept\ntype: reference\nstatus: paused\nextra: value\n---\n\n## Unknown\nText.\n");
+    write(shelves, "work/entries/Bad_ID.md", entry("invalid", "Bad ID", { summary: "", tags: ["undefined"] }));
+    write(shelves, "work/entries/notes.txt", "not a Markdown entry\n");
+    write(shelves, "work/entries/missing-frontmatter.md", "# Missing frontmatter\n");
   }
 
-  const privatePath = join(root, "local/shelves/private");
+  const privatePath = join(shelves, "private");
   shelfPaths.push(privatePath);
   registry.register("private", privatePath, false);
   if (!options.missingPrivate) {
     mkdirSync(privatePath, { recursive: true });
     if (!options.notGitPrivate) execFileSync("git", ["init", "--quiet", privatePath]);
-    write(root, "local/shelves/private/tags.toml", 'private = "Private knowledge."\n');
-    write(root, "local/shelves/private/entries/alpha-setup.md", entry("reference", "Private Install Widget", {}, sectionsByType.reference));
-    write(root, "local/shelves/private/entries/private-entry.md", entry("reference", "Private Entry", {}, sectionsByType.reference));
+    write(shelves, "private/tags.toml", 'private = "Private knowledge."\n');
+    write(shelves, "private/entries/alpha-setup.md", entry("reference", "Private Install Widget", {}, sectionsByType.reference));
+    write(shelves, "private/entries/private-entry.md", entry("reference", "Private Entry", {}, sectionsByType.reference));
     if (options.metadata) {
-      write(root, "local/shelves/private/entries/agent-tie.md", entry("reference", "Agent Tie", {
+      write(shelves, "private/entries/agent-tie.md", entry("reference", "Agent Tie", {
         created: "2026-03-20", origin: "agent",
       }, sectionsByType.reference));
     }
     if (options.newTypes) {
-      write(root, "local/shelves/private/entries/jane-doe.md", entry("contact", "Jane Doe", {}, sectionsByType.contact));
-      write(root, "local/shelves/private/entries/private-contact.md", entry("contact", "Private Contact", {}, sectionsByType.contact));
-      write(root, "local/shelves/private/entries/one-on-one.md", entry("meeting", "One-on-one", {
+      write(shelves, "private/entries/jane-doe.md", entry("contact", "Jane Doe", {}, sectionsByType.contact));
+      write(shelves, "private/entries/private-contact.md", entry("contact", "Private Contact", {}, sectionsByType.contact));
+      write(shelves, "private/entries/one-on-one.md", entry("meeting", "One-on-one", {
         date: "2026-03-02", contacts: ["jane-doe"],
       }, sectionsByType.meeting));
     }
   }
-  return { root, shelfPaths };
+  if (options.insideShelf) {
+    const insidePath = join(root, "local/inside");
+    shelfPaths.push(insidePath);
+    mkdirSync(insidePath, { recursive: true });
+    execFileSync("git", ["init", "--quiet", insidePath]);
+    registry.register("inside", insidePath, false);
+    write(insidePath, "tags.toml", 'setup = "Installing tools."\n');
+    write(insidePath, "entries/inside-note.md", entry("reference", "Inside Note", {}, sectionsByType.reference));
+  }
+  return { root, shelves, shelfPaths };
 }
 
 function capture(root: string, shelfPaths: string[], args: string[], stdin = ""): GoldenResult {
@@ -257,9 +266,10 @@ test("matches command output without exposing Library or shelf paths", () => {
   const actual: Record<string, GoldenResult> = {};
   for (const item of CASES) {
     for (const json of [false, true]) {
-      const { root, shelfPaths } = makeFixture(item.fixture);
-      const args = json ? [...item.args, "--json"] : item.args;
-      actual[`${item.name}:${json ? "json" : "text"}`] = capture(root, shelfPaths, args, item.stdin);
+      const { root, shelves, shelfPaths } = makeFixture(item.fixture);
+      const given = item.args.map((arg) => arg.replace("$SHELVES", shelves));
+      const args = json ? [...given, "--json"] : given;
+      actual[`${item.name}:${json ? "json" : "text"}`] = capture(root, [shelves, ...shelfPaths], args, item.stdin);
     }
   }
 

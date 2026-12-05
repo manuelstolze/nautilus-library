@@ -278,12 +278,12 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     name: "init",
-    usage: "<name> [<path>] [--default]",
+    usage: "<name> <path> [--default]",
     summary: "Creates or registers a shelf as its own Git repository.",
-    arguments: positionalSchema(
-      [{ ...text("the shelf name, lowercase kebab-case"), title: "name" }],
-      [{ ...text("the shelf folder; local/shelves/<name> when it is left out"), title: "path" }],
-    ),
+    arguments: positionalSchema([
+      { ...text("the shelf name, lowercase kebab-case"), title: "name" },
+      { ...text("the shelf folder, outside the Library root; a relative path resolves against the current directory"), title: "path" },
+    ]),
     options: optionsSchema({ default: flag("make this shelf the default") }),
     output: {
       type: "object",
@@ -291,9 +291,7 @@ export const COMMANDS: CommandSpec[] = [
     },
     errors: ["usage", "refused", "external"],
     parse: (scanned, options) => {
-      if (scanned.positional.length < 1 || scanned.positional.length > 2) {
-        throw new LibraryError("usage", "init requires a shelf name and accepts one optional path");
-      }
+      if (scanned.positional.length !== 2) throw new LibraryError("usage", "init requires <name> <path>");
       [options.name, options.path] = scanned.positional;
       options.makeDefault = scanned.flags.has("default");
     },
@@ -301,10 +299,15 @@ export const COMMANDS: CommandSpec[] = [
   {
     name: "shelves",
     usage: "",
-    summary: "Lists the registered shelves with default flag, entry count, and status, without paths.",
+    summary: "Lists the registered shelves with default flag, entry count, status, and whether each lies inside the Library root, without paths.",
     arguments: positionalSchema([]),
     options: optionsSchema(),
-    output: { type: "object", fields: { shelves: "each shelf's name, default flag, entry count, and status" } },
+    output: {
+      type: "object",
+      fields: {
+        shelves: "each shelf's name, default flag, entry count, status, and inside_library_root, whether its path is the Library root or lies inside it",
+      },
+    },
     errors: ["usage", "external"],
     parse: noArguments,
   },
@@ -607,6 +610,9 @@ export function renderShelves(result: ShelvesResult, json: boolean): number {
       const count = `${shelf.entries} ${shelf.entries === 1 ? "entry" : "entries"}`;
       console.log(`${shelf.name}${isDefault} · ${count} · ${shelf.status}`);
     }
+    printWarnings(result.shelves
+      .filter((shelf) => shelf.inside_library_root)
+      .map((shelf) => `shelf ${shelf.name} lies inside the Library root; a shelf must lie outside it`));
   }
   return result.exitCode;
 }

@@ -45,9 +45,9 @@ export function moduleInfo(): ModuleInfo {
   return { module: "library", version };
 }
 
-/** Wires the shelf registry, the stores, and Git for the Library at `root`. */
-export function libraryEnvironment(root: string): LibraryEnvironment {
-  const registry = new ShelfRegistryFile(root);
+/** Wires the shelf registry, the stores, and Git for the Library at `root`, run from `cwd`. */
+export function libraryEnvironment(root: string, cwd = process.cwd()): LibraryEnvironment {
+  const registry = new ShelfRegistryFile(root, cwd);
   return {
     registry,
     openShelf(name, path) {
@@ -59,7 +59,6 @@ export function libraryEnvironment(root: string): LibraryEnvironment {
         store: new FileStore(root, name, path, shelves, () => git.isRepository()),
       };
     },
-    hasLegacyData: () => registry.hasLegacyData(),
   };
 }
 
@@ -85,7 +84,7 @@ export function main(
     if (options.command === "init") {
       return renderInit(initializeShelf(environment, {
         name: options.name!,
-        path: options.path,
+        path: options.path!,
         makeDefault: options.makeDefault,
       }), options.json);
     }
