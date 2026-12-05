@@ -48,13 +48,13 @@ export class MemoryStore implements LibraryStore {
         }
       }
     }
-    return {
-      name: this.name,
-      status: this.status,
-      entries,
-      tags: new Set(this.tagsFileExists ? this.tags : []),
-      loadErrors,
-    };
+    const tags = new Set<string>();
+    if (this.tagsFileExists && this.status !== "missing") {
+      const tagsError = this.readTags().error;
+      if (tagsError) loadErrors.push(tagsError);
+      else for (const tag of this.tags) tags.add(tag);
+    }
+    return { name: this.name, status: this.status, entries, tags, loadErrors };
   }
 
   linkTarget(entry: Entry, target: string): LinkFact {
@@ -111,6 +111,7 @@ export class MemoryStore implements LibraryStore {
       return { error: `could not write ${this.name}/${entryFile(id)}: the file already exists` };
     }
     this.entryFiles.set(entryFile(id), raw);
+    this.entriesFolderExists = true;
     this.writes.push(entryFile(id));
     return {};
   }
@@ -120,7 +121,7 @@ export class MemoryStore implements LibraryStore {
     this.tagsText = text;
     this.tagsFileExists = true;
     this.tags.clear();
-    for (const tag of Object.keys(parseToml(text))) this.tags.add(tag);
+    if (!this.readTags().error) for (const tag of Object.keys(parseToml(text))) this.tags.add(tag);
     this.writes.push("tags.toml");
     return {};
   }
