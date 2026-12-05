@@ -19,9 +19,8 @@ export class FakeShelfRegistry implements ShelfRegistryPort {
     return {};
   }
 
-  resolvePath(path?: string, name?: string): ResolvedShelfPath {
-    const given = path ?? name ?? "";
-    const resolved = given.startsWith("/") ? given : `/cwd/${given}`;
+  resolvePath(path: string): ResolvedShelfPath {
+    const resolved = path.startsWith("/") ? path : `/cwd/${path}`;
     return {
       path: resolved,
       insideLibrary: resolved === "/library" || resolved.startsWith("/library/"),

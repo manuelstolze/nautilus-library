@@ -45,9 +45,9 @@ export function moduleInfo(): ModuleInfo {
   return { module: "library", version };
 }
 
-/** Wires the shelf registry, the stores, and Git for the Library at `root`. */
-export function libraryEnvironment(root: string): LibraryEnvironment {
-  const registry = new ShelfRegistryFile(root);
+/** Wires the shelf registry, the stores, and Git for the Library at `root`, run from `cwd`. */
+export function libraryEnvironment(root: string, cwd = process.cwd()): LibraryEnvironment {
+  const registry = new ShelfRegistryFile(root, cwd);
   return {
     registry,
     openShelf(name, path) {

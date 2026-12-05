@@ -44,3 +44,12 @@ test("resolves an absolute path outside the root and ignores the registry direct
     encoding: "utf8",
   }).trim(), "local/shelves.toml");
 });
+
+test("resolves a relative path against the current directory, not the Library root", () => {
+  temporary = mkdtempSync(join(tmpdir(), "shelves-registry-"));
+  const root = join(temporary, "library");
+  const cwd = join(temporary, "elsewhere");
+  const registry = new ShelfRegistryFile(root, cwd);
+  assert.equal(registry.resolvePath("../data/work").path, join(realpathSync(temporary), "data/work"));
+  assert.equal(registry.resolvePath("work").path, join(realpathSync(temporary), "elsewhere/work"));
+});

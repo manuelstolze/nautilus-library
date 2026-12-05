@@ -33,10 +33,13 @@ function canonicalPath(path: string): string {
 
 export class ShelfRegistryFile implements ShelfRegistryPort {
   private readonly root: string;
+  private readonly cwd: string;
   private readonly registryPath: string;
 
-  constructor(root: string) {
+  /** A relative shelf path resolves against `cwd`, the folder the command runs in, never against the Library root. */
+  constructor(root: string, cwd = process.cwd()) {
     this.root = canonicalPath(root);
+    this.cwd = resolve(cwd);
     this.registryPath = join(this.root, "local", "shelves.toml");
   }
 
@@ -84,9 +87,8 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
     }
   }
 
-  resolvePath(path?: string, name?: string): ResolvedShelfPath {
-    if (path === undefined && !name) throw new LibraryError("usage", "a shelf name is required when no path is given");
-    const absolutePath = canonicalPath(resolve(this.root, path ?? join("local", "shelves", name!)));
+  resolvePath(path: string): ResolvedShelfPath {
+    const absolutePath = canonicalPath(resolve(this.cwd, path));
     const localPath = canonicalPath(join(this.root, "local"));
     return {
       path: absolutePath,

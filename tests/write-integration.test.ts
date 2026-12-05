@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
+import { ShelfRegistryFile } from "../src/adapters/shelf-registry.ts";
 import { main } from "../scripts/library.ts";
 
 let temporary: string;
@@ -128,4 +129,21 @@ test("a failed commit keeps the file, exits 4, and names the commit without a pa
     readFileSync(join(shelf, "entries/node-setup.md"), "utf8"),
     ENTRY.replace("tags: setup\n---", "tags: setup\ncreated: 2026-11-17\n---"),
   );
+});
+
+test("init resolves a relative path against the current directory and registers it as absolute", () => {
+  const folder = join(temporary, "projects");
+  mkdirSync(folder);
+  const previous = process.cwd();
+  process.chdir(folder);
+  try {
+    assert.equal(run(["init", "work", "../data/work"]).exitCode, 0);
+  } finally {
+    process.chdir(previous);
+  }
+  const expected = join(realpathSync(temporary), "data/work");
+  assert.ok(existsSync(join(expected, ".git")));
+  assert.equal(existsSync(join(root, "data")), false);
+  assert.deepEqual(new ShelfRegistryFile(root).read().shelves, new Map([["work", expected]]));
+  assert.ok(readFileSync(join(root, "local/shelves.toml"), "utf8").includes(`work = ${JSON.stringify(expected)}`));
 });
