@@ -131,13 +131,13 @@ These rules cover commits in this repository. Commits that the `library` write c
 
 Read [docs/structure.md](./docs/structure.md) for entry types, sections, fields, and statuses. Follow the [library skill](./.agents/skills/library/SKILL.md) when finding, writing, or archiving entries.
 
-Entries and topic tags live only on shelves, as [rule II of the constitution](./CONSTITUTION.md#ii-entries-live-only-on-shelves) sets out. Create a shelf from the Library root:
+Entries and topic tags live only on shelves, as [rule II of the constitution](./CONSTITUTION.md#ii-entries-live-only-on-shelves) sets out. Create a shelf with a name and a path:
 
 ```bash
-library init <name>
+library init <name> <path>
 ```
 
-The first shelf is the default. Use `--default` to select another one. `library shelves` lists shelf names, default status, entry counts, and Git status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to limit a command to one shelf. Text output uses `<shelf>/<id>`; JSON keeps `id` bare and adds `shelf`.
+A relative path resolves against the current directory. A shelf never lies inside the Library root, its `local/` folder included; `init` refuses such a path. For example, `library init private ~/library/private` keeps a shelf in `~/library/`, one layout among many. The first shelf is the default. Use `--default` to select another one. `library shelves` lists shelf names, default status, entry counts, and Git status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to limit a command to one shelf. Text output uses `<shelf>/<id>`; JSON keeps `id` bare and adds `shelf`.
 
 Each shelf is an independent local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. Write entries from the template for their type. The ID is the entry's file name on its shelf. Write a summary that is useful on its own, and keep entries under about 150 lines. Use only tags listed in that shelf's `tags.toml`. Write and commit entries and tags with the `library` write commands: `add`, `edit`, `retype`, `approve`, `archive`, and `tag add`. Each commits only the file it changed on its shelf.
 
@@ -192,7 +192,7 @@ npm run check
 git diff --check
 ```
 
-`library check` validates frontmatter, sections, ID fields, tags, and links on each shelf. It reports missing shelves and shelves that are not Git repositories. It warns when no shelves are registered or when the unused `data/` folder remains. For skill, template, or documentation changes, check links and examples and exercise the changed instructions when practical. Record the checks and results when requesting review. Explain any unrelated failures.
+`library check` validates frontmatter, sections, ID fields, tags, and links on each shelf. It reports missing shelves and shelves that are not Git repositories. It warns when no shelves are registered. For skill, template, or documentation changes, check links and examples and exercise the changed instructions when practical. Record the checks and results when requesting review. Explain any unrelated failures.
 
 ## Merge request checklist
 

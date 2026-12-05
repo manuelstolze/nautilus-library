@@ -14,9 +14,6 @@ See the [Nautilus Library glossary](../GLOSSARY.md) for the terms used here.
 nautilus-library/
 ├── local/                    # ignored shelf registry
 │   └── shelves.toml
-├── <shelf-path>/             # separate local Git repository; can be anywhere
-│   ├── entries/<id>.md
-│   └── tags.toml
 ├── src/
 │   ├── domain/               # entry rules, parsing, validation, queries, and transitions
 │   ├── commands/             # use cases and ports
@@ -27,11 +24,16 @@ nautilus-library/
 ├── docs/adr/
 ├── package.json
 └── .agents/skills/library/SKILL.md
+
+<shelf-path>/                 # separate local Git repository, outside the Library root
+├── entries/<id>.md
+└── tags.toml
 ```
 
 - An ID is lowercase kebab-case, for example `node-setup`. The file name is the ID.
 - Each shelf stores its entries flat in `<shelf-path>/entries/`. Changing an entry's type does not move its file.
 - `local/shelves.toml` maps shelf names to absolute paths and names the default shelf. The Library ignores `local/`.
+- A shelf never lies inside the Library root, its `local/` folder included: `init` refuses such a path with `refused`, and `library shelves` flags a registered shelf that does.
 
 ## Code structure
 
@@ -150,8 +152,8 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 | `show <id>` | Show an entry. A bare ID must be unique; use `<shelf>/<id>` when it is not. `--shelf <name>` narrows the search. `--section <name>` prints only that section and the frontmatter. |
 | `list` | List entries across shelves. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. `--shelf <name>` narrows the list. `--origin agent` lists only agent-written drafts. `--sort created` puts entries without a date first, then sorts oldest first and breaks ties by qualified ID. With `--json`, each entry has the same fields as in `find`, including `created` and `origin`. |
 | `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. [What check reports](#what-check-reports) lists the findings. |
-| `shelves` | List shelf names, default status, entry counts, and status. `--json` prints the same fields. |
-| `init <name> [path] [--default]` | Create or register a shelf. Without a path, use `local/shelves/<name>/`. The first shelf becomes the default. |
+| `shelves` | List shelf names, default status, entry counts, and status, and print a warning line for each shelf whose path is the Library root or lies inside it. `--json` prints the same fields and `inside_library_root` for each shelf. |
+| `init <name> <path> [--default]` | Create or register a shelf at `<path>`, which is required. A relative path resolves against the current directory, and the registry stores the absolute path. A path that is the Library root or lies inside it is refused. The first shelf becomes the default. |
 | `describe` | Describe the module, its error codes, and its commands. Use `--json`; see [the `describe` format](#the-describe-format). |
 | `--version` | Print `library <version>`, or with `--json` `{"module": "library", "version": "<version>"}`. |
 
@@ -183,7 +185,7 @@ A write command prints `<shelf>/<id> · <status>`, or with `--json` an object wi
 - Tags that are not in that shelf's `tags.toml`.
 - Relative links to entries that do not exist, a `replaced-by` that names no entry, and `replaced-by` on an entry that is not archived.
 - Entries longer than about 150 lines, as warnings.
-- Missing or non-Git shelves, and warnings for no registered shelves or a leftover `data/` folder.
+- Missing or non-Git shelves, and a warning when no shelf is registered.
 
 `sonar` IDs are not checked until `nautilus-sonar` defines its structure.
 
@@ -223,7 +225,7 @@ The version in `package.json` is the version of this contract. [CONTRIBUTING.md]
 `.agents/skills/library/SKILL.md` tells agents how to:
 
 - Run the `library` command from any repository, and ask the owner to link it when it is missing.
-- Offer `init <name>` on first use when no shelf is registered.
+- Offer `init <name> <path>` on first use when no shelf is registered, with a name and a folder outside the Library root from the owner.
 - Search before capture, choose the entry type, and confirm the shelf for a requested draft.
 - Capture on the agent's own initiative as a trial, only when sure of the shelf, and mark the draft with `origin: agent`.
 - Review drafts shelf by shelf, default shelf first and oldest first, and apply the owner's choice to each entry.
@@ -235,19 +237,19 @@ The skill writes only through these commands. It never approves on its own. Appr
 
 ## Git
 
-The Library checkout holds the tool: scripts, templates, docs, and skills. Each shelf is a separate local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. A shelf can be anywhere on disk and has its own entries, tags, and history. The `library` commands never print shelf paths.
+The Library checkout holds the tool: scripts, templates, docs, and skills. Each shelf is a separate local Git repository with its own entries, tags, and history. The ignored `local/shelves.toml` file maps shelf names to absolute paths. The owner decides where shelves live; the Library has no default location. The `library` commands never print shelf paths.
 
-Set up the first shelf in a new Library checkout:
+A shelf never lies inside the Library root, its `local/` folder included: `init` refuses such a path with `refused`, and `library shelves` flags a registered shelf that does. The flagged shelf stays usable.
+
+Set up the first shelf with a name and a path. A relative path resolves against the current directory. For example, with shelves kept in `~/library/` (an example, not a required layout):
 
 ```bash
-library init private
+library init private ~/library/private
 ```
 
-This creates `local/shelves/private/`, its Git repository, `entries/`, and starter `tags.toml`. The first registered shelf becomes the default. Use `library shelves` to inspect registered names, entry counts, and status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf.
+This creates `~/library/private/`, its Git repository, `entries/`, and starter `tags.toml`, and registers its absolute path. The first registered shelf becomes the default. Use `library shelves` to inspect registered names, entry counts, and status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf.
 
-`init <name> [path]` creates only missing parts when the path is not already a shelf. It never overwrites a file and does not commit. A path that already has its own Git repository is only registered. The write commands commit their own changes on the shelf. If such a commit fails, the change stays written, and the owner commits it on the shelf by hand. Shelves have no remote by default, so back them up yourself.
-
-The Library no longer reads `data/`. If that folder remains, `check` warns. Move entries by hand and register the old folder with `init <name> <path>`.
+`init <name> <path>` creates only missing parts when the path is not already a shelf. It never overwrites a file and does not commit. A path that already has its own Git repository is only registered. The write commands commit their own changes on the shelf. If such a commit fails, the change stays written, and the owner commits it on the shelf by hand. Shelves have no remote by default, so back them up yourself.
 
 ## Not in version 1
 
