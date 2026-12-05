@@ -9,6 +9,8 @@ export type ResolvedShelfPath = {
 };
 
 export interface ShelfRegistryPort {
+  /** Where the registry is kept, for the owner: the migration warning names it. */
+  readonly location: string;
   /** The registered shelves. A missing registry has none; an invalid one throws an `external` error. */
   read(): ShelfRegistryState;
   /** Registers a shelf with its remote, or replaces its registration. */
@@ -60,8 +62,8 @@ export interface GitRepository {
   fetchFastForward(): { error?: string };
   /** Pushes the current branch to `origin`, never with force. */
   push(): { error?: string };
-  /** Clones the remote into the shelf path, which must be missing or empty. */
-  clone(url: string): { error?: string };
+  /** Clones the remote into the shelf path. A path that is not empty is left alone and returns `notEmpty`. */
+  clone(url: string): { error?: string; notEmpty?: boolean };
 }
 
 /** When each shelf last tried to sync, in milliseconds since the epoch, kept on this machine. */

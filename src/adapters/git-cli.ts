@@ -89,9 +89,9 @@ export class GitCli implements GitRepository {
     return pushed.error ? { error: `could not push shelf ${this.shelfName}: ${pushed.error}` } : {};
   }
 
-  clone(url: string): { error?: string } {
+  clone(url: string): { error?: string; notEmpty?: boolean } {
     if (existsSync(this.shelfPath) && readdirSync(this.shelfPath).length > 0) {
-      return { error: `the path of shelf ${this.shelfName} is not empty` };
+      return { error: `the path of shelf ${this.shelfName} is not empty`, notEmpty: true };
     }
     try {
       mkdirSync(dirname(this.shelfPath), { recursive: true });

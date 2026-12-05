@@ -31,17 +31,7 @@ export function loadShelves(
   const registry = environment.registry.read();
   const registeredNames = [...registry.shelves.keys()];
   if (selectedName && !registry.shelves.has(selectedName)) {
-    const names = registeredNames.length ? registeredNames.join(", ") : "(none)";
-    const safe = isShelfName(selectedName);
-    const label = safe ? ` ${JSON.stringify(selectedName)}` : "";
-    return {
-      shelves: [],
-      warnings: [],
-      error: new LibraryError("shelf-not-found", `unknown shelf${label}; registered shelves: ${names}`, {
-        ...(safe ? { shelf: selectedName } : {}),
-        registered: registeredNames,
-      }),
-    };
+    return { shelves: [], warnings: [], error: unknownShelf(selectedName, registeredNames) };
   }
 
   const selected = selectedName ? [selectedName] : registeredNames;
@@ -62,4 +52,15 @@ export function loadShelves(
     shelves.push({ ...shelf, snapshot });
   }
   return { shelves, warnings };
+}
+
+/** The error for a shelf name that is not registered, naming it only when it is safe to print. */
+export function unknownShelf(name: string, registeredNames: string[]): LibraryError {
+  const names = registeredNames.length ? registeredNames.join(", ") : "(none)";
+  const safe = isShelfName(name);
+  const label = safe ? ` ${JSON.stringify(name)}` : "";
+  return new LibraryError("shelf-not-found", `unknown shelf${label}; registered shelves: ${names}`, {
+    ...(safe ? { shelf: name } : {}),
+    registered: registeredNames,
+  });
 }

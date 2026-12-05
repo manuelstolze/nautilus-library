@@ -49,6 +49,7 @@ export class ShelfRegistryJson implements ShelfRegistryPort {
   private readonly root: string;
   private readonly cwd: string;
   readonly registryPath: string;
+  readonly location: string;
   private readonly legacyPath: string;
 
   /**
@@ -59,6 +60,7 @@ export class ShelfRegistryJson implements ShelfRegistryPort {
     this.root = canonicalPath(root);
     this.cwd = resolve(cwd);
     this.registryPath = join(resolve(configFolder), REGISTRY_FILE);
+    this.location = this.registryPath;
     this.legacyPath = join(this.root, "local", "shelves.toml");
   }
 

@@ -11,6 +11,7 @@ import { FakeGit } from "./fake-git.ts";
 import { MemoryStore } from "./memory-store.ts";
 
 export class FakeShelfRegistry implements ShelfRegistryPort {
+  readonly location = "/config/nautilus-library/shelves.json";
   state: ShelfRegistry = { shelves: new Map() };
   registerCalls = 0;
   registerError?: string;

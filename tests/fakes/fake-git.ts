@@ -14,6 +14,8 @@ export class FakeGit implements GitRepository {
   fetchError?: string;
   pushError?: string;
   cloneError?: string;
+  /** Whether the shelf path already holds files, so a clone refuses it. */
+  notEmpty = false;
   fetchCalls = 0;
   pushCalls = 0;
   readonly clones: string[] = [];
@@ -66,7 +68,8 @@ export class FakeGit implements GitRepository {
     return this.pushError ? { error: this.pushError } : {};
   }
 
-  clone(url: string): { error?: string } {
+  clone(url: string): { error?: string; notEmpty?: boolean } {
+    if (this.notEmpty) return { error: "the path is not empty", notEmpty: true };
     if (this.cloneError) return { error: this.cloneError };
     this.clones.push(url);
     this.repository = true;

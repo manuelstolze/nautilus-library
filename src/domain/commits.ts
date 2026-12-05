@@ -1,4 +1,4 @@
-export type CommitAction = "add" | "edit" | "small-fix" | "retype" | "approve" | "archive" | "tag-add";
+export type CommitAction = "add" | "edit" | "small-fix" | "retype" | "approve" | "archive" | "tag-add" | "start-shelf";
 
 /** The commit message for a write on a shelf, as CONTRIBUTING.md sets out. */
 export function commitMessage(action: CommitAction, id: string, extra?: string): string {
@@ -17,5 +17,7 @@ export function commitMessage(action: CommitAction, id: string, extra?: string):
       return `📝 docs(library): archive ${id}`;
     case "tag-add":
       return `📝 docs(library): add tag ${id}`;
+    case "start-shelf":
+      return `🎉 chore(library): start shelf ${id}`;
   }
 }
