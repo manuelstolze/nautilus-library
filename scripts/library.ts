@@ -85,7 +85,7 @@ export function main(
     if (options.command === "init") {
       return renderInit(initializeShelf(environment, {
         name: options.name!,
-        path: options.path,
+        path: options.path!,
         makeDefault: options.makeDefault,
       }), options.json);
     }

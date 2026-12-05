@@ -582,13 +582,13 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "ERROR: init requires a shelf name and accepts one optional path"
+      "ERROR: init requires <name> <path>"
     ]
   },
   "usage-init-missing-name:json": {
     "exitCode": 1,
     "stdout": [
-      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"init requires a shelf name and accepts one optional path\",\n    \"details\": {}\n  }\n}"
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"init requires <name> <path>\",\n    \"details\": {}\n  }\n}"
     ],
     "stderr": []
   },

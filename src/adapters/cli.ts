@@ -278,12 +278,12 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     name: "init",
-    usage: "<name> [<path>] [--default]",
+    usage: "<name> <path> [--default]",
     summary: "Creates or registers a shelf as its own Git repository.",
-    arguments: positionalSchema(
-      [{ ...text("the shelf name, lowercase kebab-case"), title: "name" }],
-      [{ ...text("the shelf folder; local/shelves/<name> when it is left out"), title: "path" }],
-    ),
+    arguments: positionalSchema([
+      { ...text("the shelf name, lowercase kebab-case"), title: "name" },
+      { ...text("the shelf folder"), title: "path" },
+    ]),
     options: optionsSchema({ default: flag("make this shelf the default") }),
     output: {
       type: "object",
@@ -291,9 +291,7 @@ export const COMMANDS: CommandSpec[] = [
     },
     errors: ["usage", "refused", "external"],
     parse: (scanned, options) => {
-      if (scanned.positional.length < 1 || scanned.positional.length > 2) {
-        throw new LibraryError("usage", "init requires a shelf name and accepts one optional path");
-      }
+      if (scanned.positional.length !== 2) throw new LibraryError("usage", "init requires <name> <path>");
       [options.name, options.path] = scanned.positional;
       options.makeDefault = scanned.flags.has("default");
     },

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { parseArgs } from "../src/adapters/cli.ts";
+import { describeModule, parseArgs } from "../src/adapters/cli.ts";
 import { checkLibrary } from "../src/commands/check.ts";
 import { findEntries } from "../src/commands/find.ts";
 import { initializeShelf } from "../src/commands/init.ts";
@@ -11,6 +11,7 @@ import { LibraryError } from "../src/domain/errors.ts";
 import { FakeEnvironment } from "./fakes/fake-environment.ts";
 import { FakeGit } from "./fakes/fake-git.ts";
 import { MemoryStore } from "./fakes/memory-store.ts";
+import { main } from "../scripts/library.ts";
 
 const sectionsByType: Record<string, string[]> = {
   concept: ["What it is", "How it works", "Related"],
@@ -310,6 +311,40 @@ describe("shelf commands", () => {
       assert.deepEqual(environment.registry.read(), before);
       assert.equal(environment.stores.size, 0);
     }
+  });
+
+  test("init without a path fails with usage, names <path>, and changes nothing", () => {
+    for (const json of [false, true]) {
+      const environment = new FakeEnvironment();
+      const lines: string[] = [];
+      const originalLog = console.log;
+      const originalError = console.error;
+      console.log = (...values: unknown[]) => lines.push(values.map(String).join(" "));
+      console.error = (...values: unknown[]) => lines.push(values.map(String).join(" "));
+      let exitCode: number;
+      try {
+        exitCode = main(json ? ["init", "work", "--json"] : ["init", "work"], "/library", new Date(), { readStdin: () => "" }, environment);
+      } finally {
+        console.log = originalLog;
+        console.error = originalError;
+      }
+      assert.equal(exitCode, 1);
+      const output = lines.join("\n");
+      if (json) assert.equal(JSON.parse(output).error.code, "usage");
+      assert.match(output, /<path>/);
+      assert.equal(environment.registry.registerCalls, 0);
+      assert.equal(environment.registry.state.shelves.size, 0);
+      assert.equal(environment.stores.size, 0);
+      assert.equal(environment.repositories.size, 0);
+    }
+    assert.throws(() => parseArgs(["init", "work"]), (error: unknown) => error instanceof LibraryError && error.code === "usage");
+  });
+
+  test("describe lists the init name and path as required", () => {
+    const init = describeModule({ module: "library", version: "0.0.0" }).commands.find((command) => command.name === "init")!;
+    assert.equal(init.usage, "<name> <path> [--default]");
+    assert.equal(init.arguments.minItems, 2);
+    assert.equal(init.arguments.maxItems, 2);
   });
 
   test("init does not register a shelf when creation fails", () => {

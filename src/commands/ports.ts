@@ -12,7 +12,7 @@ export type ResolvedShelfPath = {
 export interface ShelfRegistryPort {
   read(): ShelfRegistryState;
   register(name: string, path: string, makeDefault: boolean): { error?: string };
-  resolvePath(path?: string, name?: string): ResolvedShelfPath;
+  resolvePath(path: string): ResolvedShelfPath;
 }
 
 export interface LibraryStore {
