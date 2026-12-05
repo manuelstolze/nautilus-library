@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { describeModule, parseArgs } from "../src/adapters/cli.ts";
+import { parseArgs } from "../src/adapters/cli.ts";
 import { checkLibrary } from "../src/commands/check.ts";
 import { findEntries } from "../src/commands/find.ts";
 import { listEntries } from "../src/commands/list.ts";
@@ -15,7 +15,6 @@ import { LibraryError } from "../src/domain/errors.ts";
 import { FakeEnvironment } from "./fakes/fake-environment.ts";
 import { FakeGit } from "./fakes/fake-git.ts";
 import { MemoryStore } from "./fakes/memory-store.ts";
-import { main } from "../scripts/library.ts";
 
 const sectionsByType: Record<string, string[]> = {
   concept: ["What it is", "How it works", "Related"],

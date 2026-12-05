@@ -19,7 +19,6 @@ Object.assign(process.env, {
 });
 
 const INTERVAL = 15 * 60 * 1000;
-const NO_INPUT = { readStdin: () => "" };
 let temporary: string;
 let root: string;
 let config: string;
