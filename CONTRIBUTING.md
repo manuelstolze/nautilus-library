@@ -169,6 +169,7 @@ Each fact has one home. Other documents link to the home instead of copying it. 
 | [docs/structure.md](./docs/structure.md) | The Library's design, for contributors | Layout, code structure, entries, statuses, approval, the `library` command with its own error codes, the `library` skill, and Git on shelves |
 | [docs/adr/README.md](./docs/adr/README.md) | Architecture decisions, for contributors | When to write an ADR and the list of records |
 | [docs/constitution-history.md](./docs/constitution-history.md) | The constitution's history, for contributors | Earlier Sync Impact Reports and whether their follow-ups are open or closed |
+| [CHANGELOG.md](./CHANGELOG.md) | Contract changes, for callers and contributors | What each version adds, changes, or removes in commands, options, `--json` fields, and error codes |
 | [GLOSSARY.md](./GLOSSARY.md) | Terms, for everyone | Definitions |
 | [CONSTITUTION.md](./CONSTITUTION.md) | Mandatory rules, for everyone | The Library's rules, its version, and the newest Sync Impact Report |
 | [AGENTS.md](./AGENTS.md) | Entry point, for any agent working in this repository; `CLAUDE.md` links to it | The Nautilus command reference |
