@@ -4,15 +4,15 @@ import { validDate } from "./validation.ts";
 export type EntryFilter = {
   command?: string;
   all?: boolean;
-  text?: string;
-  type?: string;
-  system?: string;
-  repo?: string;
-  external?: string;
-  tag?: string;
-  status?: string;
-  contact?: string;
-  origin?: string;
+  text?: string | undefined;
+  type?: string | undefined;
+  system?: string | undefined;
+  repo?: string | undefined;
+  external?: string | undefined;
+  tag?: string | undefined;
+  status?: string | undefined;
+  contact?: string | undefined;
+  origin?: string | undefined;
 };
 
 export function filterEntry(entry: Entry, options: EntryFilter): boolean {
@@ -28,7 +28,9 @@ export function filterEntry(entry: Entry, options: EntryFilter): boolean {
   if (options.status && status !== options.status) return false;
   if (options.text) {
     const text = options.text.toLowerCase();
-    const searchable = [entry.id, entry.title ?? "", scalar(entry.frontmatter, "summary") ?? ""].join(" ").toLowerCase();
+    const searchable = [entry.id, entry.title ?? "", scalar(entry.frontmatter, "summary") ?? ""]
+      .join(" ")
+      .toLowerCase();
     if (!searchable.includes(text)) return false;
   }
   return true;
@@ -41,8 +43,7 @@ export function sortByCreated(entries: readonly Entry[]): Entry[] {
     const bCreated = scalar(b.frontmatter, "created");
     if (aCreated === undefined && bCreated !== undefined) return -1;
     if (aCreated !== undefined && bCreated === undefined) return 1;
-    return (aCreated ?? "").localeCompare(bCreated ?? "")
-      || `${a.shelf}/${a.id}`.localeCompare(`${b.shelf}/${b.id}`);
+    return (aCreated ?? "").localeCompare(bCreated ?? "") || `${a.shelf}/${a.id}`.localeCompare(`${b.shelf}/${b.id}`);
   });
 }
 
@@ -50,7 +51,7 @@ export function subtractMonths(date: Date, months: number): string {
   const year = date.getUTCFullYear();
   const monthIndex = date.getUTCMonth() - months;
   const targetYear = year + Math.floor(monthIndex / 12);
-  const targetMonth = (monthIndex % 12 + 12) % 12;
+  const targetMonth = ((monthIndex % 12) + 12) % 12;
   const day = date.getUTCDate();
   const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
   return new Date(Date.UTC(targetYear, targetMonth, Math.min(day, lastDay))).toISOString().slice(0, 10);

@@ -110,20 +110,27 @@ describe("serializeEntry", () => {
     assert.equal(changed, HAND_WRITTEN.replace("status: draft", "status: approved"));
 
     const added = serializeEntry({ ...entry, frontmatter: { ...entry.frontmatter, reviewed: "2026-11-17" } });
-    assert.equal(added, HAND_WRITTEN.replace("tags: setup,testing\n---", "tags: setup,testing\nreviewed: 2026-11-17\n---"));
+    assert.equal(
+      added,
+      HAND_WRITTEN.replace("tags: setup,testing\n---", "tags: setup,testing\nreviewed: 2026-11-17\n---"),
+    );
 
     const { tags: _tags, ...withoutTags } = entry.frontmatter;
-    assert.equal(serializeEntry({ ...entry, frontmatter: withoutTags }), HAND_WRITTEN.replace("tags: setup,testing\n", ""));
+    assert.equal(
+      serializeEntry({ ...entry, frontmatter: withoutTags }),
+      HAND_WRITTEN.replace("tags: setup,testing\n", ""),
+    );
   });
 });
 
 describe("transitions", () => {
   test("draftNew sets the type, draft status, creation date, and optional origin", () => {
-    const entry = ok(draftNew(
-      parse(howTo("approved", "2026-01-01").replace("type: how-to", "type: concept")),
-      "how-to",
-      { created: "2026-11-17", origin: "agent" },
-    ));
+    const entry = ok(
+      draftNew(parse(howTo("approved", "2026-01-01").replace("type: how-to", "type: concept")), "how-to", {
+        created: "2026-11-17",
+        origin: "agent",
+      }),
+    );
     assert.equal(scalar(entry.frontmatter, "type"), "how-to");
     assert.equal(scalar(entry.frontmatter, "status"), "draft");
     assert.equal(scalar(entry.frontmatter, "created"), "2026-11-17");
@@ -135,7 +142,9 @@ describe("transitions", () => {
   test("edit, retype, approve, and archive keep created and origin", () => {
     const current = parse(howTo().replace("tags: setup", "tags: setup\ncreated: 2026-11-01\norigin: agent"));
     const edited = ok(applyEdit(current, parse(howTo().replace("Node runs.", "Node 26 runs.")), { smallFix: false }));
-    const retyped = ok(retype(current, "troubleshooting", "# Node fails\n\n## Symptom\nA.\n\n## Cause\nB.\n\n## Fix\nC."));
+    const retyped = ok(
+      retype(current, "troubleshooting", "# Node fails\n\n## Symptom\nA.\n\n## Cause\nB.\n\n## Fix\nC."),
+    );
     const approved = ok(approve(current, "2026-11-17"));
     const archived = ok(archive(current));
     for (const entry of [edited, retyped, approved, archived]) {
@@ -151,18 +160,27 @@ describe("transitions", () => {
   });
 
   test("replaceSection sets an approved entry to draft and keeps reviewed", () => {
-    const entry = ok(replaceSection(parse(howTo("approved", "2026-01-01")), "Steps", "1. Download it.\n2. Install it.\n", { smallFix: false }));
+    const entry = ok(
+      replaceSection(parse(howTo("approved", "2026-01-01")), "Steps", "1. Download it.\n2. Install it.\n", {
+        smallFix: false,
+      }),
+    );
     assert.equal(scalar(entry.frontmatter, "status"), "draft");
     assert.equal(scalar(entry.frontmatter, "reviewed"), "2026-01-01");
     assert.equal(
       entry.raw,
       howTo("draft", "2026-01-01").replace("## Steps\n1. Install it.\n", "## Steps\n1. Download it.\n2. Install it.\n"),
     );
-    assert.equal(entry.sections.find((section) => section.name === "Steps")?.content, "## Steps\n1. Download it.\n2. Install it.");
+    assert.equal(
+      entry.sections.find((section) => section.name === "Steps")?.content,
+      "## Steps\n1. Download it.\n2. Install it.",
+    );
   });
 
   test("replaceSection with smallFix keeps the status, and accepts a leading heading", () => {
-    const approved = ok(replaceSection(parse(howTo("approved", "2026-01-01")), "Check", "## Check\nRun `node -v`.", { smallFix: true }));
+    const approved = ok(
+      replaceSection(parse(howTo("approved", "2026-01-01")), "Check", "## Check\nRun `node -v`.", { smallFix: true }),
+    );
     assert.equal(scalar(approved.frontmatter, "status"), "approved");
     assert.equal(approved.raw, howTo("approved", "2026-01-01").replace("Run node --version.", "Run `node -v`."));
     const draft = ok(replaceSection(parse(howTo()), "Goal", "Node works.", { smallFix: true }));
@@ -191,11 +209,20 @@ describe("transitions", () => {
   });
 
   test("retype sets the new type and body as a draft and keeps the other fields", () => {
-    const entry = ok(retype(parse(howTo("approved", "2026-01-01")), "troubleshooting", "# Node fails\n\n## Symptom\nA.\n\n## Cause\nB.\n\n## Fix\nC."));
+    const entry = ok(
+      retype(
+        parse(howTo("approved", "2026-01-01")),
+        "troubleshooting",
+        "# Node fails\n\n## Symptom\nA.\n\n## Cause\nB.\n\n## Fix\nC.",
+      ),
+    );
     assert.equal(scalar(entry.frontmatter, "type"), "troubleshooting");
     assert.equal(scalar(entry.frontmatter, "status"), "draft");
     assert.equal(scalar(entry.frontmatter, "reviewed"), "2026-01-01");
-    assert.deepEqual(entry.sections.map((section) => section.name), ["Symptom", "Cause", "Fix"]);
+    assert.deepEqual(
+      entry.sections.map((section) => section.name),
+      ["Symptom", "Cause", "Fix"],
+    );
     assert.ok(entry.raw.endsWith("---\n\n# Node fails\n\n## Symptom\nA.\n\n## Cause\nB.\n\n## Fix\nC.\n"));
     assert.equal(refusal(retype(parse(howTo()), "how-to", "# X\n")), "work/node-setup already has type how-to");
     assert.equal(
@@ -209,8 +236,15 @@ describe("transitions", () => {
     const entry = ok(retype(parse(howTo()), "meeting", meetingBody, { date: "2026-11-16" }));
     assert.equal(scalar(entry.frontmatter, "type"), "meeting");
     assert.equal(scalar(entry.frontmatter, "date"), "2026-11-16");
-    assert.ok(entry.raw.startsWith("---\ntype: meeting\nsummary: Install Node.\nstatus: draft\ntags: setup\ndate: 2026-11-16\n---\n"));
-    assert.equal(refusal(retype(parse(howTo()), "meeting", meetingBody)), "retype to meeting needs --date <YYYY-MM-DD>");
+    assert.ok(
+      entry.raw.startsWith(
+        "---\ntype: meeting\nsummary: Install Node.\nstatus: draft\ntags: setup\ndate: 2026-11-16\n---\n",
+      ),
+    );
+    assert.equal(
+      refusal(retype(parse(howTo()), "meeting", meetingBody)),
+      "retype to meeting needs --date <YYYY-MM-DD>",
+    );
     assert.equal(
       refusal(retype(parse(howTo()), "concept", "# X\n", { date: "2026-11-16" })),
       "--date is only allowed when retyping to meeting",
@@ -218,16 +252,45 @@ describe("transitions", () => {
   });
 
   test("retype from a meeting drops the fields only a meeting may have", () => {
-    const meeting = parse([
-      "---", "type: meeting", "summary: Sync.", "status: draft", "date: 2026-11-16",
-      "contacts: jane-doe", "attendees: Erika Muster", "---", "", "# Sync", "", "## Topics", "A.", "", "## Decisions", "B.", "", "## Actions", "C.", "",
-    ].join("\n"), "sync");
+    const meeting = parse(
+      [
+        "---",
+        "type: meeting",
+        "summary: Sync.",
+        "status: draft",
+        "date: 2026-11-16",
+        "contacts: jane-doe",
+        "attendees: Erika Muster",
+        "---",
+        "",
+        "# Sync",
+        "",
+        "## Topics",
+        "A.",
+        "",
+        "## Decisions",
+        "B.",
+        "",
+        "## Actions",
+        "C.",
+        "",
+      ].join("\n"),
+      "sync",
+    );
     const entry = ok(retype(meeting, "reference", "# Sync facts\n\n## Facts\nA.\n\n## Source\nB.\n"));
-    assert.deepEqual(entry.frontmatter, { type: "reference", summary: "Sync.", status: "draft", contacts: ["jane-doe"] });
+    assert.deepEqual(entry.frontmatter, {
+      type: "reference",
+      summary: "Sync.",
+      status: "draft",
+      contacts: ["jane-doe"],
+    });
   });
 
   test("retype refuses to move a contact that other entries name", () => {
-    const contact = parse("---\ntype: contact\nsummary: Lead.\nstatus: draft\n---\n\n# Jane Doe\n\n## Role\nA.\n\n## Reach\nB.\n\n## Ask about\nC.\n", "jane-doe");
+    const contact = parse(
+      "---\ntype: contact\nsummary: Lead.\nstatus: draft\n---\n\n# Jane Doe\n\n## Role\nA.\n\n## Reach\nB.\n\n## Ask about\nC.\n",
+      "jane-doe",
+    );
     const body = "# Jane facts\n\n## Facts\nA.\n\n## Source\nB.\n";
     assert.equal(
       refusal(retype(contact, "reference", body, { namedBy: ["platform-sync", "login-fails"] })),
@@ -239,7 +302,10 @@ describe("transitions", () => {
   test("approve sets approved and the date, also again on an approved entry", () => {
     const entry = ok(approve(parse(howTo()), "2026-11-17"));
     assert.equal(scalar(entry.frontmatter, "status"), "approved");
-    assert.equal(entry.raw, howTo().replace("status: draft\ntags: setup", "status: approved\ntags: setup\nreviewed: 2026-11-17"));
+    assert.equal(
+      entry.raw,
+      howTo().replace("status: draft\ntags: setup", "status: approved\ntags: setup\nreviewed: 2026-11-17"),
+    );
     const again = ok(approve(parse(howTo("approved", "2026-01-01")), "2026-11-17"));
     assert.equal(again.raw, howTo("approved", "2026-11-17"));
   });
@@ -252,22 +318,37 @@ describe("transitions", () => {
     assert.equal(scalar(entry.frontmatter, "replaced-by"), "node-install");
     assert.equal(scalar(ok(archive(current)).frontmatter, "status"), "archived");
 
-    assert.equal(refusal(archive(current, parse(howTo("archived"), "node-install"))), "the replacement work/node-install is archived");
-    assert.equal(refusal(archive(current, parse(howTo(), "node-install", "private"))), 'the replacement must be on shelf "work"');
+    assert.equal(
+      refusal(archive(current, parse(howTo("archived"), "node-install"))),
+      "the replacement work/node-install is archived",
+    );
+    assert.equal(
+      refusal(archive(current, parse(howTo(), "node-install", "private"))),
+      'the replacement must be on shelf "work"',
+    );
     assert.equal(refusal(archive(current, current)), "an entry cannot replace itself");
   });
 
   test("refuses to change an archived entry", () => {
     const archived = parse(howTo("archived"));
-    assert.equal(refusal(applyEdit(archived, parse(howTo()), { smallFix: false })), "cannot edit work/node-setup: the entry is archived");
-    assert.equal(refusal(replaceSection(archived, "Steps", "x", { smallFix: true })), "cannot edit work/node-setup: the entry is archived");
+    assert.equal(
+      refusal(applyEdit(archived, parse(howTo()), { smallFix: false })),
+      "cannot edit work/node-setup: the entry is archived",
+    );
+    assert.equal(
+      refusal(replaceSection(archived, "Steps", "x", { smallFix: true })),
+      "cannot edit work/node-setup: the entry is archived",
+    );
     assert.equal(refusal(retype(archived, "concept", "# X\n")), "cannot retype work/node-setup: the entry is archived");
     assert.equal(refusal(approve(archived, "2026-11-17")), "cannot approve work/node-setup: the entry is archived");
     assert.equal(refusal(archive(archived)), "work/node-setup is already archived");
   });
 
   test("refuses an unknown section", () => {
-    assert.equal(refusal(replaceSection(parse(howTo()), "Unknown", "x", { smallFix: false })), "unknown section for work/node-setup");
+    assert.equal(
+      refusal(replaceSection(parse(howTo()), "Unknown", "x", { smallFix: false })),
+      "unknown section for work/node-setup",
+    );
   });
 });
 
@@ -292,7 +373,7 @@ describe("validateEntry", () => {
     assert.deepEqual(result.errors, [
       'work/node-setup: missing section "Check"',
       'work/node-setup: tag "billing" is not defined on shelf work',
-      'work/node-setup: relative entry link does not exist',
+      "work/node-setup: relative entry link does not exist",
     ]);
   });
 });
@@ -302,7 +383,10 @@ describe("commit messages and tags", () => {
     assert.equal(commitMessage("add", "node-setup"), "📝 docs(library): draft node-setup");
     assert.equal(commitMessage("edit", "node-setup"), "📝 docs(library): change node-setup");
     assert.equal(commitMessage("small-fix", "node-setup"), "✏️ fix(library): small fix in node-setup");
-    assert.equal(commitMessage("retype", "node-setup", "troubleshooting"), "📝 docs(library): retype node-setup as troubleshooting");
+    assert.equal(
+      commitMessage("retype", "node-setup", "troubleshooting"),
+      "📝 docs(library): retype node-setup as troubleshooting",
+    );
     assert.equal(commitMessage("approve", "node-setup"), "📝 docs(library): approve node-setup");
     assert.equal(commitMessage("archive", "node-setup"), "📝 docs(library): archive node-setup");
     assert.equal(commitMessage("tag-add", "billing"), "📝 docs(library): add tag billing");
@@ -326,8 +410,17 @@ describe("commit messages and tags", () => {
   });
 
   test("appendTag refuses an invalid name, an existing name, and an empty meaning", () => {
-    assert.deepEqual(appendTag("", "Bad Name", "x", new Set()), { ok: false, refusal: "invalid tag name: use lowercase kebab-case" });
-    assert.deepEqual(appendTag("", "setup", "x", new Set(["setup"])), { ok: false, refusal: 'tag "setup" already exists' });
-    assert.deepEqual(appendTag("", "billing", "  ", new Set()), { ok: false, refusal: "the tag meaning must not be empty" });
+    assert.deepEqual(appendTag("", "Bad Name", "x", new Set()), {
+      ok: false,
+      refusal: "invalid tag name: use lowercase kebab-case",
+    });
+    assert.deepEqual(appendTag("", "setup", "x", new Set(["setup"])), {
+      ok: false,
+      refusal: 'tag "setup" already exists',
+    });
+    assert.deepEqual(appendTag("", "billing", "  ", new Set()), {
+      ok: false,
+      refusal: "the tag meaning must not be empty",
+    });
   });
 });

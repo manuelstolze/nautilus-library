@@ -10,20 +10,22 @@ export function findEntries(
   environment: LibraryEnvironment,
   options: {
     all: boolean;
-    text?: string;
-    type?: string;
-    system?: string;
-    repo?: string;
-    external?: string;
-    tag?: string;
-    status?: string;
-    contact?: string;
-    shelf?: string;
+    text?: string | undefined;
+    type?: string | undefined;
+    system?: string | undefined;
+    repo?: string | undefined;
+    external?: string | undefined;
+    tag?: string | undefined;
+    status?: string | undefined;
+    contact?: string | undefined;
+    shelf?: string | undefined;
   },
 ): FindResult {
   const selection = loadShelves(environment, options.shelf, true, true);
-  if (selection.error) return { entries: [], warnings: [], error: selection.error, exitCode: exitCodeOf(selection.error.code) };
-  const entries = selection.shelves.flatMap(({ snapshot }) => snapshot.entries)
+  if (selection.error)
+    return { entries: [], warnings: [], error: selection.error, exitCode: exitCodeOf(selection.error.code) };
+  const entries = selection.shelves
+    .flatMap(({ snapshot }) => snapshot.entries)
     .filter((entry) => filterEntry(entry, { ...options, command: "find" }))
     .sort((a, b) => a.shelf.localeCompare(b.shelf) || a.id.localeCompare(b.id));
   return { entries, warnings: selection.warnings, exitCode: 0 };

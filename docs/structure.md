@@ -22,10 +22,15 @@ nautilus-library/
 │   └── adapters/             # file, Git, and CLI adapters
 ├── scripts/library.ts        # command entry point
 ├── templates/                # entry and project-document templates, starter tags.toml
-├── tests/
+├── tests/                    # tests by layer; fakes/ holds the in-memory fakes, each with a contract suite
 ├── docs/adr/
-├── package.json
-└── .agents/skills/library/SKILL.md
+├── package.json              # scripts: format, format:check, lint, typecheck, test, check
+├── tsconfig.json             # strict, with the stricter flags in CONTRIBUTING.md
+├── .oxlintrc.json            # Oxlint, type-aware
+├── .prettierrc.json          # Prettier, print width 120; .prettierignore beside it
+├── .git-blame-ignore-revs    # format-only commits that git blame skips
+├── .agents/skills/library/SKILL.md
+└── .agents/skills/engineering/  # shared engineering skills, linked from .claude/skills/
 
 <shelf-path>/                 # separate Git repository with a remote, outside the Library root
 ├── entries/<id>.md
@@ -40,7 +45,7 @@ nautilus-library/
 
 ## Code structure
 
-The core is `src/domain/` and `src/commands/`. It defines ports for the shelf registry, the sync state, the clock, the shelf store, and Git. Whether a shelf is due for a sync is a pure rule in the core; the entry point reads the environment. Adapters in `src/adapters/` handle files, Git, and the CLI. `scripts/library.ts` wires the adapters to the command use cases. See [rule VI](../CONSTITUTION.md#vi-the-core-does-no-io).
+The core is `src/domain/` and `src/commands/`. It defines ports for the shelf registry, the sync state, the clock, the shelf store, and Git. Whether a shelf is due for a sync is a pure rule in the core; the entry point reads the environment. Adapters in `src/adapters/` handle files, Git, and the CLI; only `src/adapters/git-cli.ts` starts processes, and `src/adapters/files.ts` tells a missing file from other file-system errors. `scripts/library.ts` wires the adapters to the command use cases. See [rule VI](../CONSTITUTION.md#vi-the-core-does-no-io).
 
 ## Entries
 
@@ -147,7 +152,7 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 
 ## The `library` command
 
-`bin/library.js` is the `library` command. It is plain JavaScript: it checks the running Node version against `engines` in `package.json` before it loads the rest of the Library, then runs `scripts/library.ts`, the TypeScript entry point over `src/`, which wires the adapters to the commands. Node 26 or later runs the TypeScript files directly by stripping their types. The [README](../README.md#setup) shows how to link the command into `~/.local/bin`. `npm run typecheck` runs `tsc --noEmit`; `npm test` runs the `node:test` tests; and `npm run check` runs the type check, tests, and `library check`. It uses no runtime dependencies unless one is needed. It prints compact text by default. `--json` prints JSON for other modules.
+`bin/library.js` is the `library` command. It is plain JavaScript: it checks the running Node version against `engines` in `package.json` before it loads the rest of the Library, then runs `scripts/library.ts`, the TypeScript entry point over `src/`, which wires the adapters to the commands. Node 26 or later runs the TypeScript files directly by stripping their types. The [README](../README.md#setup) shows how to link the command into `~/.local/bin`. `npm run format` rewrites the code and JSON files with Prettier; `npm run lint` runs Oxlint; `npm run typecheck` runs `tsc --noEmit`; `npm test` runs the `node:test` tests; and `npm run check` runs the Prettier check, Oxlint, the type check, the tests, and `library check`. It uses no runtime dependencies unless one is needed. It prints compact text by default. `--json` prints JSON for other modules.
 
 | Command | Purpose |
 | --- | --- |

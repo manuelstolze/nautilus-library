@@ -20,7 +20,9 @@ export function createShelf(
   if (badRemote) return shelfFailure(options.name, "usage", badRemote);
   const registry = environment.registry.read();
   const resolved = environment.registry.resolvePath(options.path);
-  const invalid = validateShelfRegistration(options.name, resolved.path, registry, { insideLibrary: resolved.insideLibrary });
+  const invalid = validateShelfRegistration(options.name, resolved.path, registry, {
+    insideLibrary: resolved.insideLibrary,
+  });
   if (invalid) return shelfFailure(options.name, isShelfName(options.name) ? "refused" : "usage", invalid);
 
   const alreadyRegistered = registry.shelves.get(options.name)?.path === resolved.path;

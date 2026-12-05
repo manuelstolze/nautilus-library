@@ -8,7 +8,7 @@ import { refused, saveEntry, shelfProblem, stopped, type WriteResult } from "./w
 /** Archives an entry, optionally naming its replacement on the same shelf, and commits it. */
 export function archiveEntry(
   environment: LibraryEnvironment,
-  options: { id: string; shelf?: string; replacedBy?: string },
+  options: { id: string; shelf?: string | undefined; replacedBy?: string | undefined },
 ): WriteResult {
   const resolved = resolveEntry(environment, options.id, options.shelf);
   if (resolved.error !== undefined) return stopped(resolved.error, resolved.warnings);

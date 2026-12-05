@@ -19,7 +19,6 @@ Object.assign(process.env, {
 });
 
 const INTERVAL = 15 * 60 * 1000;
-const NO_INPUT = { readStdin: () => "" };
 let temporary: string;
 let root: string;
 let config: string;
@@ -31,9 +30,27 @@ function git(cwd: string, ...args: string[]): string {
 
 function entry(summary: string): string {
   return [
-    "---", "type: how-to", `summary: ${summary}`, "status: draft", "tags: setup", "---", "",
-    "# Set up Node", "", "## Goal", "Node runs.", "", "## Prerequisites", "None.", "",
-    "## Steps", "1. Install Node.", "", "## Check", "Run `node --version`.", "",
+    "---",
+    "type: how-to",
+    `summary: ${summary}`,
+    "status: draft",
+    "tags: setup",
+    "---",
+    "",
+    "# Set up Node",
+    "",
+    "## Goal",
+    "Node runs.",
+    "",
+    "## Prerequisites",
+    "None.",
+    "",
+    "## Steps",
+    "1. Install Node.",
+    "",
+    "## Check",
+    "Run `node --version`.",
+    "",
   ].join("\n");
 }
 
@@ -80,9 +97,16 @@ function ids(syncIntervalMs = INTERVAL): { ids: string[]; warnings: string[] } {
 }
 
 function add(shelf: string, id: string, syncIntervalMs = INTERVAL) {
-  return addEntry(environment(syncIntervalMs), { readStdin: () => entry(`Entry ${id}.`) }, {
-    type: "how-to", id, shelf, created: "2026-12-05",
-  });
+  return addEntry(
+    environment(syncIntervalMs),
+    { readStdin: () => entry(`Entry ${id}.`) },
+    {
+      type: "how-to",
+      id,
+      shelf,
+      created: "2026-12-05",
+    },
+  );
 }
 
 beforeEach(() => {
@@ -91,7 +115,12 @@ beforeEach(() => {
   config = join(temporary, "config", "nautilus-library");
   mkdirSync(join(root, "templates"), { recursive: true });
   writeFileSync(join(root, "templates/tags.toml"), 'setup = "Installing tools."\n');
-  clock = { time: 1_000_000_000_000, now() { return this.time; } };
+  clock = {
+    time: 1_000_000_000_000,
+    now() {
+      return this.time;
+    },
+  };
 });
 
 afterEach(() => rmSync(temporary, { recursive: true, force: true }));
@@ -110,7 +139,12 @@ describe("shelf sync", () => {
     assert.equal(ids().ids.includes("work/work-second"), false, "a read within the interval does not pull");
 
     clock.time += 1;
-    assert.deepEqual(ids().ids, ["private/private-first", "private/private-second", "work/work-first", "work/work-second"]);
+    assert.deepEqual(ids().ids, [
+      "private/private-first",
+      "private/private-second",
+      "work/work-first",
+      "work/work-second",
+    ]);
   });
 
   test("(b) a read within the interval does not contact the remote, even an unreachable one", () => {

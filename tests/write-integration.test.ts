@@ -105,7 +105,10 @@ test("shelf create registers the shelf in the config folder, sets origin, and pu
   });
   assert.equal(existsSync(join(root, "local")), false);
   assert.equal(git("remote", "get-url", "origin").trim(), remote);
-  assert.equal(execFileSync("git", ["-C", remote, "log", "--format=%s", "HEAD"], { encoding: "utf8" }), "🎉 chore(library): start shelf work\n");
+  assert.equal(
+    execFileSync("git", ["-C", remote, "log", "--format=%s", "HEAD"], { encoding: "utf8" }),
+    "🎉 chore(library): start shelf work\n",
+  );
   assert.equal(readFileSync(join(shelf, "tags.toml"), "utf8"), 'setup = "Installing tools."\n');
 
   const second = run(["shelf", "create", "work", "--path", shelf, "--remote", remote, "--json"]);
@@ -124,33 +127,45 @@ test("add, edit --small-fix, approve, and archive each commit one file and push 
   createWork();
   writeFileSync(join(shelf, "unrelated.txt"), "not part of any write\n");
 
-  assert.deepEqual(run(["add", "how-to", "node-setup", "--shelf", "work"], ENTRY), { exitCode: 0, output: "work/node-setup · draft" });
-  assert.deepEqual(
-    run(["edit", "node-setup", "--section", "Steps", "--small-fix"], "1. Install Node.\n"),
-    { exitCode: 0, output: "work/node-setup · draft" },
-  );
+  assert.deepEqual(run(["add", "how-to", "node-setup", "--shelf", "work"], ENTRY), {
+    exitCode: 0,
+    output: "work/node-setup · draft",
+  });
+  assert.deepEqual(run(["edit", "node-setup", "--section", "Steps", "--small-fix"], "1. Install Node.\n"), {
+    exitCode: 0,
+    output: "work/node-setup · draft",
+  });
   assert.deepEqual(run(["approve", "node-setup", "--json"]), {
     exitCode: 0,
     output: JSON.stringify({ shelf: "work", id: "node-setup", status: "approved" }, null, 2),
   });
   assert.deepEqual(run(["archive", "work/node-setup"]), { exitCode: 0, output: "work/node-setup · archived" });
 
-  assert.equal(git("log", "--reverse", "--format=%s"), [
-    "🎉 chore(library): start shelf work",
-    "📝 docs(library): draft node-setup",
-    "✏️ fix(library): small fix in node-setup",
-    "📝 docs(library): approve node-setup",
-    "📝 docs(library): archive node-setup",
-    "",
-  ].join("\n"));
+  assert.equal(
+    git("log", "--reverse", "--format=%s"),
+    [
+      "🎉 chore(library): start shelf work",
+      "📝 docs(library): draft node-setup",
+      "✏️ fix(library): small fix in node-setup",
+      "📝 docs(library): approve node-setup",
+      "📝 docs(library): archive node-setup",
+      "",
+    ].join("\n"),
+  );
   for (const commit of git("log", "--format=%H").trim().split("\n").slice(0, -1)) {
     assert.equal(git("show", "--name-only", "--format=", commit), "entries/node-setup.md\n");
   }
-  assert.equal(execFileSync("git", ["-C", remote, "rev-parse", "HEAD"], { encoding: "utf8" }), git("rev-parse", "HEAD"));
+  assert.equal(
+    execFileSync("git", ["-C", remote, "rev-parse", "HEAD"], { encoding: "utf8" }),
+    git("rev-parse", "HEAD"),
+  );
   assert.equal(git("status", "--porcelain", "--", "unrelated.txt"), "?? unrelated.txt\n");
   assert.equal(
     readFileSync(join(shelf, "entries/node-setup.md"), "utf8"),
-    ENTRY.replace("status: draft\ntags: setup", "status: archived\ntags: setup\ncreated: 2026-11-17\nreviewed: 2026-11-17").replace("1. Instal Node.", "1. Install Node."),
+    ENTRY.replace(
+      "status: draft\ntags: setup",
+      "status: archived\ntags: setup\ncreated: 2026-11-17\nreviewed: 2026-11-17",
+    ).replace("1. Instal Node.", "1. Install Node."),
   );
   assert.equal(run(["check"]).exitCode, 0);
 });
@@ -163,14 +178,18 @@ test("a failed commit keeps the file, exits 4, and names the commit without a pa
 
   const result = run(["add", "how-to", "node-setup", "--shelf", "work"], ENTRY);
   assert.equal(result.exitCode, 4);
-  assert.match(result.output, /^ERROR: commit failed; the change is written but not committed: could not commit work\/node-setup: blocked by hook$/);
+  assert.match(
+    result.output,
+    /^ERROR: commit failed; the change is written but not committed: could not commit work\/node-setup: blocked by hook$/,
+  );
 
   const json = run(["add", "how-to", "other-setup", "--shelf", "work", "--json"], ENTRY);
   assert.equal(json.exitCode, 4);
   assert.deepEqual(JSON.parse(json.output), {
     error: {
       code: "not-committed",
-      message: "commit failed; the change is written but not committed: could not commit work/other-setup: blocked by hook",
+      message:
+        "commit failed; the change is written but not committed: could not commit work/other-setup: blocked by hook",
       details: { shelf: "work", id: "other-setup", status: "draft" },
     },
   });
@@ -207,7 +226,10 @@ test("shelf clone registers a remote's shelf so find returns its entries, and re
     exitCode: 0,
     output: 'created clone of shelf "work"\nregistered shelf "work"',
   });
-  assert.deepEqual(run(["find", "Node"]), { exitCode: 0, output: "work/node-setup · how-to · draft · Install Node on a new machine." });
+  assert.deepEqual(run(["find", "Node"]), {
+    exitCode: 0,
+    output: "work/node-setup · how-to · draft · Install Node on a new machine.",
+  });
 
   const full = join(temporary, "full");
   mkdirSync(full);
@@ -215,7 +237,10 @@ test("shelf clone registers a remote's shelf so find returns its entries, and re
   const refused = run(["shelf", "clone", "other", "--path", full, "--remote", remote, "--json"]);
   assert.equal(refused.exitCode, 3);
   assert.equal(JSON.parse(refused.output).error.code, "refused");
-  assert.equal(JSON.parse(readFileSync(join(temporary, "second-config/nautilus-library/shelves.json"), "utf8")).shelves.other, undefined);
+  assert.equal(
+    JSON.parse(readFileSync(join(temporary, "second-config/nautilus-library/shelves.json"), "utf8")).shelves.other,
+    undefined,
+  );
 });
 
 test("the first command migrates local/shelves.toml once; a shelf without a remote warns until one is set", () => {
@@ -225,13 +250,19 @@ test("the first command migrates local/shelves.toml once; a shelf without a remo
   const privateShelf = join(temporary, "shelves/private");
   execFileSync("git", ["init", "--quiet", privateShelf]);
   mkdirSync(join(root, "local"));
-  writeFileSync(join(root, "local/shelves.toml"), `default = "work"\n\n[shelves]\nwork = "${shelf}"\nprivate = "${privateShelf}"\n`);
+  writeFileSync(
+    join(root, "local/shelves.toml"),
+    `default = "work"\n\n[shelves]\nwork = "${shelf}"\nprivate = "${privateShelf}"\n`,
+  );
 
   const first = capture(["find", "--json"]);
   assert.equal(first.exitCode, 0);
   const migrations = first.output.split("\n").filter((line) => line.includes("moved the shelf registry"));
   assert.equal(migrations.length, 1);
-  assert.match(migrations[0], new RegExp(`^WARNING: moved the shelf registry from local/shelves.toml to ${registryFile.replaceAll("/", "\\/")};`));
+  assert.match(
+    migrations[0],
+    new RegExp(`^WARNING: moved the shelf registry from local/shelves.toml to ${registryFile.replaceAll("/", "\\/")};`),
+  );
   assert.deepEqual(JSON.parse(readFileSync(registryFile, "utf8")), {
     version: 1,
     shelves: { work: { path: shelf, remote: null }, private: { path: privateShelf, remote: null } },
@@ -239,7 +270,10 @@ test("the first command migrates local/shelves.toml once; a shelf without a remo
 
   const second = run(["find"]);
   assert.equal(second.output.includes("moved the shelf registry"), false);
-  assert.match(second.output, /^WARNING: work: shelf has no remote and is not synced; add one with `library shelf remote work <url>`$/m);
+  assert.match(
+    second.output,
+    /^WARNING: work: shelf has no remote and is not synced; add one with `library shelf remote work <url>`$/m,
+  );
   rmSync(join(root, "local/shelves.toml"));
   assert.equal(run(["shelf", "list", "--json"]).exitCode, 0);
   assert.equal(JSON.parse(readFileSync(registryFile, "utf8")).shelves.private.remote, null);

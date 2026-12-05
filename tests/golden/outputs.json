@@ -35,9 +35,7 @@
   },
   "find-type:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/alpha-setup · how-to · approved · Install Widget summary."
-    ],
+    "stdout": ["work/alpha-setup · how-to · approved · Install Widget summary."],
     "stderr": []
   },
   "find-type:json": {
@@ -67,9 +65,7 @@
   "find-invalid-type:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: invalid type filter"
-    ]
+    "stderr": ["ERROR: invalid type filter"]
   },
   "find-invalid-type:json": {
     "exitCode": 1,
@@ -81,9 +77,7 @@
   "find-unknown-shelf:text": {
     "exitCode": 2,
     "stdout": [],
-    "stderr": [
-      "ERROR: unknown shelf \"other\"; registered shelves: work, private"
-    ]
+    "stderr": ["ERROR: unknown shelf \"other\"; registered shelves: work, private"]
   },
   "find-unknown-shelf:json": {
     "exitCode": 2,
@@ -125,9 +119,7 @@
   "show-ambiguous-entry:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"
-    ]
+    "stderr": ["ERROR: ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"]
   },
   "show-ambiguous-entry:json": {
     "exitCode": 1,
@@ -139,9 +131,7 @@
   "show-unknown-entry:text": {
     "exitCode": 2,
     "stdout": [],
-    "stderr": [
-      "ERROR: unknown entry ID: missing-entry"
-    ]
+    "stderr": ["ERROR: unknown entry ID: missing-entry"]
   },
   "show-unknown-entry:json": {
     "exitCode": 2,
@@ -153,9 +143,7 @@
   "show-unknown-section:text": {
     "exitCode": 2,
     "stdout": [],
-    "stderr": [
-      "ERROR: unknown section for work/cache-concept"
-    ]
+    "stderr": ["ERROR: unknown section for work/cache-concept"]
   },
   "show-unknown-section:json": {
     "exitCode": 2,
@@ -217,9 +205,7 @@
   },
   "list-stale-default:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/alpha-setup · how-to · approved · Install Widget summary."
-    ],
+    "stdout": ["work/alpha-setup · how-to · approved · Install Widget summary."],
     "stderr": []
   },
   "list-stale-default:json": {
@@ -247,9 +233,7 @@
   "list-invalid-months:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: --stale months must be a non-negative integer"
-    ]
+    "stderr": ["ERROR: --stale months must be a non-negative integer"]
   },
   "list-invalid-months:json": {
     "exitCode": 1,
@@ -314,9 +298,7 @@
   "list-invalid-origin:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: invalid origin filter"
-    ]
+    "stderr": ["ERROR: invalid origin filter"]
   },
   "list-invalid-origin:json": {
     "exitCode": 1,
@@ -328,9 +310,7 @@
   "list-invalid-sort:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: invalid sort value"
-    ]
+    "stderr": ["ERROR: invalid sort value"]
   },
   "list-invalid-sort:json": {
     "exitCode": 1,
@@ -341,16 +321,12 @@
   },
   "check-ok:text": {
     "exitCode": 0,
-    "stdout": [
-      "check: ok"
-    ],
+    "stdout": ["check: ok"],
     "stderr": []
   },
   "check-ok:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
-    ],
+    "stdout": ["{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"],
     "stderr": []
   },
   "check-errors:text": {
@@ -390,10 +366,7 @@
   },
   "check-warnings:text": {
     "exitCode": 0,
-    "stdout": [
-      "WARNING: work/long-reference: entry has 173 lines; keep entries under about 150 lines",
-      "check: ok"
-    ],
+    "stdout": ["WARNING: work/long-reference: entry has 173 lines; keep entries under about 150 lines", "check: ok"],
     "stderr": []
   },
   "check-warnings:json": {
@@ -420,24 +393,18 @@
   },
   "check-missing-shelf:text": {
     "exitCode": 3,
-    "stdout": [
-      "ERROR: private: shelf is missing"
-    ],
+    "stdout": ["ERROR: private: shelf is missing"],
     "stderr": []
   },
   "check-missing-shelf:json": {
     "exitCode": 3,
-    "stdout": [
-      "{\n  \"ok\": false,\n  \"errors\": [\n    \"private: shelf is missing\"\n  ],\n  \"warnings\": []\n}"
-    ],
+    "stdout": ["{\n  \"ok\": false,\n  \"errors\": [\n    \"private: shelf is missing\"\n  ],\n  \"warnings\": []\n}"],
     "stderr": []
   },
   "check-unknown-shelf:text": {
     "exitCode": 2,
     "stdout": [],
-    "stderr": [
-      "ERROR: unknown shelf \"other\"; registered shelves: work, private"
-    ]
+    "stderr": ["ERROR: unknown shelf \"other\"; registered shelves: work, private"]
   },
   "check-unknown-shelf:json": {
     "exitCode": 2,
@@ -468,9 +435,7 @@
   },
   "shelf-list-empty:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelves\": []\n}"
-    ],
+    "stdout": ["{\n  \"shelves\": []\n}"],
     "stderr": []
   },
   "shelf-list-inside-root:text": {
@@ -480,9 +445,7 @@
       "private · 2 entries · ok · remote · <tmp>/shelves/private",
       "inside · 1 entry · ok · remote · <tmp>/library/local/inside"
     ],
-    "stderr": [
-      "WARNING: shelf inside lies inside the Library root; a shelf must lie outside it"
-    ]
+    "stderr": ["WARNING: shelf inside lies inside the Library root; a shelf must lie outside it"]
   },
   "shelf-list-inside-root:json": {
     "exitCode": 0,
@@ -528,27 +491,18 @@
   },
   "shelf-create-already-registered:text": {
     "exitCode": 0,
-    "stdout": [
-      "shelf \"work\" is already registered; its remote is set"
-    ],
+    "stdout": ["shelf \"work\" is already registered; its remote is set"],
     "stderr": []
   },
   "shelf-create-already-registered:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"created\": []\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"work\",\n  \"created\": []\n}"],
     "stderr": []
   },
   "shelf-create-missing-starter-tags:text": {
     "exitCode": 4,
-    "stdout": [
-      "created Git repository for shelf \"work\"",
-      "created entries folder on shelf \"work\""
-    ],
-    "stderr": [
-      "ERROR: starter tags are missing; cannot create tags"
-    ]
+    "stdout": ["created Git repository for shelf \"work\"", "created entries folder on shelf \"work\""],
+    "stderr": ["ERROR: starter tags are missing; cannot create tags"]
   },
   "shelf-create-missing-starter-tags:json": {
     "exitCode": 4,
@@ -559,25 +513,18 @@
   },
   "shelf-clone:text": {
     "exitCode": 0,
-    "stdout": [
-      "created clone of shelf \"copy\"",
-      "registered shelf \"copy\""
-    ],
+    "stdout": ["created clone of shelf \"copy\"", "registered shelf \"copy\""],
     "stderr": []
   },
   "shelf-clone:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"copy\",\n  \"created\": [\n    \"clone of shelf \\\"copy\\\"\"\n  ]\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"copy\",\n  \"created\": [\n    \"clone of shelf \\\"copy\\\"\"\n  ]\n}"],
     "stderr": []
   },
   "shelf-clone-not-empty:text": {
     "exitCode": 3,
     "stdout": [],
-    "stderr": [
-      "ERROR: the path for shelf \"copy\" is not empty; clone into a new or empty folder"
-    ]
+    "stderr": ["ERROR: the path for shelf \"copy\" is not empty; clone into a new or empty folder"]
   },
   "shelf-clone-not-empty:json": {
     "exitCode": 3,
@@ -588,24 +535,18 @@
   },
   "shelf-remote:text": {
     "exitCode": 0,
-    "stdout": [
-      "set the remote of shelf \"private\""
-    ],
+    "stdout": ["set the remote of shelf \"private\""],
     "stderr": []
   },
   "shelf-remote:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"private\"\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"private\"\n}"],
     "stderr": []
   },
   "shelf-remote-unknown:text": {
     "exitCode": 2,
     "stdout": [],
-    "stderr": [
-      "ERROR: unknown shelf \"other\"; registered shelves: work, private"
-    ]
+    "stderr": ["ERROR: unknown shelf \"other\"; registered shelves: work, private"]
   },
   "shelf-remote-unknown:json": {
     "exitCode": 2,
@@ -616,34 +557,26 @@
   },
   "shelf-sync:text": {
     "exitCode": 0,
-    "stdout": [
-      "work · synced"
-    ],
+    "stdout": ["work · synced"],
     "stderr": [
       "WARNING: private: shelf has no remote and is not synced; add one with `library shelf remote private <url>`"
     ]
   },
   "shelf-sync:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"synced\": true\n    }\n  ]\n}"
-    ],
+    "stdout": ["{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"synced\": true\n    }\n  ]\n}"],
     "stderr": [
       "WARNING: private: shelf has no remote and is not synced; add one with `library shelf remote private <url>`"
     ]
   },
   "shelf-sync-one:text": {
     "exitCode": 0,
-    "stdout": [
-      "work · synced"
-    ],
+    "stdout": ["work · synced"],
     "stderr": []
   },
   "shelf-sync-one:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"synced\": true\n    }\n  ]\n}"
-    ],
+    "stdout": ["{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"synced\": true\n    }\n  ]\n}"],
     "stderr": []
   },
   "find-without-remote:text": {
@@ -682,9 +615,7 @@
   "usage-missing-show-id:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: show requires one entry ID"
-    ]
+    "stderr": ["ERROR: show requires one entry ID"]
   },
   "usage-missing-show-id:json": {
     "exitCode": 1,
@@ -696,9 +627,7 @@
   "usage-shelf-create-missing-name:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: usage: library shelf create <name> --path <path> --remote <url>"
-    ]
+    "stderr": ["ERROR: usage: library shelf create <name> --path <path> --remote <url>"]
   },
   "usage-shelf-create-missing-name:json": {
     "exitCode": 1,
@@ -710,9 +639,7 @@
   "usage-shelf-create-missing-remote:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: usage: library shelf create <name> --path <path> --remote <url>"
-    ]
+    "stderr": ["ERROR: usage: library shelf create <name> --path <path> --remote <url>"]
   },
   "usage-shelf-create-missing-remote:json": {
     "exitCode": 1,
@@ -724,9 +651,7 @@
   "usage-shelf-unknown:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: usage: library shelf <list|create|clone|sync|remote> [arguments] [--json]"
-    ]
+    "stderr": ["ERROR: usage: library shelf <list|create|clone|sync|remote> [arguments] [--json]"]
   },
   "usage-shelf-unknown:json": {
     "exitCode": 1,
@@ -766,9 +691,7 @@
   "usage-unknown-option:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: unknown option for find: --unknown"
-    ]
+    "stderr": ["ERROR: unknown option for find: --unknown"]
   },
   "usage-unknown-option:json": {
     "exitCode": 1,
@@ -779,24 +702,18 @@
   },
   "add-entry:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/node-setup · draft"
-    ],
+    "stdout": ["work/node-setup · draft"],
     "stderr": []
   },
   "add-entry:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"node-setup\",\n  \"status\": \"draft\"\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"work\",\n  \"id\": \"node-setup\",\n  \"status\": \"draft\"\n}"],
     "stderr": []
   },
   "add-without-shelf:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: add requires --shelf <name>; there is no default shelf"
-    ]
+    "stderr": ["ERROR: add requires --shelf <name>; there is no default shelf"]
   },
   "add-without-shelf:json": {
     "exitCode": 1,
@@ -807,24 +724,18 @@
   },
   "add-origin-agent:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/agent-note · draft"
-    ],
+    "stdout": ["work/agent-note · draft"],
     "stderr": []
   },
   "add-origin-agent:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"agent-note\",\n  \"status\": \"draft\"\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"work\",\n  \"id\": \"agent-note\",\n  \"status\": \"draft\"\n}"],
     "stderr": []
   },
   "add-invalid-origin:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: invalid origin"
-    ]
+    "stderr": ["ERROR: invalid origin"]
   },
   "add-invalid-origin:json": {
     "exitCode": 1,
@@ -836,9 +747,7 @@
   "add-duplicate:text": {
     "exitCode": 3,
     "stdout": [],
-    "stderr": [
-      "ERROR: entry work/cache-concept already exists"
-    ]
+    "stderr": ["ERROR: entry work/cache-concept already exists"]
   },
   "add-duplicate:json": {
     "exitCode": 3,
@@ -850,9 +759,7 @@
   "add-empty-stdin:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: add reads its content from stdin, but stdin is empty"
-    ]
+    "stderr": ["ERROR: add reads its content from stdin, but stdin is empty"]
   },
   "add-empty-stdin:json": {
     "exitCode": 1,
@@ -863,38 +770,28 @@
   },
   "edit-section:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/alpha-setup · draft"
-    ],
+    "stdout": ["work/alpha-setup · draft"],
     "stderr": []
   },
   "edit-section:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"alpha-setup\",\n  \"status\": \"draft\"\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"work\",\n  \"id\": \"alpha-setup\",\n  \"status\": \"draft\"\n}"],
     "stderr": []
   },
   "edit-small-fix:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/alpha-setup · approved"
-    ],
+    "stdout": ["work/alpha-setup · approved"],
     "stderr": []
   },
   "edit-small-fix:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"alpha-setup\",\n  \"status\": \"approved\"\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"work\",\n  \"id\": \"alpha-setup\",\n  \"status\": \"approved\"\n}"],
     "stderr": []
   },
   "edit-archived:text": {
     "exitCode": 3,
     "stdout": [],
-    "stderr": [
-      "ERROR: cannot edit work/old-spike: the entry is archived"
-    ]
+    "stderr": ["ERROR: cannot edit work/old-spike: the entry is archived"]
   },
   "edit-archived:json": {
     "exitCode": 3,
@@ -906,9 +803,7 @@
   "edit-ambiguous:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"
-    ]
+    "stderr": ["ERROR: ambiguous entry ID \"alpha-setup\"; use one of: work/alpha-setup, private/alpha-setup"]
   },
   "edit-ambiguous:json": {
     "exitCode": 1,
@@ -919,24 +814,18 @@
   },
   "retype-entry:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/cache-concept · draft"
-    ],
+    "stdout": ["work/cache-concept · draft"],
     "stderr": []
   },
   "retype-entry:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"status\": \"draft\"\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"status\": \"draft\"\n}"],
     "stderr": []
   },
   "retype-unchanged:text": {
     "exitCode": 3,
     "stdout": [],
-    "stderr": [
-      "ERROR: work/cache-concept already has type concept"
-    ]
+    "stderr": ["ERROR: work/cache-concept already has type concept"]
   },
   "retype-unchanged:json": {
     "exitCode": 3,
@@ -947,24 +836,18 @@
   },
   "approve-entry:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/fix-troubleshooting · approved"
-    ],
+    "stdout": ["work/fix-troubleshooting · approved"],
     "stderr": []
   },
   "approve-entry:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"fix-troubleshooting\",\n  \"status\": \"approved\"\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"work\",\n  \"id\": \"fix-troubleshooting\",\n  \"status\": \"approved\"\n}"],
     "stderr": []
   },
   "approve-archived:text": {
     "exitCode": 3,
     "stdout": [],
-    "stderr": [
-      "ERROR: cannot approve work/old-spike: the entry is archived"
-    ]
+    "stderr": ["ERROR: cannot approve work/old-spike: the entry is archived"]
   },
   "approve-archived:json": {
     "exitCode": 3,
@@ -975,24 +858,18 @@
   },
   "archive-entry:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/fix-troubleshooting · archived"
-    ],
+    "stdout": ["work/fix-troubleshooting · archived"],
     "stderr": []
   },
   "archive-entry:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"fix-troubleshooting\",\n  \"status\": \"archived\"\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"work\",\n  \"id\": \"fix-troubleshooting\",\n  \"status\": \"archived\"\n}"],
     "stderr": []
   },
   "archive-foreign-replacement:text": {
     "exitCode": 3,
     "stdout": [],
-    "stderr": [
-      "ERROR: the replacement is not an entry on shelf \"work\""
-    ]
+    "stderr": ["ERROR: the replacement is not an entry on shelf \"work\""]
   },
   "archive-foreign-replacement:json": {
     "exitCode": 3,
@@ -1003,24 +880,18 @@
   },
   "tag-add:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/billing · added"
-    ],
+    "stdout": ["work/billing · added"],
     "stderr": []
   },
   "tag-add:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"billing\",\n  \"status\": \"added\"\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"work\",\n  \"id\": \"billing\",\n  \"status\": \"added\"\n}"],
     "stderr": []
   },
   "tag-add-without-shelf:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: tag add requires --shelf <name>; there is no default shelf"
-    ]
+    "stderr": ["ERROR: tag add requires --shelf <name>; there is no default shelf"]
   },
   "tag-add-without-shelf:json": {
     "exitCode": 1,
@@ -1032,9 +903,7 @@
   "tag-add-duplicate:text": {
     "exitCode": 3,
     "stdout": [],
-    "stderr": [
-      "ERROR: tag \"setup\" already exists"
-    ]
+    "stderr": ["ERROR: tag \"setup\" already exists"]
   },
   "tag-add-duplicate:json": {
     "exitCode": 3,
@@ -1046,9 +915,7 @@
   "usage-add-missing-id:text": {
     "exitCode": 1,
     "stdout": [],
-    "stderr": [
-      "ERROR: usage: library add <type> <id> --shelf <name> [--origin agent] < entry.md"
-    ]
+    "stderr": ["ERROR: usage: library add <type> <id> --shelf <name> [--origin agent] < entry.md"]
   },
   "usage-add-missing-id:json": {
     "exitCode": 1,
@@ -1076,9 +943,7 @@
   },
   "new-types-find-contact-shelf:text": {
     "exitCode": 0,
-    "stdout": [
-      "private/one-on-one · meeting · draft · One-on-one summary."
-    ],
+    "stdout": ["private/one-on-one · meeting · draft · One-on-one summary."],
     "stderr": []
   },
   "new-types-find-contact-shelf:json": {
@@ -1090,9 +955,7 @@
   },
   "new-types-find-type:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/list-ports · snippet · draft · List Open Ports summary."
-    ],
+    "stdout": ["work/list-ports · snippet · draft · List Open Ports summary."],
     "stderr": []
   },
   "new-types-find-type:json": {
@@ -1187,16 +1050,12 @@
   },
   "new-types-check:text": {
     "exitCode": 0,
-    "stdout": [
-      "check: ok"
-    ],
+    "stdout": ["check: ok"],
     "stderr": []
   },
   "new-types-check:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"
-    ],
+    "stdout": ["{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": []\n}"],
     "stderr": []
   },
   "new-types-check-errors:text": {
@@ -1223,16 +1082,12 @@
   },
   "new-types-retype-meeting:text": {
     "exitCode": 0,
-    "stdout": [
-      "work/cache-concept · draft"
-    ],
+    "stdout": ["work/cache-concept · draft"],
     "stderr": []
   },
   "new-types-retype-meeting:json": {
     "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"status\": \"draft\"\n}"
-    ],
+    "stdout": ["{\n  \"shelf\": \"work\",\n  \"id\": \"cache-concept\",\n  \"status\": \"draft\"\n}"],
     "stderr": []
   },
   "new-types-retype-named-contact:text": {

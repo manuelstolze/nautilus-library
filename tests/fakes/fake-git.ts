@@ -4,7 +4,7 @@ export class FakeGit implements GitRepository {
   isRepositoryCalls = 0;
   initCalls = 0;
   initError?: string;
-  commitError?: string;
+  commitError?: string | undefined;
   readonly commits: Array<{ file: string; message: string }> = [];
   /** Files with uncommitted changes, for example after a failed commit. */
   readonly dirty = new Set<string>();
@@ -33,6 +33,7 @@ export class FakeGit implements GitRepository {
 
   init(): { created: boolean; error?: string } {
     this.initCalls += 1;
+    if (this.repository) return { created: false };
     if (this.initError) return { created: false, error: this.initError };
     this.repository = true;
     return { created: true };
@@ -60,11 +61,13 @@ export class FakeGit implements GitRepository {
 
   fetchFastForward(): { error?: string } {
     this.fetchCalls += 1;
+    if (this.origin === undefined) return { error: "the shelf has no remote" };
     return this.fetchError ? { error: this.fetchError } : {};
   }
 
   push(): { error?: string } {
     this.pushCalls += 1;
+    if (this.origin === undefined && this.commits.length > 0) return { error: "the shelf has no remote" };
     return this.pushError ? { error: this.pushError } : {};
   }
 

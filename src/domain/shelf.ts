@@ -62,7 +62,12 @@ export function validateShelfRegistration(
 }
 
 /** Registers a shelf, or replaces its registration. */
-export function registerShelf(registry: ShelfRegistry, name: string, path: string, remote: string | null): ShelfRegistry {
+export function registerShelf(
+  registry: ShelfRegistry,
+  name: string,
+  path: string,
+  remote: string | null,
+): ShelfRegistry {
   const shelves = new Map(registry.shelves);
   shelves.set(name, { path, remote });
   return { shelves };

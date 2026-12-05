@@ -10,7 +10,7 @@ export type CheckCommandResult = { result: CheckResult; exitCode: number; error?
 
 export function checkLibrary(
   environment: LibraryEnvironment,
-  options: { shelf?: string } = {},
+  options: { shelf?: string | undefined } = {},
 ): CheckCommandResult {
   const selection = loadShelves(environment, options.shelf, false, true);
   if (selection.error) {
@@ -18,8 +18,9 @@ export function checkLibrary(
   }
   const snapshot: Snapshot = { shelves: selection.shelves.map(({ snapshot: shelf }) => shelf) };
   const stores = new Map(selection.shelves.map(({ name, adapters }) => [name, adapters.store]));
-  const result = validateLibrary(snapshot, (entry, target) =>
-    stores.get(entry.shelf)?.linkTarget(entry, target) ?? { insideEntries: false, exists: false },
+  const result = validateLibrary(
+    snapshot,
+    (entry, target) => stores.get(entry.shelf)?.linkTarget(entry, target) ?? { insideEntries: false, exists: false },
   );
   return {
     result: { errors: result.errors, warnings: [...selection.warnings, ...result.warnings] },

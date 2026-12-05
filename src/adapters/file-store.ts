@@ -1,5 +1,18 @@
 import { randomBytes } from "node:crypto";
-import { constants, copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseToml } from "smol-toml";
 import { TAGS_FILE, checkIdForm, entryFile, type Entry } from "../domain/entry.ts";
@@ -7,6 +20,7 @@ import { markdownStructure, readFrontmatter } from "../domain/markdown.ts";
 import type { ShelfSnapshot } from "../domain/library.ts";
 import type { LinkFact } from "../domain/validation.ts";
 import type { LibraryStore } from "../commands/ports.ts";
+import { isMissingFile } from "./files.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -29,8 +43,9 @@ function realPathOrOriginal(path: string): string {
   }
   try {
     return resolve(realpathSync(existing), ...suffix);
-  } catch {
-    return absolute;
+  } catch (error) {
+    if (isMissingFile(error)) return absolute;
+    throw error;
   }
 }
 
@@ -77,15 +92,20 @@ export class FileStore implements LibraryStore {
     const destinationForMatch = realPathOrOriginal(destination);
     const targetShelf = [...this.otherShelves]
       .filter(([, path]) => isInside(realPathOrOriginal(join(path, "entries")), destinationForMatch))
-      .sort((left, right) => realPathOrOriginal(join(right[1], "entries")).length - realPathOrOriginal(join(left[1], "entries")).length)[0];
+      .sort(
+        (left, right) =>
+          realPathOrOriginal(join(right[1], "entries")).length - realPathOrOriginal(join(left[1], "entries")).length,
+      )[0];
     if (targetShelf && targetShelf[0] !== this.shelfName) {
       return { insideEntries: false, exists: false, targetShelf: targetShelf[0] };
     }
     if (targetShelf) {
+      if (!existsSync(destination)) return { insideEntries: true, exists: false };
       try {
-        return { insideEntries: true, exists: existsSync(destination) && statSync(destination).isFile() };
-      } catch {
-        return { insideEntries: true, exists: false };
+        return { insideEntries: true, exists: statSync(destination).isFile() };
+      } catch (error) {
+        if (isMissingFile(error)) return { insideEntries: true, exists: false };
+        throw error;
       }
     }
     return { insideEntries: false, exists: false };
@@ -99,6 +119,7 @@ export class FileStore implements LibraryStore {
           ? { created: false }
           : { created: false, error: `shelf ${this.shelfName}: entries location is not a folder` };
       } catch {
+        // Any failure to inspect the folder is reported as the command's error.
         return { created: false, error: `could not inspect entries of shelf ${this.shelfName}` };
       }
     }
@@ -106,6 +127,7 @@ export class FileStore implements LibraryStore {
       mkdirSync(entriesFolder, { recursive: true });
       return { created: true };
     } catch {
+      // Any failure to create the folder is reported as the command's error.
       return { created: false, error: `could not create the entries of shelf ${this.shelfName}` };
     }
   }
@@ -118,6 +140,7 @@ export class FileStore implements LibraryStore {
           ? { created: false }
           : { created: false, error: `shelf ${this.shelfName}: tags are not a file` };
       } catch {
+        // Any failure to inspect the tags is reported as the command's error.
         return { created: false, error: `could not inspect tags of shelf ${this.shelfName}` };
       }
     }
@@ -129,6 +152,7 @@ export class FileStore implements LibraryStore {
       copyFileSync(starter, tagsPath, constants.COPYFILE_EXCL);
       return { created: true };
     } catch {
+      // Tags another process created meanwhile are kept; any other failure is reported.
       return existsSync(tagsPath)
         ? { created: false }
         : { created: false, error: `could not create tags for shelf ${this.shelfName}` };
@@ -142,6 +166,7 @@ export class FileStore implements LibraryStore {
     try {
       text = readFileSync(path, "utf8");
     } catch {
+      // Any failure to read the tags is reported as the command's error.
       return { text: "", error: `shelf ${this.shelfName}: cannot read tags` };
     }
     const errors: string[] = [];
@@ -176,11 +201,13 @@ export class FileStore implements LibraryStore {
       }
       return {};
     } catch (error) {
+      // Any write failure is reported as the command's error, naming an existing file.
       rmSync(temporary, { force: true });
       const exists = (error as { code?: string }).code === "EEXIST";
-      const target = relativeFile === TAGS_FILE
-        ? `tags for shelf ${this.shelfName}`
-        : `entry ${this.shelfName}/${basename(relativeFile, ".md")}`;
+      const target =
+        relativeFile === TAGS_FILE
+          ? `tags for shelf ${this.shelfName}`
+          : `entry ${this.shelfName}/${basename(relativeFile, ".md")}`;
       return { error: `could not write ${target}${exists ? ": the file already exists" : ""}` };
     }
   }
@@ -196,6 +223,7 @@ export class FileStore implements LibraryStore {
     try {
       source = readFileSync(path, "utf8");
     } catch {
+      // Any failure to read the tags is reported as a load error of the shelf.
       loadErrors.push(`${label}: cannot read tags`);
       return;
     }
@@ -230,6 +258,7 @@ export class FileStore implements LibraryStore {
         .filter((entry) => entry.isFile())
         .sort((a, b) => a.name.localeCompare(b.name));
     } catch {
+      // Any failure to list the entries is reported as a load error of the shelf.
       loadErrors.push(`shelf ${this.shelfName}: cannot read entries`);
       return;
     }
@@ -243,17 +272,19 @@ export class FileStore implements LibraryStore {
       const id = item.name.slice(0, -3);
       const label = `${this.shelfName}/${id}`;
       checkIdForm(label, "ID", id, loadErrors);
+      let raw: string;
       try {
-        const raw = readFileSync(path, "utf8");
-        const parseErrors: string[] = [];
-        const parsed = readFrontmatter(raw, label, parseErrors);
-        const structure = markdownStructure(parsed.body);
-        loadErrors.push(...parseErrors);
-        const entry: Entry = { shelf: this.shelfName, id, file: label, raw, ...parsed, ...structure };
-        entries.push(entry);
+        raw = readFileSync(path, "utf8");
       } catch {
+        // Any failure to read one entry is reported as a load error of the shelf.
         loadErrors.push(`${label}: cannot read entry`);
+        continue;
       }
+      const parseErrors: string[] = [];
+      const parsed = readFrontmatter(raw, label, parseErrors);
+      const structure = markdownStructure(parsed.body);
+      loadErrors.push(...parseErrors);
+      entries.push({ shelf: this.shelfName, id, file: label, raw, ...parsed, ...structure });
     }
   }
 }

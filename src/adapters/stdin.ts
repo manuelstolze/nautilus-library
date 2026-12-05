@@ -12,7 +12,7 @@ export class StdinInput implements Input {
       return readFileSync(0, "utf8");
     } catch (error) {
       if ((error as { code?: string }).code === "EBADF") return "";
-      throw new Error("could not read stdin");
+      throw new Error("could not read stdin", { cause: error });
     }
   }
 }

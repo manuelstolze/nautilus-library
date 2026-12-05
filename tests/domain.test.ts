@@ -53,9 +53,10 @@ function snapshot(
 
 describe("domain entries and parsing", () => {
   test("keeps the approved entry types, statuses, fields, and sections", () => {
-    assert.deepEqual([...ENTRY_TYPES], [
-      "concept", "how-to", "spike", "reference", "troubleshooting", "contact", "meeting", "snippet",
-    ]);
+    assert.deepEqual(
+      [...ENTRY_TYPES],
+      ["concept", "how-to", "spike", "reference", "troubleshooting", "contact", "meeting", "snippet"],
+    );
     assert.deepEqual([...ENTRY_STATUSES], ["draft", "approved", "archived"]);
     assert.ok(ALLOWED_FIELDS.has("replaced-by"));
     for (const field of ["contacts", "attendees", "date", "created", "origin"]) assert.ok(ALLOWED_FIELDS.has(field));
@@ -92,10 +93,7 @@ describe("domain entries and parsing", () => {
 
     const invalidLines: string[] = [];
     readFrontmatter("---\ninvalid\n: empty key\n---\n", "entry.md", invalidLines);
-    assert.deepEqual(invalidLines, [
-      "entry.md: invalid frontmatter line 2",
-      "entry.md: invalid frontmatter line 3",
-    ]);
+    assert.deepEqual(invalidLines, ["entry.md: invalid frontmatter line 2", "entry.md: invalid frontmatter line 3"]);
   });
 
   test("reports duplicate frontmatter fields and parses list fields", () => {
@@ -131,7 +129,11 @@ describe("domain entries and parsing", () => {
     assert.deepEqual(markdownStructure(markdown), {
       title: "A title",
       sections: [
-        { name: "First", content: "## First\nfirst content\n```md\n# Not a title\n## Not a section\n```\n~~~md\n## Also not a section\n~~~" },
+        {
+          name: "First",
+          content:
+            "## First\nfirst content\n```md\n# Not a title\n## Not a section\n```\n~~~md\n## Also not a section\n~~~",
+        },
         { name: "Second", content: "## Second\nsecond content" },
       ],
     });
@@ -171,7 +173,11 @@ describe("domain entries and parsing", () => {
 
   test("summarizes the creation date and origin of an entry that has them", () => {
     const entry = makeEntry("dated", {
-      type: "reference", summary: "dated summary", status: "draft", created: "2026-03-20", origin: "agent",
+      type: "reference",
+      summary: "dated summary",
+      status: "draft",
+      created: "2026-03-20",
+      origin: "agent",
     });
     assert.equal(summaryOf(entry).created, "2026-03-20");
     assert.equal(summaryOf(entry).origin, "agent");
@@ -212,11 +218,12 @@ describe("domain validation", () => {
     const missing = makeEntry("missing", {}, "No title", "work/entries/missing.md", "---\n---\n\nNo title");
     const checked = validateLibrary(
       snapshot([broken, repeatedLong, badSections, unreviewed, missing], { loadErrors: ["load error", "load error"] }),
-      (_entry, target) => target === "missing.md"
-        ? { insideEntries: true, exists: false }
-        : target === "present.md"
-          ? { insideEntries: true, exists: true }
-          : { insideEntries: false, exists: false },
+      (_entry, target) =>
+        target === "missing.md"
+          ? { insideEntries: true, exists: false }
+          : target === "present.md"
+            ? { insideEntries: true, exists: true }
+            : { insideEntries: false, exists: false },
     );
 
     assert.deepEqual(checked.errors, [
@@ -232,7 +239,7 @@ describe("domain validation", () => {
       'work/broken: tag "missing" is not defined on shelf work',
       'work/broken: replaced-by "missing-entry" does not name an entry',
       "work/broken: replaced-by is only allowed on archived entries",
-      'work/broken: relative entry link does not exist',
+      "work/broken: relative entry link does not exist",
       "work/sections: missing title as the first heading",
       'work/sections: missing section "What it is"',
       'work/sections: missing section "How it works"',
@@ -252,13 +259,24 @@ describe("domain validation", () => {
 
   test("allows optional metadata and rejects invalid created dates and origins", () => {
     const valid = makeEntry("valid", {
-      type: "reference", summary: "Valid metadata", status: "draft", created: "2026-02-28", origin: "agent",
+      type: "reference",
+      summary: "Valid metadata",
+      status: "draft",
+      created: "2026-02-28",
+      origin: "agent",
     });
     const existing = makeEntry("existing");
     const invalid = makeEntry("invalid", {
-      type: "reference", summary: "Invalid metadata", status: "draft", created: "17.11.2026", origin: "owner",
+      type: "reference",
+      summary: "Invalid metadata",
+      status: "draft",
+      created: "17.11.2026",
+      origin: "owner",
     });
-    const checked = validateLibrary(snapshot([valid, existing, invalid]), () => ({ insideEntries: false, exists: false }));
+    const checked = validateLibrary(snapshot([valid, existing, invalid]), () => ({
+      insideEntries: false,
+      exists: false,
+    }));
     assert.deepEqual(checked.errors, [
       'work/invalid: created "17.11.2026" is not a YYYY-MM-DD date',
       'work/invalid: origin must be "agent"',
@@ -279,7 +297,10 @@ describe("domain validation", () => {
       status: "draft",
       "replaced-by": "",
     });
-    const checked = validateLibrary(snapshot([archived, current, emptyReplacement]), () => ({ insideEntries: false, exists: false }));
+    const checked = validateLibrary(snapshot([archived, current, emptyReplacement]), () => ({
+      insideEntries: false,
+      exists: false,
+    }));
     assert.deepEqual(checked.errors, [
       'work/empty: replaced-by "" does not name an entry',
       "work/empty: replaced-by is only allowed on archived entries",
@@ -287,10 +308,13 @@ describe("domain validation", () => {
   });
 
   test("warns when there are no shelves", () => {
-    assert.deepEqual(validateLibrary(snapshot([]), () => ({ insideEntries: false, exists: false })), {
-      errors: [],
-      warnings: ["no shelves; create one with `library shelf create <name> --path <path> --remote <url>`"],
-    });
+    assert.deepEqual(
+      validateLibrary(snapshot([]), () => ({ insideEntries: false, exists: false })),
+      {
+        errors: [],
+        warnings: ["no shelves; create one with `library shelf create <name> --path <path> --remote <url>`"],
+      },
+    );
   });
 
   test("checks tags and entry links within each shelf", () => {
@@ -300,31 +324,35 @@ describe("domain validation", () => {
       "# Work\n\n## Facts\n[Private](private.md)\n\n## Source\nText.",
     );
     const privateEntry = { ...makeEntry("private"), shelf: "private", file: "private/entries/private.md" };
-    const checked = validateLibrary({
-      shelves: [
-        { name: "work", status: "ok", entries: [workEntry], tags: new Set(["setup"]), loadErrors: [] },
-        { name: "private", status: "ok", entries: [privateEntry], tags: new Set(["private-only"]), loadErrors: [] },
-      ],
-    }, (_entry, target) => target === "private.md"
-      ? { insideEntries: true, exists: true, targetShelf: "private" }
-      : { insideEntries: false, exists: false });
+    const checked = validateLibrary(
+      {
+        shelves: [
+          { name: "work", status: "ok", entries: [workEntry], tags: new Set(["setup"]), loadErrors: [] },
+          { name: "private", status: "ok", entries: [privateEntry], tags: new Set(["private-only"]), loadErrors: [] },
+        ],
+      },
+      (_entry, target) =>
+        target === "private.md"
+          ? { insideEntries: true, exists: true, targetShelf: "private" }
+          : { insideEntries: false, exists: false },
+    );
 
     assert.ok(checked.errors.includes('work/cross-link: tag "private-only" is not defined on shelf work'));
-    assert.ok(checked.errors.includes('work/cross-link: relative entry link points to shelf private'));
+    assert.ok(checked.errors.includes("work/cross-link: relative entry link points to shelf private"));
     assert.ok(checked.errors.every((message) => !message.includes("/tmp/") && !message.includes("/Users/")));
   });
 
   test("reports missing and non-Git shelves without their paths", () => {
-    const checked = validateLibrary({
-      shelves: [
-        { name: "work", status: "missing", entries: [], tags: new Set(), loadErrors: [] },
-        { name: "private", status: "not-git", entries: [], tags: new Set(), loadErrors: [] },
-      ],
-    }, () => ({ insideEntries: false, exists: false }));
-    assert.deepEqual(checked.errors, [
-      "work: shelf is missing",
-      "private: shelf is not a Git repository",
-    ]);
+    const checked = validateLibrary(
+      {
+        shelves: [
+          { name: "work", status: "missing", entries: [], tags: new Set(), loadErrors: [] },
+          { name: "private", status: "not-git", entries: [], tags: new Set(), loadErrors: [] },
+        ],
+      },
+      () => ({ insideEntries: false, exists: false }),
+    );
+    assert.deepEqual(checked.errors, ["work: shelf is missing", "private: shelf is not a Git repository"]);
     assert.deepEqual(checked.warnings, []);
   });
 
@@ -337,15 +365,21 @@ describe("domain validation", () => {
 });
 
 const CONTACT_BODY = "# Jane Doe\n\n## Role\nPlatform lead.\n\n## Reach\nTeam chat.\n\n## Ask about\nDeploys.";
-const MEETING_BODY = "# Platform sync\n\n## Topics\nDeploys.\n\n## Decisions\nShip weekly.\n\n## Actions\nJane writes the runbook.";
-const SNIPPET_BODY = "# List open ports\n\n## Purpose\nShow listening ports.\n\n## Code\n```bash\nss -tlnp\n```\n\n## Notes\nNeeds root for process names.";
+const MEETING_BODY =
+  "# Platform sync\n\n## Topics\nDeploys.\n\n## Decisions\nShip weekly.\n\n## Actions\nJane writes the runbook.";
+const SNIPPET_BODY =
+  "# List open ports\n\n## Purpose\nShow listening ports.\n\n## Code\n```bash\nss -tlnp\n```\n\n## Notes\nNeeds root for process names.";
 
 function contactEntry(id = "jane-doe", fields: Frontmatter = {}): Entry {
   return makeEntry(id, { type: "contact", summary: "Platform lead.", status: "draft", ...fields }, CONTACT_BODY);
 }
 
 function meetingEntry(id = "platform-sync", fields: Frontmatter = {}, body = MEETING_BODY): Entry {
-  return makeEntry(id, { type: "meeting", summary: "Weekly platform sync.", status: "draft", date: "2026-11-16", ...fields }, body);
+  return makeEntry(
+    id,
+    { type: "meeting", summary: "Weekly platform sync.", status: "draft", date: "2026-11-16", ...fields },
+    body,
+  );
 }
 
 function snippetEntry(id = "list-ports", fields: Frontmatter = {}, body = SNIPPET_BODY): Entry {
@@ -362,8 +396,16 @@ describe("contact, meeting, and snippet entries", () => {
   });
 
   test("reports a missing or unknown section like the existing types", () => {
-    const meeting = meetingEntry("no-actions", {}, MEETING_BODY.replace(/\n\n## Actions[\s\S]*$/, "\n\n## Minutes\nText."));
-    const contact = makeEntry("no-reach", { type: "contact", summary: "Someone.", status: "draft" }, CONTACT_BODY.replace("## Reach", "## Phone"));
+    const meeting = meetingEntry(
+      "no-actions",
+      {},
+      MEETING_BODY.replace(/\n\n## Actions[\s\S]*$/, "\n\n## Minutes\nText."),
+    );
+    const contact = makeEntry(
+      "no-reach",
+      { type: "contact", summary: "Someone.", status: "draft" },
+      CONTACT_BODY.replace("## Reach", "## Phone"),
+    );
     assert.deepEqual(check(meeting, contact), [
       'work/no-actions: missing section "Actions"',
       'work/no-actions: unknown section "Minutes"',
@@ -376,22 +418,33 @@ describe("contact, meeting, and snippet entries", () => {
 describe("meeting fields and snippet code", () => {
   test("requires a calendar date on every meeting", () => {
     const missing = makeEntry("no-date", { type: "meeting", summary: "Sync.", status: "draft" }, MEETING_BODY);
-    assert.deepEqual(check(missing, meetingEntry("dotted", { date: "16.11.2026" }), meetingEntry("impossible", { date: "2026-02-30" })), [
-      'work/no-date: missing required frontmatter field "date"',
-      'work/dotted: date "16.11.2026" is not a YYYY-MM-DD date',
-      'work/impossible: date "2026-02-30" is not a YYYY-MM-DD date',
-    ]);
+    assert.deepEqual(
+      check(
+        missing,
+        meetingEntry("dotted", { date: "16.11.2026" }),
+        meetingEntry("impossible", { date: "2026-02-30" }),
+      ),
+      [
+        'work/no-date: missing required frontmatter field "date"',
+        'work/dotted: date "16.11.2026" is not a YYYY-MM-DD date',
+        'work/impossible: date "2026-02-30" is not a YYYY-MM-DD date',
+      ],
+    );
   });
 
   test("allows attendees on a meeting and refuses date and attendees on other types", () => {
     assert.deepEqual(check(meetingEntry("with-attendees", { attendees: ["Max Mustermann", "Erika Muster"] })), []);
-    const howTo = makeEntry("node-setup", {
-      type: "how-to",
-      summary: "Set up Node.",
-      status: "draft",
-      date: "2026-11-16",
-      attendees: ["Max Mustermann"],
-    }, "# Set up Node\n\n## Goal\nx\n\n## Prerequisites\nx\n\n## Steps\nx\n\n## Check\nx");
+    const howTo = makeEntry(
+      "node-setup",
+      {
+        type: "how-to",
+        summary: "Set up Node.",
+        status: "draft",
+        date: "2026-11-16",
+        attendees: ["Max Mustermann"],
+      },
+      "# Set up Node\n\n## Goal\nx\n\n## Prerequisites\nx\n\n## Steps\nx\n\n## Check\nx",
+    );
     assert.deepEqual(check(howTo), [
       "work/node-setup: date is only allowed on meeting entries",
       "work/node-setup: attendees is only allowed on meeting entries",
@@ -401,9 +454,14 @@ describe("meeting fields and snippet code", () => {
   test("requires a fenced code block in a snippet's Code section", () => {
     const noFence = snippetEntry("no-fence", {}, SNIPPET_BODY.replace("```bash\nss -tlnp\n```", "Run ss -tlnp."));
     const indented = snippetEntry("indented", {}, SNIPPET_BODY.replace("```bash\nss -tlnp\n```", "    ss -tlnp"));
-    const fenceInNotes = snippetEntry("fence-in-notes", {}, SNIPPET_BODY
-      .replace("```bash\nss -tlnp\n```", "Run it.")
-      .replace("Needs root for process names.", "```\nss -tlnp\n```"));
+    const fenceInNotes = snippetEntry(
+      "fence-in-notes",
+      {},
+      SNIPPET_BODY.replace("```bash\nss -tlnp\n```", "Run it.").replace(
+        "Needs root for process names.",
+        "```\nss -tlnp\n```",
+      ),
+    );
     const tilde = snippetEntry("tilde", {}, SNIPPET_BODY.replace("```bash\nss -tlnp\n```", "~~~bash\nss -tlnp\n~~~"));
     assert.deepEqual(check(noFence, indented, fenceInNotes, tilde, snippetEntry()), [
       'work/no-fence: section "Code" has no fenced code block',
@@ -425,22 +483,33 @@ describe("meeting fields and snippet code", () => {
 
   test("keeps a nested fence and its headings inside the Code section", () => {
     const body = SNIPPET_BODY.replace("```bash\nss -tlnp\n```", "````md\n## Usage\n```bash\nls\n```\n````");
-    assert.deepEqual(markdownStructure(body).sections.map((section) => section.name), ["Purpose", "Code", "Notes"]);
+    assert.deepEqual(
+      markdownStructure(body).sections.map((section) => section.name),
+      ["Purpose", "Code", "Notes"],
+    );
     assert.deepEqual(check(snippetEntry("nested", {}, body)), []);
   });
 });
 
 describe("contacts field", () => {
-  const troubleshooting = (contacts?: string[]): Entry => makeEntry(
-    "login-fails",
-    { type: "troubleshooting", summary: "Login fails.", status: "draft", ...(contacts ? { contacts } : {}) },
-    "# Login fails\n\n## Symptom\nx\n\n## Cause\nx\n\n## Fix\nx",
-  );
-  const onShelf = (shelf: string, entry: Entry): Entry => ({ ...entry, shelf, file: `${shelf}/entries/${entry.id}.md` });
+  const troubleshooting = (contacts?: string[]): Entry =>
+    makeEntry(
+      "login-fails",
+      { type: "troubleshooting", summary: "Login fails.", status: "draft", ...(contacts ? { contacts } : {}) },
+      "# Login fails\n\n## Symptom\nx\n\n## Cause\nx\n\n## Fix\nx",
+    );
+  const onShelf = (shelf: string, entry: Entry): Entry => ({
+    ...entry,
+    shelf,
+    file: `${shelf}/entries/${entry.id}.md`,
+  });
 
   test("passes when every ID names a contact on the same shelf", () => {
     assert.deepEqual(check(troubleshooting(["jane-doe"]), contactEntry()), []);
-    assert.deepEqual(check(meetingEntry("sync", { contacts: ["jane-doe", "max-muster"] }), contactEntry(), contactEntry("max-muster")), []);
+    assert.deepEqual(
+      check(meetingEntry("sync", { contacts: ["jane-doe", "max-muster"] }), contactEntry(), contactEntry("max-muster")),
+      [],
+    );
     assert.deepEqual(check(troubleshooting()), []);
   });
 
@@ -454,8 +523,11 @@ describe("contacts field", () => {
     ).errors;
     assert.deepEqual(otherShelf, ['work/login-fails: contact "jane-doe" does not name an entry on shelf "work"']);
 
-    const howTo = makeEntry("jane-doe", { type: "how-to", summary: "Not a person.", status: "draft" },
-      "# Jane Doe\n\n## Goal\nx\n\n## Prerequisites\nx\n\n## Steps\nx\n\n## Check\nx");
+    const howTo = makeEntry(
+      "jane-doe",
+      { type: "how-to", summary: "Not a person.", status: "draft" },
+      "# Jane Doe\n\n## Goal\nx\n\n## Prerequisites\nx\n\n## Steps\nx\n\n## Check\nx",
+    );
     assert.deepEqual(check(troubleshooting(["jane-doe"]), howTo), [
       'work/login-fails: contact "jane-doe" is a how-to entry, not a contact',
     ]);
@@ -468,15 +540,19 @@ describe("contacts field", () => {
 
 describe("domain queries", () => {
   test("applies every find filter and hides archived entries by default", () => {
-    const entry = makeEntry("alpha", {
-      type: "concept",
-      summary: "Alpha summary",
-      status: "draft",
-      systems: ["platform"],
-      repositories: ["client-lib"],
-      externals: ["identity-provider"],
-      tags: ["setup"],
-    }, "# Alpha title\n\n## What it is\nText.");
+    const entry = makeEntry(
+      "alpha",
+      {
+        type: "concept",
+        summary: "Alpha summary",
+        status: "draft",
+        systems: ["platform"],
+        repositories: ["client-lib"],
+        externals: ["identity-provider"],
+        tags: ["setup"],
+      },
+      "# Alpha title\n\n## What it is\nText.",
+    );
     const archived = makeEntry("old", { type: "reference", summary: "Old", status: "archived" });
     const filters = [
       { type: "concept" },
@@ -504,7 +580,12 @@ describe("domain queries", () => {
 
   test("returns only approved entries older than the cutoff", () => {
     const old = makeEntry("old", { type: "reference", summary: "Old", status: "approved", reviewed: "2025-12-30" });
-    const boundary = makeEntry("boundary", { type: "reference", summary: "Boundary", status: "approved", reviewed: "2025-12-31" });
+    const boundary = makeEntry("boundary", {
+      type: "reference",
+      summary: "Boundary",
+      status: "approved",
+      reviewed: "2025-12-31",
+    });
     const draft = makeEntry("draft", { type: "reference", summary: "Draft", status: "draft", reviewed: "2025-01-01" });
     assert.deepEqual(staleEntries([old, boundary, draft], 3, new Date("2026-03-31T12:00:00.000Z")), [old]);
   });

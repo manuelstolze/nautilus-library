@@ -16,7 +16,7 @@ function localDate(date: Date): string {
  */
 export function approveEntry(
   environment: LibraryEnvironment,
-  options: { id: string; shelf?: string },
+  options: { id: string; shelf?: string | undefined },
   referenceDate: Date,
 ): WriteResult {
   const resolved = resolveEntry(environment, options.id, options.shelf);

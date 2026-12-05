@@ -14,7 +14,7 @@ import { syncAfterWrite } from "./sync-shelves.ts";
 export type WriteResult = {
   shelf?: string;
   id?: string;
-  status?: string;
+  status?: string | undefined;
   written: boolean;
   warnings: string[];
   error?: LibraryError;
@@ -50,15 +50,22 @@ export function subject(shelf: string, id: string): Subject {
 /** Returns why a shelf cannot take a write, or nothing when it can. */
 export function shelfProblem(shelf: LoadedShelf): LibraryError | undefined {
   const details = { shelf: shelf.name };
-  if (shelf.snapshot.status === "missing") return new LibraryError("shelf-not-found", `${shelf.name}: shelf is missing`, details);
-  if (shelf.snapshot.status === "not-git") return new LibraryError("external", `${shelf.name}: shelf is not a Git repository`, details);
+  if (shelf.snapshot.status === "missing")
+    return new LibraryError("shelf-not-found", `${shelf.name}: shelf is missing`, details);
+  if (shelf.snapshot.status === "not-git")
+    return new LibraryError("external", `${shelf.name}: shelf is not a Git repository`, details);
   return undefined;
 }
 
 /** Selects the named shelf for a new entry or tag. There is no default shelf, so a write without one is a usage error. */
-export function writableShelf(environment: LibraryEnvironment, name?: string): { shelf?: LoadedShelf; error?: LibraryError } {
+export function writableShelf(
+  environment: LibraryEnvironment,
+  name?: string,
+): { shelf?: LoadedShelf; error?: LibraryError } {
   if (!name) {
-    return { error: new LibraryError("usage", "name the shelf to write to with --shelf <name>; there is no default shelf") };
+    return {
+      error: new LibraryError("usage", "name the shelf to write to with --shelf <name>; there is no default shelf"),
+    };
   }
   const selection = loadShelves(environment, name);
   if (selection.error) return { error: selection.error };
@@ -70,7 +77,8 @@ export function writableShelf(environment: LibraryEnvironment, name?: string): {
 /** Reads the command's content from the input. Empty input is an error. */
 export function readContent(input: Input, command: string): { text?: string; error?: LibraryError } {
   const text = input.readStdin();
-  if (!text.trim()) return { error: new LibraryError("usage", `${command} reads its content from stdin, but stdin is empty`) };
+  if (!text.trim())
+    return { error: new LibraryError("usage", `${command} reads its content from stdin, but stdin is empty`) };
   return { text: text.endsWith("\n") ? text : `${text}\n` };
 }
 
@@ -104,7 +112,7 @@ export function commitWritten(
   shelf: LoadedShelf,
   file: string,
   message: string,
-  result: Subject & { status?: string },
+  result: Subject & { status?: string | undefined },
   warnings: string[],
 ): WriteResult {
   const committed = shelf.adapters.git.commit(file, message);

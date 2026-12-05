@@ -1,12 +1,5 @@
 export type EntryType =
-  | "concept"
-  | "how-to"
-  | "spike"
-  | "reference"
-  | "troubleshooting"
-  | "contact"
-  | "meeting"
-  | "snippet";
+  "concept" | "how-to" | "spike" | "reference" | "troubleshooting" | "contact" | "meeting" | "snippet";
 export type EntryStatus = "draft" | "approved" | "archived";
 export type FieldValue = string | string[];
 export type Frontmatter = Record<string, FieldValue>;

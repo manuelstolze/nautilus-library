@@ -14,7 +14,7 @@ export type ShowResult = {
 
 export function showEntry(
   environment: LibraryEnvironment,
-  options: { id: string; section?: string; shelf?: string },
+  options: { id: string; section?: string | undefined; shelf?: string | undefined },
 ): ShowResult {
   const resolved = resolveEntry(environment, options.id, options.shelf, true);
   if (resolved.error !== undefined) {
@@ -24,7 +24,10 @@ export function showEntry(
   if (!options.section) return { entry, content: entry.body.trimStart(), warnings, exitCode: 0 };
   const section = entry.sections.find((item) => item.name === options.section);
   if (!section) {
-    const error = new LibraryError("not-found", `unknown section for ${entry.shelf}/${entry.id}`, { shelf: entry.shelf, id: entry.id });
+    const error = new LibraryError("not-found", `unknown section for ${entry.shelf}/${entry.id}`, {
+      shelf: entry.shelf,
+      id: entry.id,
+    });
     return { warnings, error, exitCode: exitCodeOf(error.code) };
   }
   return { entry, content: section.content, section: section.name, warnings, exitCode: 0 };

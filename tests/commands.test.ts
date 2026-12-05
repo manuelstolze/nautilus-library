@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { describeModule, parseArgs } from "../src/adapters/cli.ts";
+import { parseArgs } from "../src/adapters/cli.ts";
 import { checkLibrary } from "../src/commands/check.ts";
 import { findEntries } from "../src/commands/find.ts";
 import { listEntries } from "../src/commands/list.ts";
@@ -15,7 +15,6 @@ import { LibraryError } from "../src/domain/errors.ts";
 import { FakeEnvironment } from "./fakes/fake-environment.ts";
 import { FakeGit } from "./fakes/fake-git.ts";
 import { MemoryStore } from "./fakes/memory-store.ts";
-import { main } from "../scripts/library.ts";
 
 const sectionsByType: Record<string, string[]> = {
   concept: ["What it is", "How it works", "Related"],
@@ -64,8 +63,14 @@ describe("shelf commands", () => {
     const environment = new FakeEnvironment();
     const work = new MemoryStore("work");
     const privateShelf = new MemoryStore("private");
-    put(work, "cross", entry("reference", "cross", "draft", undefined, ["tags: secret"])
-      .replace("## Source\nContent.", "## Source\n[Private](../../private/entries/secret.md)"));
+    put(
+      work,
+      "cross",
+      entry("reference", "cross", "draft", undefined, ["tags: secret"]).replace(
+        "## Source\nContent.",
+        "## Source\n[Private](../../private/entries/secret.md)",
+      ),
+    );
     put(privateShelf, "secret", entry("reference", "secret"));
     privateShelf.tags.add("secret");
     environment.addShelf("work", "/shelves/work", work);
@@ -74,7 +79,7 @@ describe("shelf commands", () => {
     const result = checkLibrary(environment);
     assert.equal(result.exitCode, 3);
     assert.ok(result.result.errors.includes('work/cross: tag "secret" is not defined on shelf work'));
-    assert.ok(result.result.errors.includes('work/cross: relative entry link points to shelf private'));
+    assert.ok(result.result.errors.includes("work/cross: relative entry link points to shelf private"));
   });
 
   test("find and list search all shelves, narrow by name, and skip missing shelves", () => {
@@ -91,14 +96,23 @@ describe("shelf commands", () => {
     environment.addShelf("archive", "/shelves/archive", missing);
 
     const all = findEntries(environment, { all: false });
-    assert.deepEqual(all.entries.map((item) => `${item.shelf}/${item.id}`), ["private/alpha", "work/alpha", "work/old"]);
+    assert.deepEqual(
+      all.entries.map((item) => `${item.shelf}/${item.id}`),
+      ["private/alpha", "work/alpha", "work/old"],
+    );
     assert.deepEqual(all.warnings, ["archive: shelf is missing; skipped"]);
     const narrow = findEntries(environment, { all: false, shelf: "work" });
-    assert.deepEqual(narrow.entries.map((item) => `${item.shelf}/${item.id}`), ["work/alpha", "work/old"]);
+    assert.deepEqual(
+      narrow.entries.map((item) => `${item.shelf}/${item.id}`),
+      ["work/alpha", "work/old"],
+    );
     assert.deepEqual(narrow.warnings, []);
 
     const listed = listEntries(environment, { stale: false, months: 6 }, fixedDate);
-    assert.deepEqual(listed.entries.map((item) => `${item.shelf}/${item.id}`), ["private/alpha", "work/alpha", "work/old"]);
+    assert.deepEqual(
+      listed.entries.map((item) => `${item.shelf}/${item.id}`),
+      ["private/alpha", "work/alpha", "work/old"],
+    );
     assert.deepEqual(listed.warnings, ["archive: shelf is missing; skipped"]);
   });
 
@@ -108,19 +122,31 @@ describe("shelf commands", () => {
     const privateShelf = new MemoryStore("private");
     put(work, "legacy", entry("concept", "legacy"));
     put(privateShelf, "legacy", entry("concept", "legacy"));
-    put(work, "agent-old", entry("reference", "agent-old", "draft", undefined, ["created: 2026-02-01", "origin: agent"]));
-    put(privateShelf, "date-tie", entry("reference", "date-tie", "draft", undefined, ["created: 2026-03-01", "origin: agent"]));
+    put(
+      work,
+      "agent-old",
+      entry("reference", "agent-old", "draft", undefined, ["created: 2026-02-01", "origin: agent"]),
+    );
+    put(
+      privateShelf,
+      "date-tie",
+      entry("reference", "date-tie", "draft", undefined, ["created: 2026-03-01", "origin: agent"]),
+    );
     put(work, "date-tie", entry("reference", "date-tie", "draft", undefined, ["created: 2026-03-01"]));
     put(work, "date-new", entry("reference", "date-new", "draft", undefined, ["created: 2026-03-02"]));
     environment.addShelf("work", "/shelves/work", work);
     environment.addShelf("private", "/shelves/private", privateShelf);
 
     const sorted = listEntries(environment, { status: "draft", stale: false, months: 6, sort: "created" }, fixedDate);
-    assert.deepEqual(sorted.entries.map((item) => `${item.shelf}/${item.id}`), [
-      "private/legacy", "work/legacy", "work/agent-old", "private/date-tie", "work/date-tie", "work/date-new",
-    ]);
+    assert.deepEqual(
+      sorted.entries.map((item) => `${item.shelf}/${item.id}`),
+      ["private/legacy", "work/legacy", "work/agent-old", "private/date-tie", "work/date-tie", "work/date-new"],
+    );
     const agents = listEntries(environment, { status: "draft", stale: false, months: 6, origin: "agent" }, fixedDate);
-    assert.deepEqual(agents.entries.map((item) => `${item.shelf}/${item.id}`), ["private/date-tie", "work/agent-old"]);
+    assert.deepEqual(
+      agents.entries.map((item) => `${item.shelf}/${item.id}`),
+      ["private/date-tie", "work/agent-old"],
+    );
   });
 
   test("find --contact lists the entries that name a contact, across shelves or on one", () => {
@@ -129,26 +155,44 @@ describe("shelf commands", () => {
     const privateShelf = new MemoryStore("private");
     put(work, "jane-doe", entry("contact", "jane-doe"));
     put(work, "max-muster", entry("contact", "max-muster"));
-    put(work, "platform-sync", entry("meeting", "platform-sync", "draft", undefined, [
-      "date: 2026-11-16", "contacts: jane-doe, max-muster", "attendees: Erika Muster",
-    ]));
+    put(
+      work,
+      "platform-sync",
+      entry("meeting", "platform-sync", "draft", undefined, [
+        "date: 2026-11-16",
+        "contacts: jane-doe, max-muster",
+        "attendees: Erika Muster",
+      ]),
+    );
     put(work, "login-fails", entry("troubleshooting", "login-fails", "draft", undefined, ["contacts: jane-doe"]));
-    put(work, "other-meeting", entry("meeting", "other-meeting", "draft", undefined, ["date: 2026-11-10", "contacts: max-muster"]));
+    put(
+      work,
+      "other-meeting",
+      entry("meeting", "other-meeting", "draft", undefined, ["date: 2026-11-10", "contacts: max-muster"]),
+    );
     put(work, "jane-notes", entry("reference", "jane-notes", "draft", undefined, ["tags: jane-doe"]));
     put(privateShelf, "jane-doe", entry("contact", "jane-doe"));
-    put(privateShelf, "one-on-one", entry("meeting", "one-on-one", "draft", undefined, ["date: 2026-11-12", "contacts: jane-doe"]));
+    put(
+      privateShelf,
+      "one-on-one",
+      entry("meeting", "one-on-one", "draft", undefined, ["date: 2026-11-12", "contacts: jane-doe"]),
+    );
     environment.addShelf("work", "/shelves/work", work);
     environment.addShelf("private", "/shelves/private", privateShelf);
 
     const ids = (result: ReturnType<typeof findEntries>) => result.entries.map((item) => `${item.shelf}/${item.id}`);
     assert.deepEqual(ids(findEntries(environment, { all: false, contact: "jane-doe" })), [
-      "private/one-on-one", "work/login-fails", "work/platform-sync",
+      "private/one-on-one",
+      "work/login-fails",
+      "work/platform-sync",
     ]);
     assert.deepEqual(ids(findEntries(environment, { all: false, contact: "jane-doe", shelf: "work" })), [
-      "work/login-fails", "work/platform-sync",
+      "work/login-fails",
+      "work/platform-sync",
     ]);
     assert.deepEqual(ids(findEntries(environment, { all: false, type: "meeting", contact: "max-muster" })), [
-      "work/other-meeting", "work/platform-sync",
+      "work/other-meeting",
+      "work/platform-sync",
     ]);
 
     const shown = showEntry(environment, { id: "work/platform-sync" });
@@ -169,7 +213,10 @@ describe("shelf commands", () => {
     put(work, "platform-sync", entry("meeting", "platform-sync", "approved", "2025-03-31", ["date: 2025-03-30"]));
     environment.addShelf("work", "/shelves/work", work);
     const stale = listEntries(environment, { stale: true, months: 6 }, fixedDate);
-    assert.deepEqual(stale.entries.map((item) => `${item.shelf}/${item.id}`), ["work/jane-doe"]);
+    assert.deepEqual(
+      stale.entries.map((item) => `${item.shelf}/${item.id}`),
+      ["work/jane-doe"],
+    );
   });
 
   test("parses list origin and created sorting and rejects unsupported values", () => {
@@ -182,7 +229,10 @@ describe("shelf commands", () => {
 
   test("parses add origin and rejects unsupported origin values", () => {
     assert.equal(parseArgs(["add", "how-to", "agent-note", "--shelf", "work", "--origin", "agent"]).origin, "agent");
-    assert.throws(() => parseArgs(["add", "how-to", "agent-note", "--shelf", "work", "--origin", "owner"]), /invalid origin/);
+    assert.throws(
+      () => parseArgs(["add", "how-to", "agent-note", "--shelf", "work", "--origin", "owner"]),
+      /invalid origin/,
+    );
   });
 
   test("find accepts --contact and the new types", () => {
@@ -221,10 +271,13 @@ describe("shelf commands", () => {
     environment.addShelf("work");
     const unknown = findEntries(environment, { all: false, shelf: "private" });
     assert.equal(unknown.exitCode, 2);
-    assert.deepEqual(unknown.error, new LibraryError("shelf-not-found", 'unknown shelf "private"; registered shelves: work', {
-      shelf: "private",
-      registered: ["work"],
-    }));
+    assert.deepEqual(
+      unknown.error,
+      new LibraryError("shelf-not-found", 'unknown shelf "private"; registered shelves: work', {
+        shelf: "private",
+        registered: ["work"],
+      }),
+    );
 
     const empty = new FakeEnvironment();
     assert.deepEqual(findEntries(empty, { all: false }).entries, []);
@@ -253,8 +306,22 @@ describe("shelf commands", () => {
     const listed = listShelves(environment);
     assert.deepEqual(listed.shelves, [
       { name: "work", path: "/shelves/work", entries: 1, status: "ok", has_remote: true, inside_library_root: false },
-      { name: "private", path: "/shelves/private", entries: 0, status: "missing", has_remote: false, inside_library_root: false },
-      { name: "notes", path: "/shelves/notes", entries: 0, status: "not a Git repository", has_remote: true, inside_library_root: false },
+      {
+        name: "private",
+        path: "/shelves/private",
+        entries: 0,
+        status: "missing",
+        has_remote: false,
+        inside_library_root: false,
+      },
+      {
+        name: "notes",
+        path: "/shelves/notes",
+        entries: 0,
+        status: "not a Git repository",
+        has_remote: true,
+        inside_library_root: false,
+      },
     ]);
     assert.deepEqual(listed.warnings, [noRemoteWarning("private")]);
   });
@@ -265,11 +332,17 @@ describe("shelf commands", () => {
     put(inside, "alpha", entry("how-to", "alpha"));
     environment.addShelf("outside", "/shelves/outside");
     environment.addShelf("inside", "/library/local/inside", inside);
-    assert.deepEqual(listShelves(environment).shelves.map((shelf) => [shelf.name, shelf.inside_library_root]), [
-      ["outside", false],
-      ["inside", true],
-    ]);
-    assert.deepEqual(findEntries(environment, { all: false, shelf: "inside" }).entries.map((found) => found.id), ["alpha"]);
+    assert.deepEqual(
+      listShelves(environment).shelves.map((shelf) => [shelf.name, shelf.inside_library_root]),
+      [
+        ["outside", false],
+        ["inside", true],
+      ],
+    );
+    assert.deepEqual(
+      findEntries(environment, { all: false, shelf: "inside" }).entries.map((found) => found.id),
+      ["alpha"],
+    );
   });
 });
 
@@ -292,7 +365,7 @@ describe("shelf commands", () => {
     const created = createShelf(environment, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
     assert.deepEqual(created, {
       shelf: "work",
-      created: ["Git repository for shelf \"work\"", "entries folder on shelf \"work\"", "starter tags for shelf \"work\""],
+      created: ['Git repository for shelf "work"', 'entries folder on shelf "work"', 'starter tags for shelf "work"'],
       alreadyRegistered: false,
       warnings: [],
       exitCode: 0,
@@ -324,7 +397,10 @@ describe("shelf commands", () => {
     assert.equal(store.copyStarterTagsCalls, 0);
     assert.deepEqual(git.commits, []);
     assert.equal(git.origin, "git@host:work.git");
-    assert.deepEqual(environment.registry.state.shelves.get("work"), { path: "/tmp/work", remote: "git@host:work.git" });
+    assert.deepEqual(environment.registry.state.shelves.get("work"), {
+      path: "/tmp/work",
+      remote: "git@host:work.git",
+    });
   });
 
   test("create warns when the first push fails, and the shelf stays registered", () => {
@@ -333,7 +409,9 @@ describe("shelf commands", () => {
     git.pushError = "could not push shelf work: rejected";
     const result = createShelf(environment, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
     assert.equal(result.exitCode, 0);
-    assert.deepEqual(result.warnings, ["work: sync failed; the local shelf is kept as it is: could not push shelf work: rejected"]);
+    assert.deepEqual(result.warnings, [
+      "work: sync failed; the local shelf is kept as it is: could not push shelf work: rejected",
+    ]);
     assert.equal(environment.registry.state.shelves.has("work"), true);
   });
 
@@ -351,12 +429,18 @@ describe("shelf commands", () => {
     ];
     for (const item of cases) {
       const environment = new FakeEnvironment();
-      for (const [name, registration] of item.seed ?? []) environment.registry.state.shelves.set(name, { ...registration });
+      for (const [name, registration] of item.seed ?? [])
+        environment.registry.state.shelves.set(name, { ...registration });
       const before = environment.registry.read();
-      const result = createShelf(environment, { name: item.name, path: item.path, remote: item.remote ?? "/srv/x.git" });
+      const result = createShelf(environment, {
+        name: item.name,
+        path: item.path,
+        remote: item.remote ?? "/srv/x.git",
+      });
       assert.equal(result.error?.code, item.code, JSON.stringify(item));
       assert.equal(result.exitCode, item.code === "usage" ? 1 : 3);
-      if (item.path.startsWith("/library")) assert.equal(result.error?.message, "a shelf must not lie inside the Library root");
+      if (item.path.startsWith("/library"))
+        assert.equal(result.error?.message, "a shelf must not lie inside the Library root");
       assert.equal(environment.registry.registerCalls, 0);
       assert.deepEqual(environment.registry.read(), before);
       assert.equal(environment.stores.size, 0);
@@ -373,7 +457,7 @@ describe("shelf commands", () => {
     assert.equal(result.error?.code, "external");
     assert.deepEqual(result.error?.details, { shelf: "work", created: result.created });
     assert.equal(environment.registry.state.shelves.has("work"), false);
-    assert.deepEqual(result.created, ["Git repository for shelf \"work\"", "entries folder on shelf \"work\""]);
+    assert.deepEqual(result.created, ['Git repository for shelf "work"', 'entries folder on shelf "work"']);
   });
 
   test("clone registers the shelf with its remote and refuses a path that is not empty", () => {
@@ -416,9 +500,16 @@ describe("shelf commands", () => {
     environment.addShelf("private", "/shelves/private", new MemoryStore("private"), new FakeGit(true), null);
     environment.repositories.get("notes")!.pushError = "could not push shelf notes: rejected";
 
-    assert.deepEqual(syncShelves(environment, { name: "work" }), { shelves: [{ name: "work", synced: true }], warnings: [], exitCode: 0 });
+    assert.deepEqual(syncShelves(environment, { name: "work" }), {
+      shelves: [{ name: "work", synced: true }],
+      warnings: [],
+      exitCode: 0,
+    });
     const all = syncShelves(environment, {});
-    assert.deepEqual(all.shelves, [{ name: "work", synced: true }, { name: "notes", synced: false }]);
+    assert.deepEqual(all.shelves, [
+      { name: "work", synced: true },
+      { name: "notes", synced: false },
+    ]);
     assert.deepEqual(all.warnings, [
       "notes: sync failed; the local shelf is kept as it is: could not push shelf notes: rejected",
       noRemoteWarning("private"),
@@ -468,8 +559,13 @@ describe("shelf sync with fakes", () => {
 
     const found = findEntries(environment, { all: false });
     assert.equal(found.exitCode, 0);
-    assert.deepEqual(found.entries.map((item) => item.id), ["alpha"]);
-    assert.deepEqual(found.warnings, ["work: sync failed; the local shelf is kept as it is: could not reach the remote of shelf work"]);
+    assert.deepEqual(
+      found.entries.map((item) => item.id),
+      ["alpha"],
+    );
+    assert.deepEqual(found.warnings, [
+      "work: sync failed; the local shelf is kept as it is: could not reach the remote of shelf work",
+    ]);
     assert.equal(git.pushCalls, 0, "no push after a failed pull");
   });
 });

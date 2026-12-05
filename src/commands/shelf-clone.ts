@@ -11,13 +11,19 @@ export function cloneShelf(
   if (badRemote) return shelfFailure(options.name, "usage", badRemote);
   const registry = environment.registry.read();
   const resolved = environment.registry.resolvePath(options.path);
-  const invalid = validateShelfRegistration(options.name, resolved.path, registry, { insideLibrary: resolved.insideLibrary });
+  const invalid = validateShelfRegistration(options.name, resolved.path, registry, {
+    insideLibrary: resolved.insideLibrary,
+  });
   if (invalid) return shelfFailure(options.name, isShelfName(options.name) ? "refused" : "usage", invalid);
 
   const { git } = environment.openShelf(options.name, resolved.path);
   const cloned = git.clone(options.remote);
   if (cloned.notEmpty) {
-    return shelfFailure(options.name, "refused", `the path for shelf ${JSON.stringify(options.name)} is not empty; clone into a new or empty folder`);
+    return shelfFailure(
+      options.name,
+      "refused",
+      `the path for shelf ${JSON.stringify(options.name)} is not empty; clone into a new or empty folder`,
+    );
   }
   if (cloned.error) return shelfFailure(options.name, "external", cloned.error);
   const created = [`clone of shelf ${JSON.stringify(options.name)}`];
