@@ -21,7 +21,8 @@ When a changed decision affects a constitution rule, change the rule through the
 Each ADR with its status, as its frontmatter holds it:
 
 - [ADR 0001: The Library uses lean hexagonal architecture](0001-hexagonal-architecture.md) (accepted)
-- [ADR 0002: Knowledge lives on independent shelves](0002-knowledge-lives-on-independent-shelves.md) (accepted)
+- [ADR 0002: Knowledge lives on independent shelves](0002-knowledge-lives-on-independent-shelves.md) (partly superseded by ADR 0006)
 - [ADR 0003: Contacts live in the Library, not in Charts](0003-contacts-live-in-the-library.md) (accepted)
 - [ADR 0004: Module documentation is self-contained](0004-module-documentation-is-self-contained.md) (accepted)
 - [ADR 0005: The Library knows no other module and is reached only through its command](0005-the-library-knows-no-other-module.md) (accepted)
+- [ADR 0006: Shelves register in a config file, with remotes and sync](0006-shelves-register-in-a-config-file-with-remotes.md) (accepted)

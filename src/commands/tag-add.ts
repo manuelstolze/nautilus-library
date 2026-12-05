@@ -4,7 +4,7 @@ import { appendTag } from "../domain/tags.ts";
 import type { LibraryEnvironment } from "./ports.ts";
 import { commitWritten, refused, stopped, subject, writableShelf, type WriteResult } from "./write.ts";
 
-/** Appends a tag to the named or default shelf's tags.toml, and commits it. */
+/** Appends a tag to the named shelf's tags.toml, and commits it. */
 export function addTag(
   environment: LibraryEnvironment,
   options: { name: string; meaning: string; shelf?: string },
@@ -21,5 +21,5 @@ export function addTag(
 
   const written = shelf.adapters.store.writeTags(appended.text);
   if (written.error) return refused(about, [written.error], [], "external");
-  return commitWritten(shelf, TAGS_FILE, commitMessage("tag-add", options.name), { ...about, status: "added" }, []);
+  return commitWritten(environment, shelf, TAGS_FILE, commitMessage("tag-add", options.name), { ...about, status: "added" }, []);
 }

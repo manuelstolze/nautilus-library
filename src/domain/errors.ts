@@ -21,7 +21,7 @@ export const ERROR_CODES = {
   "ambiguous-entry": { category: "usage", meaning: "more than one shelf has this entry ID; use <shelf>/<id>" },
   "not-found": { category: "not-found", meaning: "a section or other item does not exist" },
   "entry-not-found": { category: "not-found", meaning: "no entry has this ID" },
-  "shelf-not-found": { category: "not-found", meaning: "the shelf is not registered, is missing, or no default shelf is set" },
+  "shelf-not-found": { category: "not-found", meaning: "the shelf is not registered or is missing" },
   refused: { category: "refused", meaning: "a rule of the Library refuses the command" },
   "invalid-entry": { category: "refused", meaning: "the entry fails the Library's checks; nothing was written" },
   external: { category: "external", meaning: "Git, a file, or the shelf registry failed" },

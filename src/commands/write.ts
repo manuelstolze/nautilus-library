@@ -4,6 +4,7 @@ import { parseEntry } from "../domain/markdown.ts";
 import { entryTypesOf, validateEntry, type CheckResult } from "../domain/validation.ts";
 import { loadShelves, type LoadedShelf } from "./load-shelves.ts";
 import type { Input, LibraryEnvironment } from "./ports.ts";
+import { syncAfterWrite } from "./sync-shelves.ts";
 
 /**
  * The result of a write command. `error` is a typed failure, and the exit code
@@ -54,13 +55,12 @@ export function shelfProblem(shelf: LoadedShelf): LibraryError | undefined {
   return undefined;
 }
 
-/** Selects the named shelf, or the default shelf, for a new entry or tag. */
+/** Selects the named shelf for a new entry or tag. There is no default shelf, so a write without one is a usage error. */
 export function writableShelf(environment: LibraryEnvironment, name?: string): { shelf?: LoadedShelf; error?: LibraryError } {
-  const selected = name ?? environment.registry.read().default;
-  if (!selected) {
-    return { error: new LibraryError("shelf-not-found", "no default shelf; create one with `init <name> <path>` or use --shelf <name>") };
+  if (!name) {
+    return { error: new LibraryError("usage", "name the shelf to write to with --shelf <name>; there is no default shelf") };
   }
-  const selection = loadShelves(environment, selected);
+  const selection = loadShelves(environment, name);
   if (selection.error) return { error: selection.error };
   const shelf = selection.shelves[0];
   const problem = shelfProblem(shelf);
@@ -95,8 +95,12 @@ export function validateOnShelf(shelf: LoadedShelf, entry: Entry): CheckResult {
   return { errors: [...errors, ...result.errors], warnings: result.warnings };
 }
 
-/** Commits one written file on the shelf. A failed commit keeps the file and is `not-committed`. */
+/**
+ * Commits one written file on the shelf, then syncs only that shelf. A failed commit keeps
+ * the file and is `not-committed`; a failed sync only warns, and the write still succeeds.
+ */
 export function commitWritten(
+  environment: LibraryEnvironment,
   shelf: LoadedShelf,
   file: string,
   message: string,
@@ -113,7 +117,8 @@ export function commitWritten(
     });
     return { ...result, written: true, warnings, error, exitCode: exitCodeOf(error.code) };
   }
-  return { ...result, written: true, warnings, exitCode: 0 };
+  const synced = syncAfterWrite(environment, { name: shelf.name, remote: shelf.remote, git: shelf.adapters.git });
+  return { ...result, written: true, warnings: [...warnings, ...synced], exitCode: 0 };
 }
 
 /**
@@ -123,6 +128,7 @@ export function commitWritten(
  * failed commit. A new entry (`previousRaw` undefined) never replaces an existing file.
  */
 export function saveEntry(
+  environment: LibraryEnvironment,
   shelf: LoadedShelf,
   entry: Entry,
   previousRaw: string | undefined,
@@ -137,7 +143,7 @@ export function saveEntry(
   const status = scalar(entry.frontmatter, "status");
   if (previousRaw === entry.raw) {
     if (shelf.adapters.git.hasUncommittedChanges(file)) {
-      return commitWritten(shelf, file, message, { ...target, status }, allWarnings);
+      return commitWritten(environment, shelf, file, message, { ...target, status }, allWarnings);
     }
     return {
       ...target,
@@ -149,5 +155,5 @@ export function saveEntry(
   }
   const written = shelf.adapters.store.writeEntry(entry.id, entry.raw, { create: previousRaw === undefined });
   if (written.error) return refused(target, [written.error], allWarnings, "external");
-  return commitWritten(shelf, file, message, { ...target, status }, allWarnings);
+  return commitWritten(environment, shelf, file, message, { ...target, status }, allWarnings);
 }

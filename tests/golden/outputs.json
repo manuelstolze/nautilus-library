@@ -406,7 +406,7 @@
   "check-no-shelves:text": {
     "exitCode": 0,
     "stdout": [
-      "WARNING: no shelves; create one with `init <name> <path>`",
+      "WARNING: no shelves; create one with `library shelf create <name> --path <path> --remote <url>`",
       "check: ok"
     ],
     "stderr": []
@@ -414,7 +414,7 @@
   "check-no-shelves:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"no shelves; create one with `init <name> <path>`\"\n  ]\n}"
+      "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"no shelves; create one with `library shelf create <name> --path <path> --remote <url>`\"\n  ]\n}"
     ],
     "stderr": []
   },
@@ -446,66 +446,71 @@
     ],
     "stderr": []
   },
-  "shelves-list:text": {
+  "shelf-list:text": {
     "exitCode": 0,
     "stdout": [
-      "work (default) · 6 entries · ok",
-      "private · 2 entries · ok"
+      "work · 6 entries · ok · remote · <tmp>/shelves/work",
+      "private · 2 entries · ok · remote · <tmp>/shelves/private"
     ],
     "stderr": []
   },
-  "shelves-list:json": {
+  "shelf-list:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    }\n  ]\n}"
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"has_remote\": true,\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"has_remote\": true,\n      \"inside_library_root\": false\n    }\n  ]\n}"
     ],
     "stderr": []
   },
-  "shelves-json:text": {
-    "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    }\n  ]\n}"
-    ],
-    "stderr": []
-  },
-  "shelves-json:json": {
-    "exitCode": 0,
-    "stdout": [
-      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    }\n  ]\n}"
-    ],
-    "stderr": []
-  },
-  "shelves-empty:text": {
+  "shelf-list-empty:text": {
     "exitCode": 0,
     "stdout": [],
     "stderr": []
   },
-  "shelves-empty:json": {
+  "shelf-list-empty:json": {
     "exitCode": 0,
     "stdout": [
       "{\n  \"shelves\": []\n}"
     ],
     "stderr": []
   },
-  "shelves-inside-root:text": {
+  "shelf-list-inside-root:text": {
     "exitCode": 0,
     "stdout": [
-      "work (default) · 6 entries · ok",
-      "private · 2 entries · ok",
-      "inside · 1 entry · ok"
+      "work · 6 entries · ok · remote · <tmp>/shelves/work",
+      "private · 2 entries · ok · remote · <tmp>/shelves/private",
+      "inside · 1 entry · ok · remote · <tmp>/library/local/inside"
     ],
     "stderr": [
       "WARNING: shelf inside lies inside the Library root; a shelf must lie outside it"
     ]
   },
-  "shelves-inside-root:json": {
+  "shelf-list-inside-root:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"inside\",\n      \"default\": false,\n      \"entries\": 1,\n      \"status\": \"ok\",\n      \"inside_library_root\": true\n    }\n  ]\n}"
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"has_remote\": true,\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"has_remote\": true,\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"inside\",\n      \"entries\": 1,\n      \"status\": \"ok\",\n      \"has_remote\": true,\n      \"inside_library_root\": true\n    }\n  ]\n}"
     ],
     "stderr": []
   },
-  "init-from-scratch:text": {
+  "shelf-list-without-remote:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work · 6 entries · ok · remote · <tmp>/shelves/work",
+      "private · 2 entries · ok · no remote · <tmp>/shelves/private"
+    ],
+    "stderr": [
+      "WARNING: private: shelf has no remote and is not synced; add one with `library shelf remote private <url>`"
+    ]
+  },
+  "shelf-list-without-remote:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"has_remote\": true,\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"has_remote\": false,\n      \"inside_library_root\": false\n    }\n  ]\n}"
+    ],
+    "stderr": [
+      "WARNING: private: shelf has no remote and is not synced; add one with `library shelf remote private <url>`"
+    ]
+  },
+  "shelf-create-from-scratch:text": {
     "exitCode": 0,
     "stdout": [
       "created Git repository for shelf \"work\"",
@@ -514,28 +519,28 @@
     ],
     "stderr": []
   },
-  "init-from-scratch:json": {
+  "shelf-create-from-scratch:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"shelf\": \"work\",\n  \"created\": [\n    \"Git repository for shelf \\\"work\\\"\",\n    \"entries folder on shelf \\\"work\\\"\",\n    \"starter tags for shelf \\\"work\\\"\"\n  ],\n  \"errors\": []\n}"
+      "{\n  \"shelf\": \"work\",\n  \"created\": [\n    \"Git repository for shelf \\\"work\\\"\",\n    \"entries folder on shelf \\\"work\\\"\",\n    \"starter tags for shelf \\\"work\\\"\"\n  ]\n}"
     ],
     "stderr": []
   },
-  "init-already-registered:text": {
+  "shelf-create-already-registered:text": {
     "exitCode": 0,
     "stdout": [
-      "init: shelf \"work\" is already registered"
+      "shelf \"work\" is already registered; its remote is set"
     ],
     "stderr": []
   },
-  "init-already-registered:json": {
+  "shelf-create-already-registered:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"ok\": true,\n  \"shelf\": \"work\",\n  \"created\": [],\n  \"errors\": []\n}"
+      "{\n  \"shelf\": \"work\",\n  \"created\": []\n}"
     ],
     "stderr": []
   },
-  "init-missing-starter-tags:text": {
+  "shelf-create-missing-starter-tags:text": {
     "exitCode": 4,
     "stdout": [
       "created Git repository for shelf \"work\"",
@@ -545,24 +550,132 @@
       "ERROR: starter tags are missing; cannot create tags"
     ]
   },
-  "init-missing-starter-tags:json": {
+  "shelf-create-missing-starter-tags:json": {
     "exitCode": 4,
     "stdout": [
       "{\n  \"error\": {\n    \"code\": \"external\",\n    \"message\": \"starter tags are missing; cannot create tags\",\n    \"details\": {\n      \"shelf\": \"work\",\n      \"created\": [\n        \"Git repository for shelf \\\"work\\\"\",\n        \"entries folder on shelf \\\"work\\\"\"\n      ]\n    }\n  }\n}"
     ],
     "stderr": []
   },
+  "shelf-clone:text": {
+    "exitCode": 0,
+    "stdout": [
+      "created clone of shelf \"copy\"",
+      "registered shelf \"copy\""
+    ],
+    "stderr": []
+  },
+  "shelf-clone:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"copy\",\n  \"created\": [\n    \"clone of shelf \\\"copy\\\"\"\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "shelf-clone-not-empty:text": {
+    "exitCode": 3,
+    "stdout": [],
+    "stderr": [
+      "ERROR: the path for shelf \"copy\" is not empty; clone into a new or empty folder"
+    ]
+  },
+  "shelf-clone-not-empty:json": {
+    "exitCode": 3,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"refused\",\n    \"message\": \"the path for shelf \\\"copy\\\" is not empty; clone into a new or empty folder\",\n    \"details\": {\n      \"shelf\": \"copy\",\n      \"created\": []\n    }\n  }\n}"
+    ],
+    "stderr": []
+  },
+  "shelf-remote:text": {
+    "exitCode": 0,
+    "stdout": [
+      "set the remote of shelf \"private\""
+    ],
+    "stderr": []
+  },
+  "shelf-remote:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelf\": \"private\"\n}"
+    ],
+    "stderr": []
+  },
+  "shelf-remote-unknown:text": {
+    "exitCode": 2,
+    "stdout": [],
+    "stderr": [
+      "ERROR: unknown shelf \"other\"; registered shelves: work, private"
+    ]
+  },
+  "shelf-remote-unknown:json": {
+    "exitCode": 2,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"shelf-not-found\",\n    \"message\": \"unknown shelf \\\"other\\\"; registered shelves: work, private\",\n    \"details\": {\n      \"shelf\": \"other\",\n      \"registered\": [\n        \"work\",\n        \"private\"\n      ]\n    }\n  }\n}"
+    ],
+    "stderr": []
+  },
+  "shelf-sync:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work · synced"
+    ],
+    "stderr": [
+      "WARNING: private: shelf has no remote and is not synced; add one with `library shelf remote private <url>`"
+    ]
+  },
+  "shelf-sync:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"synced\": true\n    }\n  ]\n}"
+    ],
+    "stderr": [
+      "WARNING: private: shelf has no remote and is not synced; add one with `library shelf remote private <url>`"
+    ]
+  },
+  "shelf-sync-one:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work · synced"
+    ],
+    "stderr": []
+  },
+  "shelf-sync-one:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"synced\": true\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "find-without-remote:text": {
+    "exitCode": 0,
+    "stdout": [
+      "private/alpha-setup · reference · draft · Private Install Widget summary.",
+      "work/alpha-setup · how-to · approved · Install Widget summary."
+    ],
+    "stderr": [
+      "WARNING: private: shelf has no remote and is not synced; add one with `library shelf remote private <url>`"
+    ]
+  },
+  "find-without-remote:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Install Widget summary.\",\n      \"title\": \"Private Install Widget\",\n      \"created\": null,\n      \"origin\": null\n    },\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\",\n      \"created\": null,\n      \"origin\": null\n    }\n  ]\n}"
+    ],
+    "stderr": [
+      "WARNING: private: shelf has no remote and is not synced; add one with `library shelf remote private <url>`"
+    ]
+  },
   "usage-unknown-command:text": {
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "ERROR: usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]"
+      "ERROR: usage: library <find|show|list|check|shelf|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]"
     ]
   },
   "usage-unknown-command:json": {
     "exitCode": 1,
     "stdout": [
-      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library <find|show|list|check|init|shelves|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]\",\n    \"details\": {}\n  }\n}"
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library <find|show|list|check|shelf|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]\",\n    \"details\": {}\n  }\n}"
     ],
     "stderr": []
   },
@@ -580,17 +693,73 @@
     ],
     "stderr": []
   },
-  "usage-init-missing-name:text": {
+  "usage-shelf-create-missing-name:text": {
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "ERROR: init requires <name> <path>"
+      "ERROR: usage: library shelf create <name> --path <path> --remote <url>"
     ]
   },
-  "usage-init-missing-name:json": {
+  "usage-shelf-create-missing-name:json": {
     "exitCode": 1,
     "stdout": [
-      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"init requires <name> <path>\",\n    \"details\": {}\n  }\n}"
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library shelf create <name> --path <path> --remote <url>\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
+  },
+  "usage-shelf-create-missing-remote:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: usage: library shelf create <name> --path <path> --remote <url>"
+    ]
+  },
+  "usage-shelf-create-missing-remote:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library shelf create <name> --path <path> --remote <url>\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
+  },
+  "usage-shelf-unknown:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: usage: library shelf <list|create|clone|sync|remote> [arguments] [--json]"
+    ]
+  },
+  "usage-shelf-unknown:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library shelf <list|create|clone|sync|remote> [arguments] [--json]\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
+  },
+  "usage-removed-init:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: usage: library <find|show|list|check|shelf|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]"
+    ]
+  },
+  "usage-removed-init:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library <find|show|list|check|shelf|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
+  },
+  "usage-removed-shelves:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: usage: library <find|show|list|check|shelf|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]"
+    ]
+  },
+  "usage-removed-shelves:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library <find|show|list|check|shelf|add|edit|retype|approve|archive|tag|describe> [arguments] [--json]\",\n    \"details\": {}\n  }\n}"
     ],
     "stderr": []
   },
@@ -619,6 +788,20 @@
     "exitCode": 0,
     "stdout": [
       "{\n  \"shelf\": \"work\",\n  \"id\": \"node-setup\",\n  \"status\": \"draft\"\n}"
+    ],
+    "stderr": []
+  },
+  "add-without-shelf:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: add requires --shelf <name>; there is no default shelf"
+    ]
+  },
+  "add-without-shelf:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"add requires --shelf <name>; there is no default shelf\",\n    \"details\": {}\n  }\n}"
     ],
     "stderr": []
   },
@@ -832,6 +1015,20 @@
     ],
     "stderr": []
   },
+  "tag-add-without-shelf:text": {
+    "exitCode": 1,
+    "stdout": [],
+    "stderr": [
+      "ERROR: tag add requires --shelf <name>; there is no default shelf"
+    ]
+  },
+  "tag-add-without-shelf:json": {
+    "exitCode": 1,
+    "stdout": [
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"tag add requires --shelf <name>; there is no default shelf\",\n    \"details\": {}\n  }\n}"
+    ],
+    "stderr": []
+  },
   "tag-add-duplicate:text": {
     "exitCode": 3,
     "stdout": [],
@@ -850,13 +1047,13 @@
     "exitCode": 1,
     "stdout": [],
     "stderr": [
-      "ERROR: usage: library add <type> <id> [--shelf <name>] [--origin agent] < entry.md"
+      "ERROR: usage: library add <type> <id> --shelf <name> [--origin agent] < entry.md"
     ]
   },
   "usage-add-missing-id:json": {
     "exitCode": 1,
     "stdout": [
-      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library add <type> <id> [--shelf <name>] [--origin agent] < entry.md\",\n    \"details\": {}\n  }\n}"
+      "{\n  \"error\": {\n    \"code\": \"usage\",\n    \"message\": \"usage: library add <type> <id> --shelf <name> [--origin agent] < entry.md\",\n    \"details\": {}\n  }\n}"
     ],
     "stderr": []
   },

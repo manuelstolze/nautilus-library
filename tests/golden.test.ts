@@ -1,14 +1,24 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, test } from "node:test";
-import { ShelfRegistryFile } from "../src/adapters/shelf-registry.ts";
-import { main } from "../scripts/library.ts";
+import { ShelfRegistryJson } from "../src/adapters/shelf-registry.ts";
+import { configFolder, main } from "../scripts/library.ts";
+
+Object.assign(process.env, {
+  GIT_AUTHOR_NAME: "Test",
+  GIT_AUTHOR_EMAIL: "test@example.invalid",
+  GIT_COMMITTER_NAME: "Test",
+  GIT_COMMITTER_EMAIL: "test@example.invalid",
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+});
 
 type GoldenResult = { exitCode: number; stdout: string[]; stderr: string[] };
-type Case = { name: string; args: string[]; fixture?: FixtureOptions; stdin?: string };
+/** `showsPaths`: the text output may show shelf paths, as only `shelf list` does; its JSON output never. */
+type Case = { name: string; args: string[]; fixture?: FixtureOptions; stdin?: string; showsPaths?: boolean };
 type FixtureOptions = {
   noShelves?: boolean;
   missingPrivate?: boolean;
@@ -20,6 +30,8 @@ type FixtureOptions = {
   newTypeErrors?: boolean;
   metadata?: boolean;
   insideShelf?: boolean;
+  /** The private shelf has no remote, as after the migration from Library 1.x. */
+  privateWithoutRemote?: boolean;
 };
 
 const GOLDEN_PATH = new URL("./golden/outputs.json", import.meta.url);
@@ -56,22 +68,34 @@ const CASES: Case[] = [
   { name: "check-no-shelves", args: ["check"], fixture: { noShelves: true } },
   { name: "check-missing-shelf", args: ["check"], fixture: { missingPrivate: true } },
   { name: "check-unknown-shelf", args: ["check", "--shelf", "other"] },
-  { name: "shelves-list", args: ["shelves"] },
-  { name: "shelves-json", args: ["shelves", "--json"] },
-  { name: "shelves-empty", args: ["shelves"], fixture: { noShelves: true } },
-  { name: "shelves-inside-root", args: ["shelves"], fixture: { insideShelf: true } },
-  { name: "init-from-scratch", args: ["init", "work", "$SHELVES/work"], fixture: { noShelves: true } },
-  { name: "init-already-registered", args: ["init", "work", "$SHELVES/work"] },
-  { name: "init-missing-starter-tags", args: ["init", "work", "$SHELVES/work"], fixture: { noShelves: true, noStarterTags: true } },
+  { name: "shelf-list", args: ["shelf", "list"], showsPaths: true },
+  { name: "shelf-list-empty", args: ["shelf", "list"], fixture: { noShelves: true }, showsPaths: true },
+  { name: "shelf-list-inside-root", args: ["shelf", "list"], fixture: { insideShelf: true }, showsPaths: true },
+  { name: "shelf-list-without-remote", args: ["shelf", "list"], fixture: { privateWithoutRemote: true }, showsPaths: true },
+  { name: "shelf-create-from-scratch", args: ["shelf", "create", "work", "--path", "$SHELVES/work", "--remote", "$REMOTES/work.git"], fixture: { noShelves: true } },
+  { name: "shelf-create-already-registered", args: ["shelf", "create", "work", "--path", "$SHELVES/work", "--remote", "$REMOTES/work.git"] },
+  { name: "shelf-create-missing-starter-tags", args: ["shelf", "create", "work", "--path", "$SHELVES/work", "--remote", "$REMOTES/work.git"], fixture: { noShelves: true, noStarterTags: true } },
+  { name: "shelf-clone", args: ["shelf", "clone", "copy", "--path", "$SHELVES/copy", "--remote", "$REMOTES/work.git"] },
+  { name: "shelf-clone-not-empty", args: ["shelf", "clone", "copy", "--path", "$SHELVES", "--remote", "$REMOTES/work.git"] },
+  { name: "shelf-remote", args: ["shelf", "remote", "private", "$REMOTES/private.git"], fixture: { privateWithoutRemote: true } },
+  { name: "shelf-remote-unknown", args: ["shelf", "remote", "other", "$REMOTES/other.git"] },
+  { name: "shelf-sync", args: ["shelf", "sync"], fixture: { privateWithoutRemote: true } },
+  { name: "shelf-sync-one", args: ["shelf", "sync", "work"] },
+  { name: "find-without-remote", args: ["find", "Install"], fixture: { privateWithoutRemote: true } },
   { name: "usage-unknown-command", args: ["unknown"] },
   { name: "usage-missing-show-id", args: ["show"] },
-  { name: "usage-init-missing-name", args: ["init"] },
+  { name: "usage-shelf-create-missing-name", args: ["shelf", "create"] },
+  { name: "usage-shelf-create-missing-remote", args: ["shelf", "create", "work", "--path", "$SHELVES/work"] },
+  { name: "usage-shelf-unknown", args: ["shelf", "move"] },
+  { name: "usage-removed-init", args: ["init", "work", "$SHELVES/work"] },
+  { name: "usage-removed-shelves", args: ["shelves"] },
   { name: "usage-unknown-option", args: ["find", "--unknown"] },
-  { name: "add-entry", args: ["add", "how-to", "node-setup"], stdin: NEW_ENTRY },
-  { name: "add-origin-agent", args: ["add", "how-to", "agent-note", "--origin", "agent"], stdin: NEW_ENTRY },
-  { name: "add-invalid-origin", args: ["add", "how-to", "agent-note", "--origin", "owner"], stdin: NEW_ENTRY },
-  { name: "add-duplicate", args: ["add", "how-to", "cache-concept"], stdin: NEW_ENTRY },
-  { name: "add-empty-stdin", args: ["add", "how-to", "node-setup"], stdin: "" },
+  { name: "add-entry", args: ["add", "how-to", "node-setup", "--shelf", "work"], stdin: NEW_ENTRY },
+  { name: "add-without-shelf", args: ["add", "how-to", "node-setup"], stdin: NEW_ENTRY },
+  { name: "add-origin-agent", args: ["add", "how-to", "agent-note", "--shelf", "work", "--origin", "agent"], stdin: NEW_ENTRY },
+  { name: "add-invalid-origin", args: ["add", "how-to", "agent-note", "--shelf", "work", "--origin", "owner"], stdin: NEW_ENTRY },
+  { name: "add-duplicate", args: ["add", "how-to", "cache-concept", "--shelf", "work"], stdin: NEW_ENTRY },
+  { name: "add-empty-stdin", args: ["add", "how-to", "node-setup", "--shelf", "work"], stdin: "" },
   { name: "edit-section", args: ["edit", "work/alpha-setup", "--section", "Goal"], stdin: "A new goal.\n" },
   { name: "edit-small-fix", args: ["edit", "work/alpha-setup", "--section", "Goal", "--small-fix"], stdin: "A fixed goal.\n" },
   { name: "edit-archived", args: ["edit", "old-spike", "--section", "Answer"], stdin: "New answer.\n" },
@@ -82,8 +106,9 @@ const CASES: Case[] = [
   { name: "approve-archived", args: ["approve", "old-spike"] },
   { name: "archive-entry", args: ["archive", "fix-troubleshooting", "--replaced-by", "fresh-reference"] },
   { name: "archive-foreign-replacement", args: ["archive", "fix-troubleshooting", "--replaced-by", "private/private-entry"] },
-  { name: "tag-add", args: ["tag", "add", "billing", "Billing and invoices."] },
-  { name: "tag-add-duplicate", args: ["tag", "add", "setup", "Again."] },
+  { name: "tag-add", args: ["tag", "add", "billing", "Billing and invoices.", "--shelf", "work"] },
+  { name: "tag-add-without-shelf", args: ["tag", "add", "billing", "Billing and invoices."] },
+  { name: "tag-add-duplicate", args: ["tag", "add", "setup", "Again.", "--shelf", "work"] },
   { name: "usage-add-missing-id", args: ["add", "how-to"] },
   { name: "new-types-find-contact", args: ["find", "--contact", "jane-doe"], fixture: { newTypes: true } },
   { name: "new-types-find-contact-shelf", args: ["find", "--contact", "jane-doe", "--shelf", "private"], fixture: { newTypes: true } },
@@ -136,13 +161,33 @@ function write(root: string, path: string, content: string): void {
   writeFileSync(fullPath, content, "utf8");
 }
 
-function makeFixture(options: FixtureOptions = {}): { root: string; shelves: string; shelfPaths: string[] } {
-  temporary = mkdtempSync(join(tmpdir(), "library-golden-"));
+/** A bare repository that stands in for a shelf's remote. */
+function bareRemote(name: string): string {
+  const remote = join(temporary, "remotes", `${name}.git`);
+  execFileSync("git", ["init", "--quiet", "--bare", remote]);
+  return remote;
+}
+
+/** Registers a Git shelf and sets its remote as origin, or registers it without a remote. */
+function registerShelf(registry: ShelfRegistryJson, name: string, path: string, withRemote = true): void {
+  const remote = withRemote ? bareRemote(name) : null;
+  if (remote !== null && existsSync(join(path, ".git"))) execFileSync("git", ["-C", path, "remote", "add", "origin", remote]);
+  assert.deepEqual(registry.register(name, path, remote), {});
+}
+
+function makeFixture(options: FixtureOptions = {}): { root: string; shelves: string; remotes: string; shelfPaths: string[] } {
+  temporary = realpathSync(mkdtempSync(join(tmpdir(), "library-golden-")));
+  process.env.XDG_CONFIG_HOME = join(temporary, "config");
   const root = join(temporary, "library");
   const shelves = join(temporary, "shelves");
+  const remotes = join(temporary, "remotes");
+  mkdirSync(remotes);
   const shelfPaths: string[] = [];
   if (!options.noStarterTags) write(root, "templates/tags.toml", 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
-  if (options.noShelves) return { root, shelves, shelfPaths };
+  if (options.noShelves) {
+    bareRemote("work");
+    return { root, shelves, remotes, shelfPaths };
+  }
 
   const workPath = join(shelves, "work");
   shelfPaths.push(workPath);
@@ -151,8 +196,8 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelves: str
   for (const [key, value] of [["user.name", "Test"], ["user.email", "test@example.invalid"], ["commit.gpgsign", "false"]]) {
     execFileSync("git", ["-C", workPath, "config", key, value]);
   }
-  const registry = new ShelfRegistryFile(root);
-  registry.register("work", workPath, true);
+  const registry = new ShelfRegistryJson(root, configFolder());
+  registerShelf(registry, "work", workPath);
   write(shelves, "work/tags.toml", options.errors ? "not valid TOML = [\n" : 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
   const workEntries: Array<[string, string]> = [
     ["alpha-setup", entry("how-to", "Install Widget", {
@@ -211,7 +256,6 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelves: str
 
   const privatePath = join(shelves, "private");
   shelfPaths.push(privatePath);
-  registry.register("private", privatePath, false);
   if (!options.missingPrivate) {
     mkdirSync(privatePath, { recursive: true });
     if (!options.notGitPrivate) execFileSync("git", ["init", "--quiet", privatePath]);
@@ -231,19 +275,24 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelves: str
       }, sectionsByType.meeting));
     }
   }
+  registerShelf(registry, "private", privatePath, !options.privateWithoutRemote);
   if (options.insideShelf) {
     const insidePath = join(root, "local/inside");
     shelfPaths.push(insidePath);
     mkdirSync(insidePath, { recursive: true });
     execFileSync("git", ["init", "--quiet", insidePath]);
-    registry.register("inside", insidePath, false);
+    registerShelf(registry, "inside", insidePath);
     write(insidePath, "tags.toml", 'setup = "Installing tools."\n');
     write(insidePath, "entries/inside-note.md", entry("reference", "Inside Note", {}, sectionsByType.reference));
   }
-  return { root, shelves, shelfPaths };
+  return { root, shelves, remotes, shelfPaths };
 }
 
-function capture(root: string, shelfPaths: string[], args: string[], stdin = ""): GoldenResult {
+/**
+ * Runs a command and checks that its output names no Library or shelf path. Only the text
+ * output of a case with `showsPaths` may show them, and they become `<tmp>` in the result.
+ */
+function capture(root: string, shelfPaths: string[], args: string[], stdin = "", showsPaths = false): GoldenResult {
   const stdout: string[] = [];
   const stderr: string[] = [];
   const originalLog = console.log;
@@ -252,6 +301,10 @@ function capture(root: string, shelfPaths: string[], args: string[], stdin = "")
   console.error = (...values: unknown[]) => stderr.push(values.map(String).join(" "));
   try {
     const exitCode = main(args, root, new Date("2026-03-31T12:00:00.000Z"), { readStdin: () => stdin });
+    if (showsPaths) {
+      const masked = (lines: string[]) => lines.map((line) => line.replaceAll(temporary, "<tmp>"));
+      return { exitCode, stdout: masked(stdout), stderr: masked(stderr) };
+    }
     const output = [...stdout, ...stderr].join("\n");
     assert.equal(output.includes(root), false, `command output contains the Library root: ${output}`);
     for (const path of shelfPaths) assert.equal(output.includes(path), false, `command output contains a shelf path: ${output}`);
@@ -266,10 +319,10 @@ test("matches command output without exposing Library or shelf paths", () => {
   const actual: Record<string, GoldenResult> = {};
   for (const item of CASES) {
     for (const json of [false, true]) {
-      const { root, shelves, shelfPaths } = makeFixture(item.fixture);
-      const given = item.args.map((arg) => arg.replace("$SHELVES", shelves));
+      const { root, shelves, remotes, shelfPaths } = makeFixture(item.fixture);
+      const given = item.args.map((arg) => arg.replace("$SHELVES", shelves).replace("$REMOTES", remotes));
       const args = json ? [...given, "--json"] : given;
-      actual[`${item.name}:${json ? "json" : "text"}`] = capture(root, [shelves, ...shelfPaths], args, item.stdin);
+      actual[`${item.name}:${json ? "json" : "text"}`] = capture(root, [shelves, ...shelfPaths], args, item.stdin, item.showsPaths && !json);
     }
   }
 
@@ -280,4 +333,9 @@ test("matches command output without exposing Library or shelf paths", () => {
   const expected = JSON.parse(readFileSync(GOLDEN_PATH, "utf8")) as Record<string, GoldenResult>;
   assert.deepEqual(actual, expected);
   assert.equal(JSON.stringify(expected).includes("library-golden-"), false);
+  for (const [name, result] of Object.entries(actual)) {
+    if (!name.startsWith("shelf-list")) continue;
+    if (name.endsWith(":json")) assert.equal(result.stdout.join("\n").includes('"path"'), false, name);
+    else if (result.stdout.length) assert.ok(result.stdout.every((line) => line.includes(" · <tmp>/")), name);
+  }
 });

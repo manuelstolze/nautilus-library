@@ -12,7 +12,7 @@ export function checkLibrary(
   environment: LibraryEnvironment,
   options: { shelf?: string } = {},
 ): CheckCommandResult {
-  const selection = loadShelves(environment, options.shelf);
+  const selection = loadShelves(environment, options.shelf, false, true);
   if (selection.error) {
     return { result: { errors: [], warnings: [] }, exitCode: exitCodeOf(selection.error.code), error: selection.error };
   }
@@ -21,5 +21,8 @@ export function checkLibrary(
   const result = validateLibrary(snapshot, (entry, target) =>
     stores.get(entry.shelf)?.linkTarget(entry, target) ?? { insideEntries: false, exists: false },
   );
-  return { result, exitCode: result.errors.length ? exitCodeOf("refused") : 0 };
+  return {
+    result: { errors: result.errors, warnings: [...selection.warnings, ...result.warnings] },
+    exitCode: result.errors.length ? exitCodeOf("refused") : 0,
+  };
 }

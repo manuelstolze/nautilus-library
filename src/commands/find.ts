@@ -21,7 +21,7 @@ export function findEntries(
     shelf?: string;
   },
 ): FindResult {
-  const selection = loadShelves(environment, options.shelf, true);
+  const selection = loadShelves(environment, options.shelf, true, true);
   if (selection.error) return { entries: [], warnings: [], error: selection.error, exitCode: exitCodeOf(selection.error.code) };
   const entries = selection.shelves.flatMap(({ snapshot }) => snapshot.entries)
     .filter((entry) => filterEntry(entry, { ...options, command: "find" }))

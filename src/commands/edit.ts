@@ -31,5 +31,5 @@ export function editEntry(
   }
   if (!changed.ok) return refused(about, [changed.refusal], warnings);
   const message = commitMessage(options.smallFix ? "small-fix" : "edit", entry.id);
-  return saveEntry(shelf, changed.entry, entry.raw, message, warnings);
+  return saveEntry(environment, shelf, changed.entry, entry.raw, message, warnings);
 }

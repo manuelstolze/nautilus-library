@@ -8,6 +8,17 @@ export class FakeGit implements GitRepository {
   readonly commits: Array<{ file: string; message: string }> = [];
   /** Files with uncommitted changes, for example after a failed commit. */
   readonly dirty = new Set<string>();
+  /** The repository's `origin`, when it has one. */
+  origin?: string;
+  setRemoteError?: string;
+  fetchError?: string;
+  pushError?: string;
+  cloneError?: string;
+  /** Whether the shelf path already holds files, so a clone refuses it. */
+  notEmpty = false;
+  fetchCalls = 0;
+  pushCalls = 0;
+  readonly clones: string[] = [];
 
   repository: boolean;
 
@@ -39,5 +50,30 @@ export class FakeGit implements GitRepository {
 
   hasUncommittedChanges(relativeFile: string): boolean {
     return this.dirty.has(relativeFile);
+  }
+
+  setRemote(url: string): { error?: string } {
+    if (this.setRemoteError) return { error: this.setRemoteError };
+    this.origin = url;
+    return {};
+  }
+
+  fetchFastForward(): { error?: string } {
+    this.fetchCalls += 1;
+    return this.fetchError ? { error: this.fetchError } : {};
+  }
+
+  push(): { error?: string } {
+    this.pushCalls += 1;
+    return this.pushError ? { error: this.pushError } : {};
+  }
+
+  clone(url: string): { error?: string; notEmpty?: boolean } {
+    if (this.notEmpty) return { error: "the path is not empty", notEmpty: true };
+    if (this.cloneError) return { error: this.cloneError };
+    this.clones.push(url);
+    this.repository = true;
+    this.origin = url;
+    return {};
   }
 }

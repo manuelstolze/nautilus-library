@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: partly superseded by ADR 0006
 ---
 
 # Knowledge lives on independent shelves

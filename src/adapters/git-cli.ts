@@ -1,7 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { GitRepository } from "../commands/ports.ts";
+
+/** Git's environment for commands that reach a remote: it fails instead of asking for credentials. */
+const NON_INTERACTIVE = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
 
 export class GitCli implements GitRepository {
   private readonly shelfName: string;
@@ -57,9 +60,65 @@ export class GitCli implements GitRepository {
     return `shelf ${this.shelfName}`;
   }
 
-  /** Runs Git in the shelf and returns its error output with store paths left out. */
-  private git(args: string[], relativeFile?: string): { error?: string } {
-    const result = spawnSync("git", ["-C", this.shelfPath, ...args], { encoding: "utf8" });
+  setRemote(url: string): { error?: string } {
+    const exists = spawnSync("git", ["-C", this.shelfPath, "remote", "get-url", "origin"], { encoding: "utf8" });
+    const action = !exists.error && exists.status === 0 ? "set-url" : "add";
+    const result = this.git(["remote", action, "origin", url]);
+    return result.error ? { error: `could not set the remote of shelf ${this.shelfName}: ${result.error}` } : {};
+  }
+
+  fetchFastForward(): { error?: string } {
+    const fetched = this.git(["fetch", "--quiet", "origin"], undefined, true);
+    if (fetched.error) return { error: `could not reach the remote of shelf ${this.shelfName}: ${fetched.error}` };
+    const branch = this.branch();
+    if (!branch) return { error: `shelf ${this.shelfName} is not on a branch` };
+    const upstream = `refs/remotes/origin/${branch}`;
+    if (this.git(["rev-parse", "--verify", "--quiet", upstream]).error) return {};
+    const merged = this.git(["merge", "--ff-only", "--quiet", upstream]);
+    if (merged.error) {
+      return { error: `shelf ${this.shelfName} cannot fast-forward to its remote: the shelf and its remote have diverged, or local changes are in the way; nothing was merged` };
+    }
+    return {};
+  }
+
+  push(): { error?: string } {
+    const branch = this.branch();
+    if (!branch) return { error: `shelf ${this.shelfName} is not on a branch` };
+    if (this.git(["rev-parse", "--verify", "--quiet", "HEAD"]).error) return {};
+    const pushed = this.git(["push", "--quiet", "--set-upstream", "origin", `refs/heads/${branch}:refs/heads/${branch}`], undefined, true);
+    return pushed.error ? { error: `could not push shelf ${this.shelfName}: ${pushed.error}` } : {};
+  }
+
+  clone(url: string): { error?: string; notEmpty?: boolean } {
+    if (existsSync(this.shelfPath) && readdirSync(this.shelfPath).length > 0) {
+      return { error: `the path of shelf ${this.shelfName} is not empty`, notEmpty: true };
+    }
+    try {
+      mkdirSync(dirname(this.shelfPath), { recursive: true });
+    } catch {
+      return { error: `could not create shelf ${JSON.stringify(this.shelfName)}` };
+    }
+    const result = spawnSync("git", ["clone", "--quiet", "--", url, this.shelfPath], { encoding: "utf8", env: NON_INTERACTIVE });
+    if (result.error || result.status !== 0) {
+      const output = (result.stderr || "").trim().split("\n").slice(0, 5).join(" ") || "git clone failed";
+      return { error: `could not clone shelf ${this.shelfName}: ${this.withoutPaths(output)}` };
+    }
+    return {};
+  }
+
+  /** The current branch, also when it has no commit yet, or nothing when HEAD is detached. */
+  private branch(): string | undefined {
+    const result = spawnSync("git", ["-C", this.shelfPath, "symbolic-ref", "--quiet", "--short", "HEAD"], { encoding: "utf8" });
+    if (result.error || result.status !== 0) return undefined;
+    return result.stdout.trim() || undefined;
+  }
+
+  /**
+   * Runs Git in the shelf and returns its error output with store paths left out.
+   * A `remote` command never prompts for credentials, so it fails instead of waiting.
+   */
+  private git(args: string[], relativeFile?: string, remote = false): { error?: string } {
+    const result = spawnSync("git", ["-C", this.shelfPath, ...args], { encoding: "utf8", ...(remote ? { env: NON_INTERACTIVE } : {}) });
     if (!result.error && result.status === 0) return {};
     const output = (result.stderr || result.stdout || "").trim() || (result.error ? "git could not run" : `git exited with ${result.status}`);
     const clean = this.withoutPaths(output.split("\n").slice(0, 5).join(" "));

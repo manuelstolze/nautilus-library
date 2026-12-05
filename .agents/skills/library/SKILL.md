@@ -20,14 +20,17 @@ If `library` is not found, stop and ask the owner to link the command as the Set
 When a command fails, it writes nothing unless the error says otherwise. With `--json`, read the error's `code`, not its message:
 
 - `ambiguous-entry`: run the command again with one of the qualified IDs in `details.matches`.
-- `entry-not-found` or `shelf-not-found`: check the ID or shelf with `find` or `shelves`.
+- `entry-not-found` or `shelf-not-found`: check the ID or shelf with `find` or `shelf list`.
+- `usage` from a write that names no shelf: run it again with `--shelf <name>`.
 - `refused` or `invalid-entry`: fix the cause that `details.errors` names, or report it to the owner.
 - `not-committed`: the entry is written but not committed. Tell the owner, who commits it on the shelf by hand.
 - `unsupported-runtime`: tell the owner which Node version the command needs.
 
+A `WARNING:` line is not a failure. When it names a shelf whose sync failed, the command still succeeded and the local shelf is unchanged; tell the owner, who resolves the shelf with Git. When it says a shelf has no remote, tell the owner once per session that `library shelf remote <name> <url>` adds one.
+
 ## First use
 
-Run `shelves` to see the registered shelves. If there are none, offer to create one with `init <name> <path>` and ask the owner for the shelf name and its folder before running it. The folder must lie outside the Library root; a relative path resolves against the current directory. The first shelf becomes the default. Do not initialize a shelf without the owner's name and folder.
+Run `shelf list` to see the registered shelves. If there are none, offer to create one with `shelf create <name> --path <path> --remote <url>`, and ask the owner for the shelf name, its folder, and the URL of an empty private repository on their Git host before running it. The Library does not create the remote repository. The folder must lie outside the Library root; a relative path resolves against the current directory. When the owner already has the shelf on another machine, offer `shelf clone <name> --path <path> --remote <url>` instead. Do not create or clone a shelf without the owner's name, folder, and remote. Tell the owner to keep the remote private, because a shelf can hold contacts.
 
 ## Find and read
 
@@ -93,7 +96,7 @@ A missing section or a section with another name is an error. Keep an entry unde
 
 - `meeting`: one meeting. It needs `date` in `YYYY-MM-DD` form. People with a contact entry go in `contacts`; others go in `attendees`.
 - `snippet`: put the reusable code or command under *Code* in a fenced code block that opens and closes with ```` ``` ```` or `~~~`. An indented block or an unclosed fence does not count.
-- `contact`: one person, named in this session. The title is the person's name, and *Ask about* lists what to ask them. Contact details are personal data, so they stay on the owner's local shelves.
+- `contact`: one person, named in this session. The title is the person's name, and *Ask about* lists what to ask them. Contact details are personal data, so they stay on the owner's shelves and their private remotes.
 - `spike`: summarize the key sources under *Evidence* in a few lines.
 
 ### Example
@@ -131,14 +134,14 @@ When the owner asks to capture knowledge:
 
 1. Search all shelves for the topic and read likely matches.
 2. If an entry already covers the topic, propose an `edit` instead of a duplicate draft.
-3. Confirm the target shelf with the owner. Use the default shelf unless the owner chooses another.
+3. Confirm the target shelf with the owner. There is no shelf to fall back on: every new entry names its shelf.
 4. Choose the type and write the entry as [Write an entry](#write-an-entry) describes. Use tags from the target shelf. Add system, repository, or external IDs in lowercase kebab-case when they apply.
-5. Pipe the complete entry to `add <type> <id>`, with `--shelf <name>` when needed. The command sets `status: draft` and `created` to today's date. Leave the entry as a draft.
+5. Pipe the complete entry to `add <type> <id> --shelf <name>`. The command sets `status: draft` and `created` to today's date. Leave the entry as a draft.
 
 Example, with the entry from [Write an entry](#write-an-entry):
 
 ```sh
-library add how-to node-setup <<'ENTRY'
+library add how-to node-setup --shelf work <<'ENTRY'
 ---
 type: how-to
 summary: Install Node on a new machine and check that it runs.
@@ -151,13 +154,13 @@ ENTRY
 
 You may write an unrequested draft when the session produces reusable knowledge worth keeping. Search all shelves first. Do not draft when an existing entry already covers the topic; propose an `edit` instead.
 
-Draft on your own only when you are sure which shelf fits, such as when one shelf is registered or the session clearly names a shelf. If you are unsure, ask the owner where to put it or drop the idea. Write with `add --origin agent` and announce each draft in one line, such as: Drafted `work/vpn-reset` for the review queue.
+Draft on your own only when you are sure which shelf fits, such as when one shelf is registered or the session clearly names a shelf. If you are unsure, ask the owner where to put it or drop the idea. Write with `add --shelf <name> --origin agent` and announce each draft in one line, such as: Drafted `work/vpn-reset` for the review queue.
 
 Write at most three unrequested drafts per session. Never draft from secrets or credentials. Draft a contact only for a person named in the session. Leave every draft for the owner to review.
 
 ## Review drafts
 
-When the owner asks to review drafts, review shelf by shelf. Run `shelves` and start with the default shelf, then review the other shelves in the order shown. On each shelf, list drafts oldest first:
+When the owner asks to review drafts, review shelf by shelf. Run `shelf list` and review the shelves in the order shown. On each shelf, list drafts oldest first:
 
 ```sh
 library list --status draft --shelf <name> --sort created
@@ -189,6 +192,6 @@ Find and read an entry before changing it. Use a qualified ID when needed. Keep 
 - Use `edit --small-fix` only for a typo, wording that keeps the meaning, formatting, or a broken link.
 - Only the owner approves. Run `approve <id>` only after the owner chooses to approve that entry.
 - Ask the owner before archiving outside a draft review. Use `--replaced-by <id>` only when a newer entry on the same shelf replaces it.
-- Before adding a tag, check that no existing tag fits. Ask the owner to confirm the tag name and meaning, then run `tag add <name> <meaning>`.
+- Before adding a tag, check that no existing tag fits. Ask the owner to confirm the tag name and meaning, then run `tag add <name> <meaning> --shelf <name>`.
 
 Write entries and tags only with Library commands. Each command checks the entry, writes nothing when there are errors, and commits only the changed file on its shelf. The commands keep `created` and `origin` through edits, retyping, approval, and archiving. Add `--json` when another tool must read a result. The commands never print shelf paths.

@@ -131,15 +131,15 @@ These rules cover commits in this repository. Commits that the `library` write c
 
 Read [docs/structure.md](./docs/structure.md) for entry types, sections, fields, and statuses. Follow the [library skill](./.agents/skills/library/SKILL.md) when finding, writing, or archiving entries.
 
-Entries and topic tags live only on shelves, as [rule II of the constitution](./CONSTITUTION.md#ii-entries-live-only-on-shelves) sets out. Create a shelf with a name and a path:
+Entries and topic tags live only on shelves, as [rule II of the constitution](./CONSTITUTION.md#ii-entries-live-only-on-shelves) sets out. Create a shelf with a name, a path, and a private remote:
 
 ```bash
-library init <name> <path>
+library shelf create <name> --path <path> --remote <url>
 ```
 
-A relative path resolves against the current directory. A shelf never lies inside the Library root, its `local/` folder included; `init` refuses such a path. For example, `library init example ~/library/example` keeps a shelf in `~/library/`, one layout among many. The first shelf is the default. Use `--default` to select another one. `library shelves` lists shelf names, default status, entry counts, and Git status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to limit a command to one shelf. Text output uses `<shelf>/<id>`; JSON keeps `id` bare and adds `shelf`.
+A relative path resolves against the current directory. A shelf never lies inside the Library root; `shelf create` refuses such a path. For example, `library shelf create example --path ~/library/example --remote <url>` keeps a shelf in `~/library/`, one layout among many. Keep the remote private, because a shelf can hold contacts. `library shelf clone` sets up an existing shelf from its remote on another machine, and `library shelf remote <name> <url>` sets a shelf's remote. `library shelf list` lists shelf names, entry counts, Git status, remotes, and paths. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to limit a command to one shelf. Text output uses `<shelf>/<id>`; JSON keeps `id` bare and adds `shelf`.
 
-Each shelf is an independent local Git repository. The ignored `local/shelves.toml` file maps shelf names to absolute paths. Write entries from the template for their type. The ID is the entry's file name on its shelf. Write a summary that is useful on its own, and keep entries under about 150 lines. Use only tags listed in that shelf's `tags.toml`. Write and commit entries and tags with the `library` write commands: `add`, `edit`, `retype`, `approve`, `archive`, and `tag add`. Each commits only the file it changed on its shelf.
+Each shelf is an independent Git repository with a remote. The shelf registry, `shelves.json` in the Library's config folder, maps shelf names to absolute paths and remotes on this machine; tests point `XDG_CONFIG_HOME` at a temporary folder so they never touch it. Write entries from the template for their type. The ID is the entry's file name on its shelf. Write a summary that is useful on its own, and keep entries under about 150 lines. Use only tags listed in that shelf's `tags.toml`. Write and commit entries and tags with the `library` write commands: `add`, `edit`, `retype`, `approve`, `archive`, and `tag add`. Every write names its shelf: `add` and `tag add` need `--shelf <name>`. Each commits only the file it changed on its shelf, then syncs that shelf with its remote.
 
 Approval, small fixes, and archiving follow [rule I of the constitution](./CONSTITUTION.md#i-only-the-owner-approves).
 

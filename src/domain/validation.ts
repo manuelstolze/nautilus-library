@@ -181,7 +181,7 @@ export function validateLibrary(snapshot: Snapshot, linkFacts: LinkFacts): Check
   const errors = snapshot.shelves.flatMap((shelf) => shelf.loadErrors);
   const warnings: string[] = [];
   if (snapshot.shelves.length === 0) {
-    warnings.push("no shelves; create one with `init <name> <path>`");
+    warnings.push("no shelves; create one with `library shelf create <name> --path <path> --remote <url>`");
   }
 
   for (const shelf of snapshot.shelves) {

@@ -2,6 +2,31 @@
 
 Changes to the Library's contract: its commands, options, `--json` fields, and error codes. [CONTRIBUTING.md](CONTRIBUTING.md#versions) sets the version rules.
 
+## 2.0.0
+
+Removed:
+
+- `library init` is removed; use `library shelf create`.
+- `library shelves` is removed; use `library shelf list`.
+- `--default` is removed, and so are the default shelf and the `default` field of the shelf list.
+
+Changed:
+
+- The shelf registry moves from the ignored `local/shelves.toml` in the Library root to `shelves.json` in `${XDG_CONFIG_HOME:-~/.config}/nautilus-library/`, one per machine. An invalid registry fails with `external`.
+- Migration: when `shelves.json` is missing and `local/shelves.toml` exists, the first `library` command copies its shelves without a remote, drops the default, and prints one warning that names the new file. The old file is never read again.
+- `library add` and `library tag add` require `--shelf <name>`; without it they fail with `usage`. `edit`, `retype`, `approve`, and `archive` take `<shelf>/<id>`, `--shelf`, or an ID that only one shelf has.
+- Reads (`find`, `show`, `list`, `check`, `shelf list`) first sync each shelf with a remote whose last sync attempt is older than 15 minutes, or than `LIBRARY_READ_SYNC_INTERVAL_MS` milliseconds (`0`: every read). An invalid value fails with `usage`. A write syncs only its shelf after the commit. A sync only fast-forwards and pushes; a failure, or a shelf without a remote, prints a warning and the command still succeeds.
+- `check` prints the sync warnings of its shelves.
+- The `shelf-not-found` error no longer covers a missing default shelf.
+
+Added:
+
+- `library shelf list`: each shelf's name, entry count, status, `has_remote`, and `inside_library_root`. The text output also shows each shelf's path; `--json` never does.
+- `library shelf create <name> --path <path> --remote <url>`: creates or takes a shelf, registers it with its remote, sets `origin`, commits the starter tags of a new shelf, and pushes. `--json` prints `shelf` and `created`.
+- `library shelf clone <name> --path <path> --remote <url>`: clones a remote into a new or empty folder and registers it; a folder that is not empty is `refused`.
+- `library shelf remote <name> <url>`: records or replaces a shelf's remote and sets it as `origin`. `--json` prints `shelf`.
+- `library shelf sync [<name>]`: syncs one shelf or every shelf with a remote. `--json` prints `shelves`, each with `name` and `synced`.
+
 ## 1.2.0
 
 - `library init <name> <path>` requires the shelf path. Without it, `init` fails with error code `usage`.

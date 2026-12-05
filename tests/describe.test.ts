@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, test } from "node:test";
 import { COMMANDS, describeModule, helpText } from "../src/adapters/cli.ts";
@@ -9,14 +11,27 @@ const PROJECT_ROOT = resolve(import.meta.dirname, "..");
 const SCRIPT = join(PROJECT_ROOT, "scripts", "library.ts");
 const SPECIFIC_CODES = ["entry-not-found", "shelf-not-found", "ambiguous-entry", "invalid-entry", "not-committed", "unsupported-runtime"];
 
-function run(args: string[]): { status: number | null; stdout: string; stderr: string } {
-  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: PROJECT_ROOT, encoding: "utf8" });
+/** Runs the Library with a temporary config folder, so no test reads or writes the real shelf registry. */
+function run(args: string[], env: Record<string, string> = {}): { status: number | null; stdout: string; stderr: string } {
+  const config = mkdtempSync(join(tmpdir(), "library-describe-"));
+  try {
+    return spawnSync(process.execPath, [SCRIPT, ...args], {
+      cwd: PROJECT_ROOT,
+      encoding: "utf8",
+      env: { ...process.env, XDG_CONFIG_HOME: config, ...env },
+    });
+  } finally {
+    rmSync(config, { recursive: true, force: true });
+  }
 }
 
-/** The command names that the help text lists. */
+/** The command names that the help text lists; the `shelf` commands have two words. */
 function helpCommands(text: string): string[] {
   const lines = text.split("\n");
-  return lines.slice(lines.indexOf("Commands:") + 1).filter((line) => line.startsWith("  ")).map((line) => line.trim().split(" ")[0]);
+  return lines.slice(lines.indexOf("Commands:") + 1).filter((line) => line.startsWith("  ")).map((line) => {
+    const words = line.trim().split(" ");
+    return words[0] === "shelf" ? `shelf ${words[1]}` : words[0];
+  });
 }
 
 describe("describe", () => {
@@ -49,6 +64,40 @@ describe("describe", () => {
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /^library \S+\nCommands:\n  find \[<text>\]/);
     assert.match(result.stdout, /\nError codes:\n  usage \(exit 1\): /);
+  });
+
+  test("lists the shelf commands, and neither init, shelves, nor a --default option", () => {
+    const commands = (JSON.parse(run(["describe", "--json"]).stdout) as {
+      commands: Array<{ name: string; options: { properties: Record<string, unknown>; required: string[] } }>;
+    }).commands;
+    const names = commands.map(({ name }) => name);
+    for (const name of ["shelf list", "shelf create", "shelf clone", "shelf sync", "shelf remote"]) assert.ok(names.includes(name), name);
+    assert.equal(names.includes("init"), false);
+    assert.equal(names.includes("shelves"), false);
+    for (const command of commands) assert.equal("default" in command.options.properties, false, command.name);
+    const create = commands.find(({ name }) => name === "shelf create")!;
+    assert.deepEqual(create.options.required, ["path", "remote"]);
+    assert.deepEqual(commands.find(({ name }) => name === "add")!.options.required, ["shelf"]);
+  });
+
+  test("init and shelves are unknown commands", () => {
+    for (const args of [["init", "work", "/tmp/work"], ["shelves"]]) {
+      const result = run([...args, "--json"]);
+      assert.equal(result.status, 1, args.join(" "));
+      const error = JSON.parse(result.stdout).error;
+      assert.equal(error.code, "usage");
+      assert.match(error.message, /^usage: library <find\|show\|list\|check\|shelf\|/);
+    }
+  });
+
+  test("an invalid read sync interval fails with usage; a valid one runs", () => {
+    for (const value of ["abc", "-1", "1.5"]) {
+      const result = run(["find", "--json"], { LIBRARY_READ_SYNC_INTERVAL_MS: value });
+      assert.equal(result.status, 1, value);
+      assert.equal(JSON.parse(result.stdout).error.code, "usage");
+      assert.match(JSON.parse(result.stdout).error.message, /LIBRARY_READ_SYNC_INTERVAL_MS/);
+    }
+    assert.equal(run(["find", "--json"], { LIBRARY_READ_SYNC_INTERVAL_MS: "0" }).status, 0);
   });
 
   test("refuses arguments", () => {

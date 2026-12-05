@@ -3,9 +3,13 @@ import { describe, test } from "node:test";
 import { describeModule, parseArgs } from "../src/adapters/cli.ts";
 import { checkLibrary } from "../src/commands/check.ts";
 import { findEntries } from "../src/commands/find.ts";
-import { initializeShelf } from "../src/commands/init.ts";
 import { listEntries } from "../src/commands/list.ts";
-import { listShelves } from "../src/commands/shelves.ts";
+import { cloneShelf } from "../src/commands/shelf-clone.ts";
+import { createShelf } from "../src/commands/shelf-create.ts";
+import { listShelves } from "../src/commands/shelf-list.ts";
+import { setShelfRemote } from "../src/commands/shelf-remote.ts";
+import { syncShelves } from "../src/commands/shelf-sync.ts";
+import { noRemoteWarning } from "../src/domain/shelf.ts";
 import { showEntry } from "../src/commands/show.ts";
 import { LibraryError } from "../src/domain/errors.ts";
 import { FakeEnvironment } from "./fakes/fake-environment.ts";
@@ -177,8 +181,8 @@ describe("shelf commands", () => {
   });
 
   test("parses add origin and rejects unsupported origin values", () => {
-    assert.equal(parseArgs(["add", "how-to", "agent-note", "--origin", "agent"]).origin, "agent");
-    assert.throws(() => parseArgs(["add", "how-to", "agent-note", "--origin", "owner"]), /invalid origin/);
+    assert.equal(parseArgs(["add", "how-to", "agent-note", "--shelf", "work", "--origin", "agent"]).origin, "agent");
+    assert.throws(() => parseArgs(["add", "how-to", "agent-note", "--shelf", "work", "--origin", "owner"]), /invalid origin/);
   });
 
   test("find accepts --contact and the new types", () => {
@@ -227,11 +231,11 @@ describe("shelf commands", () => {
     assert.deepEqual(listEntries(empty, { stale: false, months: 6 }, fixedDate).entries, []);
     assert.deepEqual(checkLibrary(empty).result, {
       errors: [],
-      warnings: ["no shelves; create one with `init <name> <path>`"],
+      warnings: ["no shelves; create one with `library shelf create <name> --path <path> --remote <url>`"],
     });
   });
 
-  test("check fails for a missing shelf and shelves reports status and counts", () => {
+  test("check fails for a missing shelf and shelf list reports status, counts, and remotes", () => {
     const environment = new FakeEnvironment();
     const work = new MemoryStore("work");
     put(work, "one", entry("reference", "one"));
@@ -240,21 +244,22 @@ describe("shelf commands", () => {
     const notGit = new MemoryStore("notes");
     notGit.status = "not-git";
     environment.addShelf("work", "/shelves/work", work);
-    environment.addShelf("private", "/shelves/private", missing);
-    environment.addShelf("notes", "/shelves/notes", notGit);
-    environment.registry.state.default = "work";
+    environment.addShelf("private", "/shelves/private", missing, new FakeGit(false), null);
+    environment.addShelf("notes", "/shelves/notes", notGit, new FakeGit(false));
 
     const checked = checkLibrary(environment);
     assert.equal(checked.exitCode, 3);
     assert.deepEqual(checked.result.errors, ["private: shelf is missing", "notes: shelf is not a Git repository"]);
-    assert.deepEqual(listShelves(environment).shelves, [
-      { name: "work", default: true, entries: 1, status: "ok", inside_library_root: false },
-      { name: "private", default: false, entries: 0, status: "missing", inside_library_root: false },
-      { name: "notes", default: false, entries: 0, status: "not a Git repository", inside_library_root: false },
+    const listed = listShelves(environment);
+    assert.deepEqual(listed.shelves, [
+      { name: "work", path: "/shelves/work", entries: 1, status: "ok", has_remote: true, inside_library_root: false },
+      { name: "private", path: "/shelves/private", entries: 0, status: "missing", has_remote: false, inside_library_root: false },
+      { name: "notes", path: "/shelves/notes", entries: 0, status: "not a Git repository", has_remote: true, inside_library_root: false },
     ]);
+    assert.deepEqual(listed.warnings, [noRemoteWarning("private")]);
   });
 
-  test("shelves flags a shelf registered inside the Library root and keeps it usable", () => {
+  test("shelf list flags a shelf registered inside the Library root and keeps it usable", () => {
     const environment = new FakeEnvironment();
     const inside = new MemoryStore("inside");
     put(inside, "alpha", entry("how-to", "alpha"));
@@ -266,31 +271,45 @@ describe("shelf commands", () => {
     ]);
     assert.deepEqual(findEntries(environment, { all: false, shelf: "inside" }).entries.map((found) => found.id), ["alpha"]);
   });
+});
 
-  test("init creates missing parts and keeps a second run unchanged", () => {
-    const environment = new FakeEnvironment();
-    const store = new MemoryStore("work");
+describe("shelf commands", () => {
+  function newShelf(environment: FakeEnvironment, name = "work"): { store: MemoryStore; git: FakeGit } {
+    const store = new MemoryStore(name);
     store.status = "missing";
     store.entriesFolderExists = false;
     store.tagsFileExists = false;
     const git = new FakeGit(false);
-    environment.stores.set("work", store);
-    environment.repositories.set("work", git);
+    environment.stores.set(name, store);
+    environment.repositories.set(name, git);
+    return { store, git };
+  }
 
-    const created = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
+  test("create makes the missing parts, commits the starter tags, sets origin, pushes, and keeps a second run unchanged", () => {
+    const environment = new FakeEnvironment();
+    const { git } = newShelf(environment);
+
+    const created = createShelf(environment, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
     assert.deepEqual(created, {
       shelf: "work",
       created: ["Git repository for shelf \"work\"", "entries folder on shelf \"work\"", "starter tags for shelf \"work\""],
-      exitCode: 0,
       alreadyRegistered: false,
+      warnings: [],
+      exitCode: 0,
     });
-    assert.equal(environment.registry.state.default, "work");
-    const second = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
+    assert.deepEqual(environment.registry.state.shelves.get("work"), { path: "/tmp/work", remote: "/srv/work.git" });
+    assert.deepEqual(git.commits, [{ file: "tags.toml", message: "🎉 chore(library): start shelf work" }]);
+    assert.equal(git.origin, "/srv/work.git");
+    assert.equal(git.pushCalls, 1);
+    assert.equal(environment.syncState.lastAttempt("work"), environment.clock.time);
+
+    const second = createShelf(environment, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
     assert.deepEqual(second.created, []);
     assert.equal(second.alreadyRegistered, true);
+    assert.equal(git.commits.length, 1);
   });
 
-  test("init registers an existing Git shelf without creating files", () => {
+  test("create only registers and connects a path that already holds a Git repository", () => {
     const environment = new FakeEnvironment();
     const store = new MemoryStore("work");
     store.entriesFolderExists = false;
@@ -299,29 +318,44 @@ describe("shelf commands", () => {
     environment.stores.set("work", store);
     environment.repositories.set("work", git);
 
-    const result = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
+    const result = createShelf(environment, { name: "work", path: "/tmp/work", remote: "git@host:work.git" });
     assert.deepEqual(result.created, []);
     assert.equal(store.createEntriesFolderCalls, 0);
     assert.equal(store.copyStarterTagsCalls, 0);
-    assert.equal(environment.registry.state.shelves.get("work"), "/tmp/work");
+    assert.deepEqual(git.commits, []);
+    assert.equal(git.origin, "git@host:work.git");
+    assert.deepEqual(environment.registry.state.shelves.get("work"), { path: "/tmp/work", remote: "git@host:work.git" });
   });
 
-  test("init rejects bad names, duplicate names, duplicate paths, and unsafe paths", () => {
+  test("create warns when the first push fails, and the shelf stays registered", () => {
+    const environment = new FakeEnvironment();
+    const { git } = newShelf(environment);
+    git.pushError = "could not push shelf work: rejected";
+    const result = createShelf(environment, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.warnings, ["work: sync failed; the local shelf is kept as it is: could not push shelf work: rejected"]);
+    assert.equal(environment.registry.state.shelves.has("work"), true);
+  });
+
+  test("create rejects bad names, duplicate names, duplicate paths, unsafe paths, and bad remotes", () => {
+    const seed = [["work", { path: "/tmp/work", remote: null }]] as const;
     const cases = [
-      { name: "Work", path: "/tmp/work" },
-      { name: "work", path: "/tmp/other", seed: [["work", "/tmp/work"]] as const },
-      { name: "private", path: "/tmp/work", seed: [["work", "/tmp/work"]] as const },
-      { name: "private", path: "/library/src/x" },
-      { name: "private", path: "/library" },
-      { name: "private", path: "/library/local/work" },
+      { name: "Work", path: "/tmp/work", code: "usage" },
+      { name: "work", path: "/tmp/other", seed, code: "refused" },
+      { name: "private", path: "/tmp/work", seed, code: "refused" },
+      { name: "private", path: "/library/src/x", code: "refused" },
+      { name: "private", path: "/library", code: "refused" },
+      { name: "private", path: "/library/local/work", code: "refused" },
+      { name: "private", path: "/tmp/private", remote: "--upload-pack=x", code: "usage" },
+      { name: "private", path: "/tmp/private", remote: "", code: "usage" },
     ];
     for (const item of cases) {
       const environment = new FakeEnvironment();
-      for (const [name, path] of item.seed ?? []) environment.registry.state.shelves.set(name, path);
+      for (const [name, registration] of item.seed ?? []) environment.registry.state.shelves.set(name, { ...registration });
       const before = environment.registry.read();
-      const result = initializeShelf(environment, { name: item.name, path: item.path, makeDefault: false });
-      assert.equal(result.exitCode, item.name === "Work" ? 1 : 3);
-      assert.equal(result.error?.code, item.name === "Work" ? "usage" : "refused");
+      const result = createShelf(environment, { name: item.name, path: item.path, remote: item.remote ?? "/srv/x.git" });
+      assert.equal(result.error?.code, item.code, JSON.stringify(item));
+      assert.equal(result.exitCode, item.code === "usage" ? 1 : 3);
       if (item.path.startsWith("/library")) assert.equal(result.error?.message, "a shelf must not lie inside the Library root");
       assert.equal(environment.registry.registerCalls, 0);
       assert.deepEqual(environment.registry.read(), before);
@@ -329,54 +363,113 @@ describe("shelf commands", () => {
     }
   });
 
-  test("init without a path fails with usage, names <path>, and changes nothing", () => {
-    for (const json of [false, true]) {
-      const environment = new FakeEnvironment();
-      const lines: string[] = [];
-      const originalLog = console.log;
-      const originalError = console.error;
-      console.log = (...values: unknown[]) => lines.push(values.map(String).join(" "));
-      console.error = (...values: unknown[]) => lines.push(values.map(String).join(" "));
-      let exitCode: number;
-      try {
-        exitCode = main(json ? ["init", "work", "--json"] : ["init", "work"], "/library", new Date(), { readStdin: () => "" }, environment);
-      } finally {
-        console.log = originalLog;
-        console.error = originalError;
-      }
-      assert.equal(exitCode, 1);
-      const output = lines.join("\n");
-      if (json) assert.equal(JSON.parse(output).error.code, "usage");
-      assert.match(output, /<path>/);
-      assert.equal(environment.registry.registerCalls, 0);
-      assert.equal(environment.registry.state.shelves.size, 0);
-      assert.equal(environment.stores.size, 0);
-      assert.equal(environment.repositories.size, 0);
-    }
-    assert.throws(() => parseArgs(["init", "work"]), (error: unknown) => error instanceof LibraryError && error.code === "usage");
-  });
-
-  test("describe lists the init name and path as required", () => {
-    const init = describeModule({ module: "library", version: "0.0.0" }).commands.find((command) => command.name === "init")!;
-    assert.equal(init.usage, "<name> <path> [--default]");
-    assert.equal(init.arguments.minItems, 2);
-    assert.equal(init.arguments.maxItems, 2);
-  });
-
-  test("init does not register a shelf when creation fails", () => {
+  test("create does not register a shelf when creation fails", () => {
     const environment = new FakeEnvironment();
-    const store = new MemoryStore("work");
-    store.entriesFolderExists = false;
-    store.tagsFileExists = false;
+    const { store } = newShelf(environment);
     store.starterTagsAvailable = false;
-    environment.stores.set("work", store);
-    environment.repositories.set("work", new FakeGit(false));
 
-    const result = initializeShelf(environment, { name: "work", path: "/tmp/work", makeDefault: false });
+    const result = createShelf(environment, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
     assert.equal(result.exitCode, 4);
     assert.equal(result.error?.code, "external");
     assert.deepEqual(result.error?.details, { shelf: "work", created: result.created });
     assert.equal(environment.registry.state.shelves.has("work"), false);
     assert.deepEqual(result.created, ["Git repository for shelf \"work\"", "entries folder on shelf \"work\""]);
+  });
+
+  test("clone registers the shelf with its remote and refuses a path that is not empty", () => {
+    const environment = new FakeEnvironment();
+    const { git } = newShelf(environment);
+    const cloned = cloneShelf(environment, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
+    assert.equal(cloned.exitCode, 0);
+    assert.deepEqual(git.clones, ["/srv/work.git"]);
+    assert.deepEqual(environment.registry.state.shelves.get("work"), { path: "/tmp/work", remote: "/srv/work.git" });
+
+    const other = new FakeEnvironment();
+    newShelf(other).git.notEmpty = true;
+    const refused = cloneShelf(other, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
+    assert.equal(refused.error?.code, "refused");
+    assert.equal(refused.exitCode, 3);
+    assert.equal(other.registry.state.shelves.size, 0);
+  });
+
+  test("remote records the URL and sets origin, and the no-remote warning is gone", () => {
+    const environment = new FakeEnvironment();
+    environment.addShelf("private", "/shelves/private", new MemoryStore("private"), new FakeGit(true), null);
+    const git = environment.repositories.get("private")!;
+    assert.deepEqual(findEntries(environment, { all: false }).warnings, [noRemoteWarning("private")]);
+
+    const set = setShelfRemote(environment, { name: "private", url: "/srv/private.git" });
+    assert.equal(set.exitCode, 0);
+    assert.equal(git.origin, "/srv/private.git");
+    assert.equal(environment.registry.state.shelves.get("private")?.remote, "/srv/private.git");
+    assert.deepEqual(findEntries(environment, { all: false }).warnings, []);
+
+    setShelfRemote(environment, { name: "private", url: "/srv/other.git" });
+    assert.equal(git.origin, "/srv/other.git");
+    assert.equal(setShelfRemote(environment, { name: "unknown", url: "/srv/x.git" }).error?.code, "shelf-not-found");
+  });
+
+  test("sync syncs one shelf or every shelf with a remote, and reports failures as warnings", () => {
+    const environment = new FakeEnvironment();
+    environment.addShelf("work");
+    environment.addShelf("notes");
+    environment.addShelf("private", "/shelves/private", new MemoryStore("private"), new FakeGit(true), null);
+    environment.repositories.get("notes")!.pushError = "could not push shelf notes: rejected";
+
+    assert.deepEqual(syncShelves(environment, { name: "work" }), { shelves: [{ name: "work", synced: true }], warnings: [], exitCode: 0 });
+    const all = syncShelves(environment, {});
+    assert.deepEqual(all.shelves, [{ name: "work", synced: true }, { name: "notes", synced: false }]);
+    assert.deepEqual(all.warnings, [
+      "notes: sync failed; the local shelf is kept as it is: could not push shelf notes: rejected",
+      noRemoteWarning("private"),
+    ]);
+    assert.equal(environment.repositories.get("work")!.fetchCalls, 2);
+    assert.equal(syncShelves(environment, { name: "unknown" }).error?.code, "shelf-not-found");
+  });
+});
+
+describe("shelf sync with fakes", () => {
+  const minutes = (count: number) => count * 60 * 1000;
+
+  test("a read syncs due shelves, skips the rest, and warns for a shelf without a remote", () => {
+    const environment = new FakeEnvironment();
+    environment.addShelf("work");
+    environment.addShelf("private", "/shelves/private", new MemoryStore("private"), new FakeGit(true), null);
+    const work = environment.repositories.get("work")!;
+    const privateGit = environment.repositories.get("private")!;
+
+    const first = findEntries(environment, { all: false });
+    assert.deepEqual(first.warnings, [
+      "private: shelf has no remote and is not synced; add one with `library shelf remote private <url>`",
+    ]);
+    assert.deepEqual([work.fetchCalls, work.pushCalls, privateGit.fetchCalls], [1, 1, 0]);
+
+    environment.clock.time += minutes(14);
+    listEntries(environment, { stale: false, months: 6 }, fixedDate);
+    assert.equal(work.fetchCalls, 1, "a read within the interval does not sync");
+
+    environment.clock.time += minutes(1);
+    showEntry(environment, { id: "missing" });
+    assert.equal(work.fetchCalls, 2, "a due read syncs again");
+
+    environment.syncIntervalMs = 0;
+    checkLibrary(environment);
+    checkLibrary(environment);
+    assert.equal(work.fetchCalls, 4, "interval 0 syncs on every read");
+  });
+
+  test("a failed sync warns with the shelf name and keeps the read going", () => {
+    const environment = new FakeEnvironment();
+    const store = new MemoryStore("work");
+    put(store, "alpha", entry("how-to", "alpha"));
+    environment.addShelf("work", "/shelves/work", store);
+    const git = environment.repositories.get("work")!;
+    git.fetchError = "could not reach the remote of shelf work";
+
+    const found = findEntries(environment, { all: false });
+    assert.equal(found.exitCode, 0);
+    assert.deepEqual(found.entries.map((item) => item.id), ["alpha"]);
+    assert.deepEqual(found.warnings, ["work: sync failed; the local shelf is kept as it is: could not reach the remote of shelf work"]);
+    assert.equal(git.pushCalls, 0, "no push after a failed pull");
   });
 });
