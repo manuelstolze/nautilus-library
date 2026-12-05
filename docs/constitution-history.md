@@ -5,6 +5,20 @@ This file holds the earlier Sync Impact Reports of [CONSTITUTION.md](../CONSTITU
 Each open follow-up ends with `(open)`, or with `(closed: <change or document>)` naming what closed it. A report with no follow-up has no marker. A later change that resolves an open follow-up marks it closed.
 
 ```text
+3.3.0 (2026-12-04)
+- Version: 3.2.0 → 3.3.0
+- Changed rules: VIII added. The Library's documentation never mentions
+  another Nautilus module's documentation and restates what it needs
+  (ADR 0004). Rule VII: the Library owns its copy of docs/conventions.md;
+  a change to it may start in any module and follows in every other
+  module's copy (ADR 0004). Rules III and V cite the Library's ADR 0005
+  instead of other modules' ADRs; their content stays. Module-owner
+  approval came through the change owner's approval of the NLI-0016
+  specification.
+- Affected guidance: docs/constitution-history.md, docs/adr/README.md,
+  docs/conventions.md, CONTRIBUTING.md, and GLOSSARY.md.
+- Open follow-up: none.
+
 3.2.0 (2026-12-04)
 - Version: 3.1.0 → 3.2.0
 - Changed rules: VII added. Every change follows docs/conventions.md, the
