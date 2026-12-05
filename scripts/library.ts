@@ -11,11 +11,13 @@ import {
   renderError,
   renderFind,
   renderHelp,
-  renderInit,
   renderList,
-  renderShelves,
+  renderShelfList,
+  renderShelfResult,
+  renderShelfSync,
   renderShow,
   renderVersion,
+  renderWarnings,
   renderWrite,
   type ModuleInfo,
 } from "../src/adapters/cli.ts";
@@ -30,14 +32,18 @@ import { archiveEntry } from "../src/commands/archive.ts";
 import { checkLibrary } from "../src/commands/check.ts";
 import { editEntry } from "../src/commands/edit.ts";
 import { findEntries } from "../src/commands/find.ts";
-import { initializeShelf } from "../src/commands/init.ts";
 import { listEntries } from "../src/commands/list.ts";
 import type { Clock, Input, LibraryEnvironment } from "../src/commands/ports.ts";
 import { retypeEntry } from "../src/commands/retype.ts";
-import { listShelves } from "../src/commands/shelves.ts";
+import { cloneShelf } from "../src/commands/shelf-clone.ts";
+import { createShelf } from "../src/commands/shelf-create.ts";
+import { listShelves } from "../src/commands/shelf-list.ts";
+import { setShelfRemote } from "../src/commands/shelf-remote.ts";
+import { syncShelves } from "../src/commands/shelf-sync.ts";
 import { showEntry } from "../src/commands/show.ts";
 import { addTag } from "../src/commands/tag-add.ts";
 import type { EntryType } from "../src/domain/entry.ts";
+import { LibraryError } from "../src/domain/errors.ts";
 import { DEFAULT_SYNC_INTERVAL_MS } from "../src/domain/shelf.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -53,6 +59,25 @@ export function configFolder(env: NodeJS.ProcessEnv = process.env): string {
   const xdg = env.XDG_CONFIG_HOME;
   const base = xdg && isAbsolute(xdg) ? xdg : join(env.HOME || homedir(), ".config");
   return join(base, "nautilus-library");
+}
+
+/** The environment variable that sets the read sync interval in milliseconds. */
+export const SYNC_INTERVAL_VARIABLE = "LIBRARY_READ_SYNC_INTERVAL_MS";
+
+/** The read sync interval from the environment: 15 minutes when unset; an invalid value is a usage error. */
+export function syncIntervalFrom(env: NodeJS.ProcessEnv = process.env): number {
+  const value = env[SYNC_INTERVAL_VARIABLE];
+  if (value === undefined || value === "") return DEFAULT_SYNC_INTERVAL_MS;
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    throw new LibraryError("usage", `${SYNC_INTERVAL_VARIABLE} must be a whole number of milliseconds, or 0 to sync on every read`);
+  }
+  return Number(value);
+}
+
+/** The warning after the registry of Library 1.x was copied to the new one. */
+export function migrationWarning(location: string): string {
+  return `moved the shelf registry from local/shelves.toml to ${location}; the old file is no longer read. ` +
+    "Every shelf is there without a remote and there is no default shelf: add a remote with `library shelf remote <name> <url>`, and name the shelf of a new entry with --shelf";
 }
 
 /** What the environment sets for one run of the Library. */
@@ -92,28 +117,33 @@ export function main(
   root = ROOT,
   referenceDate = new Date(),
   input: Input = new StdinInput(),
-  environment = libraryEnvironment(root),
+  givenEnvironment?: LibraryEnvironment,
 ): number {
   const invocation = readInvocation(argv);
   let options;
+  let environment: LibraryEnvironment;
   try {
     if (invocation.help) return renderHelp();
     if (invocation.version) return renderVersion(moduleInfo(), invocation.json);
     options = parseArgs(argv);
     if (options.command === "describe") return renderDescribe(moduleInfo(), options.json);
+    environment = givenEnvironment ?? libraryEnvironment(root, { syncIntervalMs: syncIntervalFrom() });
   } catch (error) {
     return renderError(error, invocation.json);
   }
 
   try {
-    if (options.command === "init") {
-      return renderInit(initializeShelf(environment, {
-        name: options.name!,
-        path: options.path!,
-        makeDefault: options.makeDefault,
-      }), options.json);
+    if (environment.registry.migrateFromLegacy()) renderWarnings([migrationWarning(environment.registry.location)]);
+    if (options.command === "shelf list") return renderShelfList(listShelves(environment), options.json);
+    if (options.command === "shelf create" || options.command === "shelf clone") {
+      const shelfOptions = { name: options.name!, path: options.path!, remote: options.remote! };
+      const result = options.command === "shelf create" ? createShelf(environment, shelfOptions) : cloneShelf(environment, shelfOptions);
+      return renderShelfResult(options.command, result, options.json);
     }
-    if (options.command === "shelves") return renderShelves(listShelves(environment), options.json);
+    if (options.command === "shelf remote") {
+      return renderShelfResult(options.command, setShelfRemote(environment, { name: options.name!, url: options.remote! }), options.json);
+    }
+    if (options.command === "shelf sync") return renderShelfSync(syncShelves(environment, { name: options.name }), options.json);
     if (options.command === "check") return renderCheck(checkLibrary(environment, { shelf: options.shelf }), options.json);
     if (options.command === "find") return renderFind(findEntries(environment, options), options.json);
     if (options.command === "list") return renderList(listEntries(environment, options, referenceDate), options.json);

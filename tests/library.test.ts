@@ -7,12 +7,21 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { FileStore } from "../src/adapters/file-store.ts";
 import { GitCli } from "../src/adapters/git-cli.ts";
-import { ShelfRegistryFile } from "../src/adapters/shelf-registry.ts";
+import { ShelfRegistryJson } from "../src/adapters/shelf-registry.ts";
+import { SyncStateFile } from "../src/adapters/sync-state.ts";
 import type { LibraryEnvironment } from "../src/commands/ports.ts";
 import { checkLibrary } from "../src/commands/check.ts";
-import { main } from "../scripts/library.ts";
+import { configFolder, main } from "../scripts/library.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+Object.assign(process.env, {
+  GIT_AUTHOR_NAME: "Test",
+  GIT_AUTHOR_EMAIL: "test@example.invalid",
+  GIT_COMMITTER_NAME: "Test",
+  GIT_COMMITTER_EMAIL: "test@example.invalid",
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+});
 const TYPE_SECTIONS: Record<string, string[]> = {
   concept: ["What it is", "How it works", "Related"],
   "how-to": ["Goal", "Prerequisites", "Steps", "Check"],
@@ -54,20 +63,36 @@ function entryMarkdown(
   return `---\n${frontmatter}\n---\n\n# ${title}\n\n${sections.map((section) => `## ${section}\nContent for ${section}.`).join("\n\n")}\n`;
 }
 
-function registerShelf(name: string, path: string, makeDefault = false): void {
+/** The registry in the test's config folder. */
+function registry(libraryRoot = root): ShelfRegistryJson {
+  return new ShelfRegistryJson(libraryRoot, configFolder());
+}
+
+/** A local bare repository to stand in for a shelf's remote. */
+function bareRemote(name: string): string {
+  const remote = join(temporary, "remotes", `${name}.git`);
+  if (!existsSync(remote)) execFileSync("git", ["init", "--quiet", "--bare", remote]);
+  return remote;
+}
+
+/** Creates a Git shelf with a bare remote as its origin and registers it. */
+function registerShelf(name: string, path: string): void {
   mkdirSync(path, { recursive: true });
   execFileSync("git", ["init", "--quiet", path]);
-  const registry = new ShelfRegistryFile(root);
-  const result = registry.register(name, path, makeDefault);
-  assert.deepEqual(result, {});
+  const remote = bareRemote(name);
+  execFileSync("git", ["-C", path, "remote", "add", "origin", remote]);
+  assert.deepEqual(registry().register(name, path, remote), {});
 }
 
 function environment(libraryRoot = root): LibraryEnvironment {
-  const registry = new ShelfRegistryFile(libraryRoot);
+  const shelfRegistry = registry(libraryRoot);
   return {
-    registry,
+    registry: shelfRegistry,
+    syncState: new SyncStateFile(configFolder()),
+    clock: { now: () => Date.now() },
+    syncIntervalMs: 15 * 60 * 1000,
     openShelf(name, path) {
-      const shelves = new Map(registry.read().shelves);
+      const shelves = new Map([...shelfRegistry.read().shelves].map(([shelf, registration]) => [shelf, registration.path]));
       shelves.set(name, path);
       const git = new GitCli(name, path);
       return { git, store: new FileStore(libraryRoot, name, path, shelves, () => git.isRepository()) };
@@ -79,8 +104,9 @@ function makeFixture(): void {
   temporary = mkdtempSync(join(tmpdir(), "library-test-"));
   root = join(temporary, "library");
   workPath = join(temporary, "work-shelf");
+  process.env.XDG_CONFIG_HOME = join(temporary, "config");
   write("templates/tags.toml", 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
-  registerShelf("work", workPath, true);
+  registerShelf("work", workPath);
   write("tags.toml", readFileSync(join(root, "templates/tags.toml"), "utf8"), workPath);
 
   write("entries/alpha-setup.md", entryMarkdown("how-to", "Install Widget", {
@@ -156,7 +182,7 @@ describe("Library check", () => {
     const privatePath = join(temporary, "private-shelf");
     mkdirSync(privatePath, { recursive: true });
     execFileSync("git", ["init", "--quiet", privatePath]);
-    new ShelfRegistryFile(root).register("private", privatePath, false);
+    registry().register("private", privatePath, bareRemote("private"));
     write("tags.toml", 'secret = "Private tag."\n', privatePath);
     write("entries/private-entry.md", entryMarkdown("reference", "Private Entry"), privatePath);
     write("entries/cross-link.md", entryMarkdown("reference", "Cross Link", { tags: ["secret"] }).replace(
@@ -178,19 +204,19 @@ describe("Library check", () => {
 
   test("reports missing shelves, warns about no shelves, and ignores a data folder", () => {
     const privatePath = join(temporary, "private-shelf");
-    new ShelfRegistryFile(root).register("private", privatePath, false);
+    registry().register("private", privatePath, bareRemote("private"));
     const check = capture(() => main(["check", "--shelf", "private"], root));
     assert.equal(check.result, 3);
     assert.ok(check.output.includes("ERROR: private: shelf is missing"));
-    const shelves = capture(() => main(["shelves", "--json"], root));
+    const shelves = capture(() => main(["shelf", "list", "--json"], root));
     assert.equal(JSON.parse(shelves.output.join("\n")).shelves[1].status, "missing");
 
-    rmSync(join(root, "local/shelves.toml"));
+    rmSync(join(configFolder(), "shelves.json"));
     mkdirSync(join(root, "data"));
     const empty = capture(() => main(["check", "--json"], root));
     assert.equal(empty.result, 0);
     assert.deepEqual(JSON.parse(empty.output.join("\n")).warnings, [
-      "no shelves; create one with `init <name> <path>`",
+      "no shelves; create one with `library shelf create <name> --path <path> --remote <url>`",
     ]);
   });
 
@@ -200,7 +226,8 @@ describe("Library check", () => {
     assert.equal(JSON.stringify({ stdout: output.output, stderr: output.errors }).includes(workPath), false);
 
     for (const args of [
-      ["init", workPath],
+      ["shelf", "create", workPath],
+      ["shelf", "create", "work", "--path", workPath],
       ["find", "--shelf", workPath],
       ["find", "--type", workPath],
       ["show", workPath],
@@ -212,9 +239,10 @@ describe("Library check", () => {
 });
 
 describe("Library commands", () => {
-  test("init creates independent shelves and leaves the Library checkout clean", () => {
+  test("shelf create makes independent shelves, keeps the registry outside the checkout, and leaves it clean", () => {
     const integrationRoot = join(temporary, "integration-library");
     const externalShelf = join(temporary, "x");
+    process.env.XDG_CONFIG_HOME = join(temporary, "integration-config");
     mkdirSync(integrationRoot, { recursive: true });
     write("templates/tags.toml", 'setup = "Installing tools."\n', integrationRoot);
     write(".gitignore", "/local/\n", integrationRoot);
@@ -223,38 +251,39 @@ describe("Library commands", () => {
     execFileSync("git", ["config", "user.email", "test@example.invalid"], { cwd: integrationRoot });
     execFileSync("git", ["add", ".gitignore", "templates/tags.toml"], { cwd: integrationRoot });
     execFileSync("git", ["-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "test fixture"], { cwd: integrationRoot });
+    const create = (name: string, path: string) =>
+      capture(() => main(["shelf", "create", name, "--path", path, "--remote", bareRemote(`integration-${name}`)], integrationRoot));
 
-    const work = capture(() => main(["init", "work", externalShelf], integrationRoot));
-    assert.equal(work.result, 0);
+    const work = create("work", externalShelf);
+    assert.equal(work.result, 0, work.errors.join("\n"));
     assert.ok(existsSync(join(externalShelf, ".git")));
     assert.ok(existsSync(join(externalShelf, "entries")));
     assert.ok(existsSync(join(externalShelf, "tags.toml")));
-    assert.deepEqual(new ShelfRegistryFile(integrationRoot).read(), {
-      default: "work",
-      shelves: new Map([["work", realpathSync(externalShelf)]]),
+    assert.deepEqual(registry(integrationRoot).read().shelves.get("work"), {
+      path: realpathSync(externalShelf),
+      remote: bareRemote("integration-work"),
     });
 
     const privateShelfPath = join(temporary, "private-init-shelf");
-    const privateShelf = capture(() => main(["init", "private", privateShelfPath], integrationRoot));
+    const privateShelf = create("private", privateShelfPath);
     assert.equal(privateShelf.result, 0);
     assert.ok(existsSync(join(privateShelfPath, ".git")));
-    assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: integrationRoot, encoding: "utf8" }), "");
+    assert.equal(execFileSync("git", ["status", "--porcelain", "--ignored"], { cwd: integrationRoot, encoding: "utf8" }), "");
 
-    const registryFile = join(integrationRoot, "local/shelves.toml");
+    const registryFile = join(configFolder(), "shelves.json");
     const registryBefore = readFileSync(registryFile, "utf8");
-    const shelfMtime = statSync(join(externalShelf, ".git")).mtimeMs;
-    const rerun = capture(() => main(["init", "work", externalShelf], integrationRoot));
+    const shelfHead = execFileSync("git", ["-C", externalShelf, "rev-parse", "HEAD"], { encoding: "utf8" });
+    const rerun = create("work", externalShelf);
     assert.equal(rerun.result, 0);
     assert.equal(readFileSync(registryFile, "utf8"), registryBefore);
-    assert.equal(statSync(join(externalShelf, ".git")).mtimeMs, shelfMtime);
-    assert.equal(new ShelfRegistryFile(integrationRoot).read().default, "work");
+    assert.equal(execFileSync("git", ["-C", externalShelf, "rev-parse", "HEAD"], { encoding: "utf8" }), shelfHead);
   });
 
   test("preserves existing shelf files and refuses invalid Git metadata", () => {
     const existing = join(temporary, "existing-shelf");
     mkdirSync(existing, { recursive: true });
     write("tags.toml", 'custom = "Keep this tag."\n', existing);
-    const init = capture(() => main(["init", "notes", existing], root));
+    const init = capture(() => main(["shelf", "create", "notes", "--path", existing, "--remote", bareRemote("notes")], root));
     assert.equal(init.result, 0);
     assert.equal(readFileSync(join(existing, "tags.toml"), "utf8"), 'custom = "Keep this tag."\n');
     assert.ok(existsSync(join(existing, "entries")));
@@ -262,10 +291,10 @@ describe("Library commands", () => {
     const invalid = join(temporary, "invalid-shelf");
     mkdirSync(invalid, { recursive: true });
     write(".git", "not Git metadata", invalid);
-    const invalidInit = capture(() => main(["init", "private", invalid], root));
+    const invalidInit = capture(() => main(["shelf", "create", "private", "--path", invalid, "--remote", bareRemote("private")], root));
     assert.equal(invalidInit.result, 4);
     assert.equal(readFileSync(join(invalid, ".git"), "utf8"), "not Git metadata");
-    assert.equal(new ShelfRegistryFile(root).read().shelves.has("private"), false);
+    assert.equal(registry().read().shelves.has("private"), false);
     assert.equal(JSON.stringify({ stdout: invalidInit.output, stderr: invalidInit.errors }).includes(invalid), false);
   });
 
@@ -313,7 +342,7 @@ function runCli(args: string[], options: { environment?: LibraryEnvironment; std
 }
 
 describe("shelves inside the Library root", () => {
-  test("shelves flags only the inside shelf, warns once, and find and add still work on it", () => {
+  test("shelf list flags only the inside shelf, warns once, and find and add still work on it", () => {
     const insidePath = join(root, "local/inside");
     registerShelf("inside", insidePath);
     for (const [key, value] of [["user.name", "Test"], ["user.email", "test@example.invalid"], ["commit.gpgsign", "false"]]) {
@@ -322,14 +351,14 @@ describe("shelves inside the Library root", () => {
     write("tags.toml", 'setup = "Installing tools."\n', insidePath);
     write("entries/inside-note.md", entryMarkdown("reference", "Inside Note"), insidePath);
 
-    const json = runCli(["shelves", "--json"]);
+    const json = runCli(["shelf", "list", "--json"]);
     assert.equal(json.exitCode, 0);
     assert.deepEqual(JSON.parse(json.stdout).shelves, [
-      { name: "work", default: true, entries: 5, status: "ok", inside_library_root: false },
-      { name: "inside", default: false, entries: 1, status: "ok", inside_library_root: true },
+      { name: "work", entries: 5, status: "ok", has_remote: true, inside_library_root: false },
+      { name: "inside", entries: 1, status: "ok", has_remote: true, inside_library_root: true },
     ]);
 
-    const text = runCli(["shelves"]);
+    const text = runCli(["shelf", "list"]);
     assert.equal(text.exitCode, 0);
     assert.equal(text.stderr, "WARNING: shelf inside lies inside the Library root; a shelf must lie outside it");
 
@@ -355,8 +384,8 @@ describe("library command", () => {
     const otherDirectory = join(temporary, "elsewhere");
     mkdirSync(otherDirectory);
 
-    const linked = execFileSync(join(linkFolder, "library"), ["shelves", "--json"], { cwd: otherDirectory, encoding: "utf8" });
-    const script = execFileSync(process.execPath, ["scripts/library.ts", "shelves", "--json"], { cwd: root, encoding: "utf8" });
+    const linked = execFileSync(join(linkFolder, "library"), ["shelf", "list", "--json"], { cwd: otherDirectory, encoding: "utf8" });
+    const script = execFileSync(process.execPath, ["scripts/library.ts", "shelf", "list", "--json"], { cwd: root, encoding: "utf8" });
     assert.equal(linked, script);
     assert.deepEqual(JSON.parse(linked).shelves.map((shelf: { name: string }) => shelf.name), ["work"]);
     // main runs exactly once: one JSON document.
@@ -376,12 +405,12 @@ describe("typed errors", () => {
       details: { shelf: "work", id: "old-spike", errors: ["cannot approve work/old-spike: the entry is archived"] },
       exitCode: 3,
     },
-    { category: "external", args: ["shelves"], code: "external", message: "the shelf registry is invalid TOML", details: {}, exitCode: 4, brokenRegistry: true },
+    { category: "external", args: ["shelf", "list"], code: "external", message: "the shelf registry is not valid JSON", details: {}, exitCode: 4, brokenRegistry: true },
   ];
 
   for (const item of cases) {
     test(`a ${item.category} failure prints an error object with --json and ERROR: with its message without, and exits ${item.exitCode}`, () => {
-      if (item.brokenRegistry) write("local/shelves.toml", "not = [valid\n");
+      if (item.brokenRegistry) writeFileSync(join(configFolder(), "shelves.json"), "{ not valid\n");
       const json = runCli([...item.args, "--json"]);
       assert.equal(json.exitCode, item.exitCode);
       assert.deepEqual(JSON.parse(json.stdout), { error: { code: item.code, message: item.message, details: item.details } });
@@ -448,7 +477,7 @@ describe("typed errors", () => {
     }
 
     const cases: Array<{ name: string; args: string[]; input?: string }> = [
-      { name: "add", args: ["add", "how-to", "new-entry"], input: brokenEntry },
+      { name: "add", args: ["add", "how-to", "new-entry", "--shelf", "work"], input: brokenEntry },
       { name: "edit", args: ["edit", "alpha-setup"], input: brokenEntry },
       { name: "check", args: ["check"] },
       { name: "unreadable entries", args: ["check", "--shelf", "blocked"] },
@@ -523,7 +552,7 @@ describe("specific error codes", () => {
 
   test("add with a missing section is invalid-entry with the errors and writes nothing", () => {
     const missingCheck = entryMarkdown("how-to", "Set up Node", {}, ["Goal", "Prerequisites", "Steps"]);
-    assert.deepEqual(failure(["add", "how-to", "node-setup"], missingCheck), {
+    assert.deepEqual(failure(["add", "how-to", "node-setup", "--shelf", "work"], missingCheck), {
       exitCode: 3,
       error: {
         code: "invalid-entry",

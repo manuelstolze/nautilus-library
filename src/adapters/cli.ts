@@ -11,13 +11,15 @@ import {
 import { ERROR_CATEGORIES, ERROR_CODES, LibraryError, exitCodeOf, type ErrorCode } from "../domain/errors.ts";
 import type { CheckCommandResult } from "../commands/check.ts";
 import type { FindResult } from "../commands/find.ts";
-import type { InitResult } from "../commands/init.ts";
 import type { ListResult } from "../commands/list.ts";
-import type { ShelvesResult } from "../commands/shelves.ts";
+import type { ShelfListResult } from "../commands/shelf-list.ts";
+import type { ShelfResult } from "../commands/shelf-result.ts";
+import type { ShelfSyncResult } from "../commands/shelf-sync.ts";
 import type { ShowResult } from "../commands/show.ts";
 import type { WriteResult } from "../commands/write.ts";
 
-export type Command = "find" | "show" | "list" | "check" | "init" | "shelves" | "add" | "edit" | "retype" | "approve" | "archive" | "tag" | "describe";
+export type ShelfCommand = "shelf list" | "shelf create" | "shelf clone" | "shelf sync" | "shelf remote";
+export type Command = "find" | "show" | "list" | "check" | ShelfCommand | "add" | "edit" | "retype" | "approve" | "archive" | "tag" | "describe";
 export type Options = {
   command: Command;
   json: boolean;
@@ -38,7 +40,7 @@ export type Options = {
   shelf?: string;
   name?: string;
   path?: string;
-  makeDefault: boolean;
+  remote?: string;
   smallFix: boolean;
   replacedBy?: string;
   meaning?: string;
@@ -92,7 +94,16 @@ export type CommandSpec = {
 const ID_SCHEMA: JsonSchema = { type: "string", title: "id", description: "an entry ID, or <shelf>/<id> when more than one shelf has it" };
 const TYPE_SCHEMA: JsonSchema = { type: "string", title: "type", enum: [...ENTRY_TYPES] };
 const STATUS_SCHEMA: JsonSchema = { type: "string", description: "only entries with this status", enum: [...ENTRY_STATUSES] };
-const SHELF_OPTION: JsonSchema = { type: "string", description: "only this shelf, or the shelf to write to" };
+const SHELF_OPTION: JsonSchema = { type: "string", description: "only this shelf" };
+const WRITE_SHELF_OPTION: JsonSchema = { type: "string", description: "the entry's shelf; needed only when more than one shelf has the ID" };
+const NEW_SHELF_OPTION: JsonSchema = { type: "string", description: "the shelf to write to; required" };
+const SHELF_NAME_SCHEMA: JsonSchema = { type: "string", title: "name", description: "the shelf name, lowercase kebab-case" };
+const SHELF_PATH_OPTION: JsonSchema = {
+  type: "string",
+  description: "the shelf folder, outside the Library root; a relative path resolves against the current directory; required",
+};
+const SHELF_REMOTE_OPTION: JsonSchema = { type: "string", description: "the URL of the shelf's Git remote, which should be private; required" };
+const SHELF_RESULT_FIELDS = { shelf: "the shelf name", created: "what the command created, never a path" };
 
 /** Positional arguments: fixed items, then optional ones. */
 function positionalSchema(required: JsonSchema[], optional: JsonSchema[] = []): JsonSchema {
@@ -100,9 +111,9 @@ function positionalSchema(required: JsonSchema[], optional: JsonSchema[] = []): 
   return { type: "array", prefixItems: items, items: false, minItems: required.length, maxItems: items.length };
 }
 
-/** Options given as `--name value` or as `--name` alone. */
-function optionsSchema(properties: Record<string, JsonSchema> = {}): JsonSchema {
-  return { type: "object", properties, required: [], additionalProperties: false };
+/** Options given as `--name value` or as `--name` alone; `required` lists those a command cannot run without. */
+function optionsSchema(properties: Record<string, JsonSchema> = {}, required: string[] = []): JsonSchema {
+  return { type: "object", properties, required, additionalProperties: false };
 }
 
 const text = (description: string): JsonSchema => ({ type: "string", description });
@@ -177,6 +188,23 @@ function entryCommand(scanned: Scanned, options: Options): void {
   options.id = scanned.positional[0];
   options.section = scanned.values.get("section");
   options.replacedBy = scanned.values.get("replaced-by");
+}
+
+/** `shelf create` and `shelf clone`: a name and the required `--path` and `--remote`. */
+function newShelfCommand(scanned: Scanned, options: Options): void {
+  if (scanned.positional.length !== 1) throw usageError(options.command);
+  options.name = scanned.positional[0];
+  options.path = scanned.values.get("path");
+  options.remote = scanned.values.get("remote");
+  if (options.path === undefined || options.remote === undefined) throw usageError(options.command);
+}
+
+/** A write that adds to a shelf: it must name the shelf, as there is no default shelf. */
+function requireShelf(scanned: Scanned, options: Options): void {
+  if (scanned.values.get("shelf") === undefined) {
+    const command = options.command === "tag" ? "tag add" : options.command;
+    throw new LibraryError("usage", `${command} requires --shelf <name>; there is no default shelf`);
+  }
 }
 
 /** A command that takes no positional arguments. */
@@ -277,53 +305,80 @@ export const COMMANDS: CommandSpec[] = [
     parse: noArguments,
   },
   {
-    name: "init",
-    usage: "<name> <path> [--default]",
-    summary: "Creates or registers a shelf as its own Git repository.",
-    arguments: positionalSchema([
-      { ...text("the shelf name, lowercase kebab-case"), title: "name" },
-      { ...text("the shelf folder, outside the Library root; a relative path resolves against the current directory"), title: "path" },
-    ]),
-    options: optionsSchema({ default: flag("make this shelf the default") }),
-    output: {
-      type: "object",
-      fields: { ok: "true", shelf: "the shelf name", created: "what the command created", errors: "an empty list" },
-    },
-    errors: ["usage", "refused", "external"],
-    parse: (scanned, options) => {
-      if (scanned.positional.length !== 2) throw new LibraryError("usage", "init requires <name> <path>");
-      [options.name, options.path] = scanned.positional;
-      options.makeDefault = scanned.flags.has("default");
-    },
-  },
-  {
-    name: "shelves",
+    name: "shelf list",
     usage: "",
-    summary: "Lists the registered shelves with default flag, entry count, status, and whether each lies inside the Library root, without paths.",
+    summary: "Lists the registered shelves with entry count, status, whether each has a remote, and whether each lies inside the Library root. The text output also shows each shelf's path; the JSON output never does.",
     arguments: positionalSchema([]),
     options: optionsSchema(),
     output: {
       type: "object",
       fields: {
-        shelves: "each shelf's name, default flag, entry count, status, and inside_library_root, whether its path is the Library root or lies inside it",
+        shelves: "each shelf's name, entries (the entry count), status, has_remote, and inside_library_root, whether its path is the Library root or lies inside it; never a path",
       },
     },
     errors: ["usage", "external"],
     parse: noArguments,
   },
   {
+    name: "shelf create",
+    usage: "<name> --path <path> --remote <url>",
+    summary: "Creates a shelf as its own Git repository, or takes an existing one, registers it with its remote, sets that remote as origin, and pushes.",
+    arguments: positionalSchema([SHELF_NAME_SCHEMA]),
+    options: optionsSchema({ path: SHELF_PATH_OPTION, remote: SHELF_REMOTE_OPTION }, ["path", "remote"]),
+    output: { type: "object", fields: SHELF_RESULT_FIELDS },
+    errors: ["usage", "refused", "external"],
+    parse: newShelfCommand,
+  },
+  {
+    name: "shelf clone",
+    usage: "<name> --path <path> --remote <url>",
+    summary: "Clones a shelf's remote into a new or empty folder and registers the shelf.",
+    arguments: positionalSchema([SHELF_NAME_SCHEMA]),
+    options: optionsSchema({ path: SHELF_PATH_OPTION, remote: SHELF_REMOTE_OPTION }, ["path", "remote"]),
+    output: { type: "object", fields: SHELF_RESULT_FIELDS },
+    errors: ["usage", "refused", "external"],
+    parse: newShelfCommand,
+  },
+  {
+    name: "shelf sync",
+    usage: "[<name>]",
+    summary: "Syncs one shelf, or every shelf with a remote: fast-forwards from the remote, then pushes. It never merges or pushes with force; a failure only warns.",
+    arguments: positionalSchema([], [SHELF_NAME_SCHEMA]),
+    options: optionsSchema(),
+    output: { type: "object", fields: { shelves: "each synced shelf's name and synced, whether its sync succeeded" } },
+    errors: ["usage", "shelf-not-found", "external"],
+    parse: (scanned, options) => {
+      if (scanned.positional.length > 1) throw usageError(options.command);
+      options.name = scanned.positional[0];
+    },
+  },
+  {
+    name: "shelf remote",
+    usage: "<name> <url>",
+    summary: "Records or replaces a registered shelf's remote and sets it as the shelf repository's origin.",
+    arguments: positionalSchema([SHELF_NAME_SCHEMA, { ...text("the URL of the shelf's Git remote, which should be private"), title: "url" }]),
+    options: optionsSchema(),
+    output: { type: "object", fields: { shelf: "the shelf name" } },
+    errors: ["usage", "shelf-not-found", "external"],
+    parse: (scanned, options) => {
+      if (scanned.positional.length !== 2) throw usageError(options.command);
+      [options.name, options.remote] = scanned.positional;
+    },
+  },
+  {
     name: "add",
-    usage: "<type> <id> [--shelf <name>] [--origin agent] < entry.md",
-    summary: "Drafts a new entry from standard input on the default or named shelf, and commits it.",
+    usage: "<type> <id> --shelf <name> [--origin agent] < entry.md",
+    summary: "Drafts a new entry from standard input on the named shelf, and commits it.",
     arguments: positionalSchema([TYPE_SCHEMA, { type: "string", title: "id", description: "the new entry ID", pattern: ID_PATTERN.source }]),
     options: optionsSchema({
-      shelf: SHELF_OPTION,
+      shelf: NEW_SHELF_OPTION,
       origin: { type: "string", description: "mark a draft that an agent wrote unasked", enum: ["agent"] },
-    }),
+    }, ["shelf"]),
     output: { type: "object", fields: WRITE_FIELDS },
     errors: ["usage", "shelf-not-found", ...WRITE_ERRORS],
     parse: (scanned, options) => {
       if (scanned.positional.length !== 2) throw usageError("add");
+      requireShelf(scanned, options);
       [options.type, options.id] = scanned.positional;
       checkEntryType(options.type, "invalid type");
       options.origin = parseOrigin(scanned.values.get("origin"), "invalid origin");
@@ -337,7 +392,7 @@ export const COMMANDS: CommandSpec[] = [
     options: optionsSchema({
       section: text("replace only this section"),
       "small-fix": flag("a small fix that keeps an approved entry approved"),
-      shelf: SHELF_OPTION,
+      shelf: WRITE_SHELF_OPTION,
     }),
     output: { type: "object", fields: WRITE_FIELDS },
     errors: [...ENTRY_ERRORS, ...WRITE_ERRORS],
@@ -351,7 +406,7 @@ export const COMMANDS: CommandSpec[] = [
     usage: "<id|shelf/id> <type> [--date <YYYY-MM-DD>] [--shelf <name>] < body.md",
     summary: "Gives an entry a new type with a new title and sections from standard input, as a draft.",
     arguments: positionalSchema([ID_SCHEMA, TYPE_SCHEMA]),
-    options: optionsSchema({ date: text("the meeting date, YYYY-MM-DD, for the meeting type"), shelf: SHELF_OPTION }),
+    options: optionsSchema({ date: text("the meeting date, YYYY-MM-DD, for the meeting type"), shelf: WRITE_SHELF_OPTION }),
     output: { type: "object", fields: WRITE_FIELDS },
     errors: [...ENTRY_ERRORS, ...WRITE_ERRORS],
     parse: (scanned, options) => {
@@ -366,7 +421,7 @@ export const COMMANDS: CommandSpec[] = [
     usage: "<id|shelf/id> [--shelf <name>]",
     summary: "Records the owner's approval of an entry with today as its review date.",
     arguments: positionalSchema([ID_SCHEMA]),
-    options: optionsSchema({ shelf: SHELF_OPTION }),
+    options: optionsSchema({ shelf: WRITE_SHELF_OPTION }),
     output: { type: "object", fields: WRITE_FIELDS },
     errors: [...ENTRY_ERRORS, ...WRITE_ERRORS],
     parse: entryCommand,
@@ -376,25 +431,26 @@ export const COMMANDS: CommandSpec[] = [
     usage: "<id|shelf/id> [--replaced-by <id>] [--shelf <name>]",
     summary: "Archives an entry, optionally naming its replacement on the same shelf.",
     arguments: positionalSchema([ID_SCHEMA]),
-    options: optionsSchema({ "replaced-by": text("the entry on the same shelf that replaces it"), shelf: SHELF_OPTION }),
+    options: optionsSchema({ "replaced-by": text("the entry on the same shelf that replaces it"), shelf: WRITE_SHELF_OPTION }),
     output: { type: "object", fields: WRITE_FIELDS },
     errors: [...ENTRY_ERRORS, ...WRITE_ERRORS],
     parse: entryCommand,
   },
   {
     name: "tag",
-    usage: "add <name> <meaning> [--shelf <name>]",
-    summary: "Adds a topic tag to the default or named shelf's tags.toml, and commits it.",
+    usage: "add <name> <meaning> --shelf <name>",
+    summary: "Adds a topic tag to the named shelf's tags.toml, and commits it.",
     arguments: positionalSchema([
       { type: "string", title: "action", enum: ["add"] },
       { ...text("the tag name, lowercase kebab-case"), title: "name" },
       { ...text("what the tag means"), title: "meaning" },
     ]),
-    options: optionsSchema({ shelf: SHELF_OPTION }),
+    options: optionsSchema({ shelf: NEW_SHELF_OPTION }, ["shelf"]),
     output: { type: "object", fields: WRITE_FIELDS },
     errors: ["usage", "shelf-not-found", "refused", "external", "not-committed"],
     parse: (scanned, options) => {
       if (scanned.positional.length !== 3 || scanned.positional[0] !== "add") throw usageError("tag");
+      requireShelf(scanned, options);
       [, options.name, options.meaning] = scanned.positional;
     },
   },
@@ -430,10 +486,17 @@ export function helpText(): string {
 
 /** Parses a command and its arguments. `--json` may stand anywhere. Throws a usage error for invalid input. */
 export function parseArgs(argv: string[]): Options {
-  const [commandValue, ...rest] = argv.filter((argument) => argument !== "--json");
+  const [first, ...afterFirst] = argv.filter((argument) => argument !== "--json");
+  const grouped = first === "shelf";
+  const commandValue = grouped ? `shelf ${afterFirst[0] ?? ""}` : first;
+  const rest = grouped ? afterFirst.slice(1) : afterFirst;
   const spec = COMMANDS.find(({ name }) => name === commandValue);
   if (spec === undefined) {
-    throw new LibraryError("usage", `usage: library <${COMMANDS.map(({ name }) => name).join("|")}> [arguments] [--json]`);
+    const names = grouped
+      ? COMMANDS.filter(({ name }) => name.startsWith("shelf ")).map(({ name }) => name.slice("shelf ".length))
+      : [...new Set(COMMANDS.map(({ name }) => name.split(" ")[0]))];
+    const usage = grouped ? `usage: library shelf <${names.join("|")}> [arguments] [--json]` : `usage: library <${names.join("|")}> [arguments] [--json]`;
+    throw new LibraryError("usage", usage);
   }
   const options: Options = {
     command: spec.name,
@@ -441,7 +504,6 @@ export function parseArgs(argv: string[]): Options {
     all: false,
     stale: false,
     months: 6,
-    makeDefault: false,
     smallFix: false,
   };
   const scanned = scan(spec, rest);
@@ -587,34 +649,65 @@ export function renderCheck(result: CheckCommandResult, json: boolean): number {
   return result.exitCode;
 }
 
-export function renderInit(result: InitResult, json: boolean): number {
+/** Prints what `shelf create`, `shelf clone`, or `shelf remote` did, or the error. */
+export function renderShelfResult(command: ShelfCommand, result: ShelfResult, json: boolean): number {
+  printWarnings(result.warnings);
+  if (!json) for (const item of result.created) console.log(`created ${item}`);
+  if (result.error) return renderError(result.error, json);
+  const name = JSON.stringify(result.shelf);
   if (json) {
-    if (result.error) return renderError(result.error, json);
-    printJson({ ok: true, shelf: result.shelf, created: result.created, errors: [] });
-  } else {
-    for (const item of result.created) console.log(`created ${item}`);
-    if (result.error) return renderError(result.error, json);
-    if (!result.created.length) {
-      console.log(result.alreadyRegistered ? `init: shelf ${JSON.stringify(result.shelf)} is already registered` : `registered shelf ${JSON.stringify(result.shelf)}`);
-    }
+    printJson(command === "shelf remote" ? { shelf: result.shelf } : { shelf: result.shelf, created: result.created });
+  } else if (command === "shelf remote") {
+    console.log(`set the remote of shelf ${name}`);
+  } else if (command === "shelf clone") {
+    console.log(`registered shelf ${name}`);
+  } else if (!result.created.length) {
+    console.log(result.alreadyRegistered ? `shelf ${name} is already registered; its remote is set` : `registered shelf ${name}`);
   }
   return result.exitCode;
 }
 
-export function renderShelves(result: ShelvesResult, json: boolean): number {
+/**
+ * Prints the registered shelves. The text output shows each shelf's path for the
+ * owner; the JSON output never carries a path (rule V, ADR 0006).
+ */
+export function renderShelfList(result: ShelfListResult, json: boolean): number {
+  printWarnings(result.warnings);
+  if (result.error) return renderError(result.error, json);
   if (json) {
-    printJson({ shelves: result.shelves });
+    printJson({
+      shelves: result.shelves.map(({ name, entries, status, has_remote, inside_library_root }) => ({
+        name,
+        entries,
+        status,
+        has_remote,
+        inside_library_root,
+      })),
+    });
   } else {
     for (const shelf of result.shelves) {
-      const isDefault = shelf.default ? " (default)" : "";
       const count = `${shelf.entries} ${shelf.entries === 1 ? "entry" : "entries"}`;
-      console.log(`${shelf.name}${isDefault} · ${count} · ${shelf.status}`);
+      console.log(`${shelf.name} · ${count} · ${shelf.status} · ${shelf.has_remote ? "remote" : "no remote"} · ${shelf.path}`);
     }
     printWarnings(result.shelves
       .filter((shelf) => shelf.inside_library_root)
       .map((shelf) => `shelf ${shelf.name} lies inside the Library root; a shelf must lie outside it`));
   }
   return result.exitCode;
+}
+
+/** Prints each synced shelf and whether its sync succeeded. */
+export function renderShelfSync(result: ShelfSyncResult, json: boolean): number {
+  printWarnings(result.warnings);
+  if (result.error) return renderError(result.error, json);
+  if (json) printJson({ shelves: result.shelves });
+  else for (const shelf of result.shelves) console.log(`${shelf.name} · ${shelf.synced ? "synced" : "sync failed"}`);
+  return result.exitCode;
+}
+
+/** Prints warnings that come before a command runs, such as the registry migration. */
+export function renderWarnings(warnings: string[]): void {
+  printWarnings(warnings);
 }
 
 /** Prints `<shelf>/<id> · <status>`, or JSON with `shelf`, `id`, and `status`, or the error. */
