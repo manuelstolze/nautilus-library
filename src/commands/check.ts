@@ -10,7 +10,7 @@ export type CheckCommandResult = { result: CheckResult; exitCode: number; error?
 
 export function checkLibrary(
   environment: LibraryEnvironment,
-  options: { shelf?: string } = {},
+  options: { shelf?: string | undefined } = {},
 ): CheckCommandResult {
   const selection = loadShelves(environment, options.shelf, false, true);
   if (selection.error) {

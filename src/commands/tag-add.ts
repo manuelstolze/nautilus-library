@@ -7,7 +7,7 @@ import { commitWritten, refused, stopped, subject, writableShelf, type WriteResu
 /** Appends a tag to the named shelf's tags.toml, and commits it. */
 export function addTag(
   environment: LibraryEnvironment,
-  options: { name: string; meaning: string; shelf?: string },
+  options: { name: string; meaning: string; shelf?: string | undefined },
 ): WriteResult {
   const target = writableShelf(environment, options.shelf);
   if (!target.shelf) return stopped(target.error!);

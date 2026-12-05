@@ -334,7 +334,7 @@ describe("Library commands", () => {
 });
 
 /** Runs the CLI against the fixture and returns its exit code and output. */
-function runCli(args: string[], options: { environment?: LibraryEnvironment; stdin?: string } = {}) {
+function runCli(args: string[], options: { environment?: LibraryEnvironment; stdin?: string | undefined } = {}) {
   const { result, output, errors } = capture(() =>
     main(args, root, new Date("2026-03-31T12:00:00.000Z"), { readStdin: () => options.stdin ?? "" }, options.environment ?? environment()),
   );

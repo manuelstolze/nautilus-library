@@ -14,7 +14,7 @@ import { syncAfterWrite } from "./sync-shelves.ts";
 export type WriteResult = {
   shelf?: string;
   id?: string;
-  status?: string;
+  status?: string | undefined;
   written: boolean;
   warnings: string[];
   error?: LibraryError;
@@ -104,7 +104,7 @@ export function commitWritten(
   shelf: LoadedShelf,
   file: string,
   message: string,
-  result: Subject & { status?: string },
+  result: Subject & { status?: string | undefined },
   warnings: string[],
 ): WriteResult {
   const committed = shelf.adapters.git.commit(file, message);

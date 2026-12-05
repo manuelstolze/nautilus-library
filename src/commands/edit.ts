@@ -9,7 +9,7 @@ import { readContent, refused, saveEntry, shelfProblem, stopped, type WriteResul
 export function editEntry(
   environment: LibraryEnvironment,
   input: Input,
-  options: { id: string; shelf?: string; section?: string; smallFix: boolean },
+  options: { id: string; shelf?: string | undefined; section?: string | undefined; smallFix: boolean },
 ): WriteResult {
   const resolved = resolveEntry(environment, options.id, options.shelf);
   if (resolved.error !== undefined) return stopped(resolved.error, resolved.warnings);

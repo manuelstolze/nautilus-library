@@ -10,7 +10,7 @@ import { readContent, refused, saveEntry, shelfProblem, stopped, type WriteResul
 export function retypeEntry(
   environment: LibraryEnvironment,
   input: Input,
-  options: { id: string; type: EntryType; date?: string; shelf?: string },
+  options: { id: string; type: EntryType; date?: string | undefined; shelf?: string | undefined },
 ): WriteResult {
   const resolved = resolveEntry(environment, options.id, options.shelf);
   if (resolved.error !== undefined) return stopped(resolved.error, resolved.warnings);

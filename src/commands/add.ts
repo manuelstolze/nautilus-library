@@ -9,7 +9,7 @@ import { readContent, refused, saveEntry, stopped, subject, writableShelf, type 
 export function addEntry(
   environment: LibraryEnvironment,
   input: Input,
-  options: { type: EntryType; id: string; shelf?: string; created: string; origin?: "agent" },
+  options: { type: EntryType; id: string; shelf?: string | undefined; created: string; origin?: "agent" | undefined },
 ): WriteResult {
   const target = writableShelf(environment, options.shelf);
   if (!target.shelf) return stopped(target.error!);

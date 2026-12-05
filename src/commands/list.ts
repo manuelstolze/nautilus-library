@@ -9,7 +9,7 @@ export type ListResult = { entries: Entry[]; warnings: string[]; error?: Library
 
 export function listEntries(
   environment: LibraryEnvironment,
-  options: { status?: string; stale: boolean; months: number; shelf?: string; origin?: string; sort?: "created" },
+  options: { status?: string | undefined; stale: boolean; months: number; shelf?: string | undefined; origin?: string | undefined; sort?: "created" | undefined },
   referenceDate: Date,
 ): ListResult {
   const selection = loadShelves(environment, options.shelf, true, true);

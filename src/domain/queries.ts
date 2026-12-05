@@ -4,15 +4,15 @@ import { validDate } from "./validation.ts";
 export type EntryFilter = {
   command?: string;
   all?: boolean;
-  text?: string;
-  type?: string;
-  system?: string;
-  repo?: string;
-  external?: string;
-  tag?: string;
-  status?: string;
-  contact?: string;
-  origin?: string;
+  text?: string | undefined;
+  type?: string | undefined;
+  system?: string | undefined;
+  repo?: string | undefined;
+  external?: string | undefined;
+  tag?: string | undefined;
+  status?: string | undefined;
+  contact?: string | undefined;
+  origin?: string | undefined;
 };
 
 export function filterEntry(entry: Entry, options: EntryFilter): boolean {

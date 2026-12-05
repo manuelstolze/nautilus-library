@@ -17,7 +17,7 @@ export type ShelfSyncResult = {
  * Syncs the named shelf, or every shelf with a remote: fast-forwards from the remote,
  * then pushes. A failure only warns and keeps the local shelf as it is.
  */
-export function syncShelves(environment: LibraryEnvironment, options: { name?: string }): ShelfSyncResult {
+export function syncShelves(environment: LibraryEnvironment, options: { name?: string | undefined }): ShelfSyncResult {
   const registry = environment.registry.read();
   if (options.name !== undefined && !registry.shelves.has(options.name)) {
     const error = unknownShelf(options.name, [...registry.shelves.keys()]);

@@ -61,7 +61,7 @@ export function newIdRefusal(shelf: string, id: string, existingIds: ReadonlySet
 export function draftNew(
   entry: Entry,
   type: EntryType,
-  options: { created: string; origin?: "agent" },
+  options: { created: string; origin?: "agent" | undefined },
 ): Transition {
   if (!ENTRY_TYPES.has(type)) return refuse(`invalid type ${JSON.stringify(type)}`);
   return {
@@ -143,7 +143,7 @@ export function applyEdit(entry: Entry, replacement: Entry, options: { smallFix:
 
 export type RetypeOptions = {
   /** The meeting date, given only when the new type is `meeting`. */
-  date?: string;
+  date?: string | undefined;
   /** IDs of the other entries on the shelf that name this entry in `contacts`. */
   namedBy?: string[];
 };

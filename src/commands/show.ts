@@ -14,7 +14,7 @@ export type ShowResult = {
 
 export function showEntry(
   environment: LibraryEnvironment,
-  options: { id: string; section?: string; shelf?: string },
+  options: { id: string; section?: string | undefined; shelf?: string | undefined },
 ): ShowResult {
   const resolved = resolveEntry(environment, options.id, options.shelf, true);
   if (resolved.error !== undefined) {

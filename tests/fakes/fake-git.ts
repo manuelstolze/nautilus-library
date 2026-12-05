@@ -4,7 +4,7 @@ export class FakeGit implements GitRepository {
   isRepositoryCalls = 0;
   initCalls = 0;
   initError?: string;
-  commitError?: string;
+  commitError?: string | undefined;
   readonly commits: Array<{ file: string; message: string }> = [];
   /** Files with uncommitted changes, for example after a failed commit. */
   readonly dirty = new Set<string>();
