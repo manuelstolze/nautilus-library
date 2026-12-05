@@ -11,9 +11,11 @@ See the [Nautilus Library glossary](../GLOSSARY.md) for the terms used here.
 ## Layout
 
 ```
+${XDG_CONFIG_HOME:-~/.config}/nautilus-library/   # this machine's config folder, never committed
+├── shelves.json              # the shelf registry
+└── shelves.json.sync-state.json  # each shelf's last sync attempt
+
 nautilus-library/
-├── local/                    # ignored shelf registry
-│   └── shelves.toml
 ├── src/
 │   ├── domain/               # entry rules, parsing, validation, queries, and transitions
 │   ├── commands/             # use cases and ports
@@ -25,19 +27,20 @@ nautilus-library/
 ├── package.json
 └── .agents/skills/library/SKILL.md
 
-<shelf-path>/                 # separate local Git repository, outside the Library root
+<shelf-path>/                 # separate Git repository with a remote, outside the Library root
 ├── entries/<id>.md
 └── tags.toml
 ```
 
 - An ID is lowercase kebab-case, for example `node-setup`. The file name is the ID.
 - Each shelf stores its entries flat in `<shelf-path>/entries/`. Changing an entry's type does not move its file.
-- `local/shelves.toml` maps shelf names to absolute paths and names the default shelf. The Library ignores `local/`.
-- A shelf never lies inside the Library root, its `local/` folder included: `init` refuses such a path with `refused`, and `library shelves` flags a registered shelf that does.
+- The shelf registry, `shelves.json`, holds a format `version` and, for each shelf name, its absolute `path` and its `remote` URL. There is one per machine, outside the Library checkout. A missing file means no shelves are registered, and an invalid one fails with `external`.
+- The sync state next to it records when each shelf last tried to sync. It belongs to this machine only.
+- A shelf never lies inside the Library root: `shelf create` and `shelf clone` refuse such a path with `refused`, and `library shelf list` flags a registered shelf that does.
 
 ## Code structure
 
-The core is `src/domain/` and `src/commands/`. It defines ports for the shelf registry, shelf store, and Git. Adapters in `src/adapters/` handle files, Git, and the CLI. `scripts/library.ts` wires the adapters to the command use cases. See [rule VI](../CONSTITUTION.md#vi-the-core-does-no-io).
+The core is `src/domain/` and `src/commands/`. It defines ports for the shelf registry, the sync state, the clock, the shelf store, and Git. Whether a shelf is due for a sync is a pure rule in the core; the entry point reads the environment. Adapters in `src/adapters/` handle files, Git, and the CLI. `scripts/library.ts` wires the adapters to the command use cases. See [rule VI](../CONSTITUTION.md#vi-the-core-does-no-io).
 
 ## Entries
 
@@ -152,21 +155,24 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 | `show <id>` | Show an entry. A bare ID must be unique; use `<shelf>/<id>` when it is not. `--shelf <name>` narrows the search. `--section <name>` prints only that section and the frontmatter. |
 | `list` | List entries across shelves. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. `--shelf <name>` narrows the list. `--origin agent` lists only agent-written drafts. `--sort created` puts entries without a date first, then sorts oldest first and breaks ties by qualified ID. With `--json`, each entry has the same fields as in `find`, including `created` and `origin`. |
 | `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. [What check reports](#what-check-reports) lists the findings. |
-| `shelves` | List shelf names, default status, entry counts, and status, and print a warning line for each shelf whose path is the Library root or lies inside it. `--json` prints the same fields and `inside_library_root` for each shelf. |
-| `init <name> <path> [--default]` | Create or register a shelf at `<path>`, which is required. A relative path resolves against the current directory, and the registry stores the absolute path. A path that is the Library root or lies inside it is refused. The first shelf becomes the default. |
+| `shelf list` | List shelf names, entry counts, status, whether each has a remote, and each shelf's path, and print a warning line for each shelf whose path is the Library root or lies inside it. `--json` prints `name`, `entries`, `status`, `has_remote`, and `inside_library_root` for each shelf, and never a path. |
+| `shelf create <name> --path <path> --remote <url>` | Create a shelf at `<path>`, or take the Git repository already there, register it with its remote, set the remote as `origin`, and push. The path and remote are required. A relative path resolves against the current directory, and the registry stores the absolute path. A path that is the Library root or lies inside it is refused. |
+| `shelf clone <name> --path <path> --remote <url>` | Clone the remote into `<path>` and register the shelf. A path that is not empty is refused. |
+| `shelf remote <name> <url>` | Record or replace a registered shelf's remote and set it as the shelf repository's `origin`. |
+| `shelf sync [<name>]` | Sync one shelf, or every shelf with a remote. With `--json`, it prints `shelves`, each with `name` and `synced`. See [Sync](#sync). |
 | `describe` | Describe the module, its error codes, and its commands. Use `--json`; see [the `describe` format](#the-describe-format). |
 | `--version` | Print `library <version>`, or with `--json` `{"module": "library", "version": "<version>"}`. |
 
-The write commands change one entry or the tags of one shelf. Each validates the result with the `check` rules of that shelf before it writes, and writes nothing when there are errors. Each write replaces the file atomically, then commits only that file on the shelf and leaves other changes on the shelf alone. Every write command takes `--shelf <name>` and `--json`. `add` and `tag add` use the default shelf without `--shelf`; the other commands find the entry as `show` does. Content comes from stdin.
+The write commands change one entry or the tags of one shelf. Each validates the result with the `check` rules of that shelf before it writes, and writes nothing when there are errors. Each write replaces the file atomically, then commits only that file on the shelf and leaves other changes on the shelf alone. After the commit, it syncs only that shelf. Every write command takes `--shelf <name>` and `--json`. Every write names its shelf: `add` and `tag add` need `--shelf <name>` and fail with `usage` without it; the other commands find the entry as `show` does, by `<shelf>/<id>`, `--shelf`, or an ID that only one shelf has. Content comes from stdin.
 
 | Command | Purpose | Refuses | Commit message |
 | --- | --- | --- | --- |
-| `add <type> <id> [--origin agent]` | Read a whole entry from stdin, set the type and `status: draft`, remove `reviewed`, and set `created` to today. Set `origin: agent` only with `--origin agent`. | An existing ID on the shelf, an ID that is not lowercase kebab-case, or an unsupported origin. | `📝 docs(library): draft <id>` |
+| `add <type> <id> --shelf <name> [--origin agent]` | Read a whole entry from stdin, set the type and `status: draft`, remove `reviewed`, and set `created` to today. Set `origin: agent` only with `--origin agent`. | An existing ID on the shelf, an ID that is not lowercase kebab-case, or an unsupported origin. | `📝 docs(library): draft <id>` |
 | `edit <id> [--section <name>] [--small-fix]` | Replace the whole entry, or one section's content, from stdin. An approved entry becomes a `draft` and keeps `reviewed`; `--small-fix` keeps the status. | An archived entry, an unknown section, and a whole-entry edit that changes the type. | `📝 docs(library): change <id>`, or `✏️ fix(library): small fix in <id>` with `--small-fix` |
 | `retype <id> <type> [--date <YYYY-MM-DD>]` | Read the new title and sections from stdin, keep the other frontmatter, and set the new type and `status: draft`. Drop `date` and `attendees` when the new type is not `meeting`. A new meeting takes its date from `--date`. | An archived entry, an unchanged type, a new meeting without `--date`, `--date` for another type, and a `contact` that other entries on its shelf name in `contacts`. | `📝 docs(library): retype <id> as <type>` |
 | `approve <id>` | Set `status: approved` and `reviewed` to today. Re-approving sets a new date. | An archived entry and an entry that fails the check. | `📝 docs(library): approve <id>` |
 | `archive <id> [--replaced-by <id>]` | Set `status: archived` and, when given, `replaced-by`. | An entry that is already archived, and a replacement that is not on the same shelf or is archived. | `📝 docs(library): archive <id>` |
-| `tag add <name> <meaning>` | Append `<name> = "<meaning>"` to the shelf's `tags.toml`, keeping all existing text. | A name that is not lowercase kebab-case, an existing name, and an empty meaning. | `📝 docs(library): add tag <name>` |
+| `tag add <name> <meaning> --shelf <name>` | Append `<name> = "<meaning>"` to the shelf's `tags.toml`, keeping all existing text. | A name that is not lowercase kebab-case, an existing name, and an empty meaning. | `📝 docs(library): add tag <name>` |
 
 A write command prints `<shelf>/<id> · <status>`, or with `--json` an object with `shelf`, `id`, and `status`; `tag add` prints the tag name and `added`. It never prints a path. Refusals and validation errors write nothing. Empty stdin, a missing shelf, an unknown or ambiguous entry ID, or invalid arguments stop the command before anything is written. When the commit fails after the write, the command keeps the file and fails with `not-committed`, which names the failed commit and its reason. A write that changes nothing writes and commits nothing. Failures use the [error codes](#errors-and-exit-codes).
 
@@ -187,6 +193,8 @@ A write command prints `<shelf>/<id> · <status>`, or with `--json` an object wi
 - Entries longer than about 150 lines, as warnings.
 - Missing or non-Git shelves, and a warning when no shelf is registered.
 
+Like every read, `check` also prints the sync warnings of [Sync](#sync).
+
 `sonar` IDs are not checked until `nautilus-sonar` defines its structure.
 
 ### Errors and exit codes
@@ -201,14 +209,14 @@ An unexpected error is `external` with the message `command failed` and no detai
 
 | Code | Category | Exit | When | `details` |
 | --- | --- | --- | --- | --- |
-| `usage` | usage | 1 | An unknown command, a missing or invalid argument or option, or empty stdin. | — |
+| `usage` | usage | 1 | An unknown command, a missing or invalid argument or option, a write that names no shelf, an invalid `LIBRARY_READ_SYNC_INTERVAL_MS`, or empty stdin. | — |
 | `ambiguous-entry` | usage | 1 | More than one shelf has the bare entry ID. | `matches`: the qualified IDs |
 | `not-found` | not found | 2 | An unknown section. | `shelf`, `id` |
 | `entry-not-found` | not found | 2 | No entry has the ID. | `id`, only when it is a valid ID |
-| `shelf-not-found` | not found | 2 | An unknown or missing shelf, or no default shelf. | `shelf` when it is known, `registered` for an unknown shelf |
+| `shelf-not-found` | not found | 2 | An unknown or missing shelf. | `shelf` when it is known, `registered` for an unknown shelf |
 | `refused` | refused | 3 | A rule refuses the command, for example an archived entry, an existing ID, or an existing shelf name. | `shelf`, `id`, `errors` for a write |
 | `invalid-entry` | refused | 3 | The entry fails the `check` rules of its shelf; nothing was written. | `shelf`, `id`, `errors` |
-| `external` | external | 4 | Git, a file, or `local/shelves.toml` failed, or an unexpected error. | — or `shelf` |
+| `external` | external | 4 | Git, a file, or the shelf registry failed, or an unexpected error. | — or `shelf` |
 | `not-committed` | external | 4 | The entry or tag is written, but the commit failed. | `shelf`, `id`, `status` |
 | `unsupported-runtime` | external | 4 | The running Node is below `engines` in `package.json`. | `required`, `running` |
 
@@ -225,10 +233,10 @@ The version in `package.json` is the version of this contract. [CONTRIBUTING.md]
 `.agents/skills/library/SKILL.md` tells agents how to:
 
 - Run the `library` command from any repository, and ask the owner to link it when it is missing.
-- Offer `init <name> <path>` on first use when no shelf is registered, with a name and a folder outside the Library root from the owner.
+- Offer `shelf create <name> --path <path> --remote <url>` on first use when no shelf is registered, with a name, a folder outside the Library root, and a private remote from the owner, or `shelf clone` for a shelf that already has a remote.
 - Search before capture, choose the entry type, and confirm the shelf for a requested draft.
 - Capture on the agent's own initiative as a trial, only when sure of the shelf, and mark the draft with `origin: agent`.
-- Review drafts shelf by shelf, default shelf first and oldest first, and apply the owner's choice to each entry.
+- Review drafts shelf by shelf, in the order `shelf list` shows, oldest first, and apply the owner's choice to each entry.
 - Remind the owner once per session when drafts are more than 14 days old.
 - Change entries with `edit` and `retype`, and use `--small-fix` only for small fixes.
 - Approve with `approve`, archive with `archive`, and add tags with `tag add`.
@@ -237,19 +245,37 @@ The skill writes only through these commands. It never approves on its own. Appr
 
 ## Git
 
-The Library checkout holds the tool: scripts, templates, docs, and skills. Each shelf is a separate local Git repository with its own entries, tags, and history. The ignored `local/shelves.toml` file maps shelf names to absolute paths. The owner decides where shelves live; the Library has no default location. The `library` commands never print shelf paths.
+The Library checkout holds the tool: scripts, templates, docs, and skills. Each shelf is a separate Git repository with its own entries, tags, history, and remote. The shelf registry, `shelves.json` in the Library's config folder, maps shelf names to absolute paths and remotes; it belongs to the machine, not to the checkout, so replacing or moving the checkout keeps it. The owner decides where shelves live; the Library has no default location. Only the text output of `library shelf list` shows shelf paths; no `--json` output carries one.
 
-A shelf never lies inside the Library root, its `local/` folder included: `init` refuses such a path with `refused`, and `library shelves` flags a registered shelf that does. The flagged shelf stays usable.
+A shelf never lies inside the Library root: `shelf create` and `shelf clone` refuse such a path with `refused`, and `library shelf list` flags a registered shelf that does. The flagged shelf stays usable.
 
-Set up the first shelf with a name and a path. A relative path resolves against the current directory. For example, with shelves kept in `~/library/` (an example, not a required layout):
+Set up the first shelf with a name, a path, and a remote. Create an empty private repository on your Git host first; the Library does not create remote repositories. A relative path resolves against the current directory. For example, with shelves kept in `~/library/` (an example, not a required layout):
 
 ```bash
-library init example ~/library/example
+library shelf create example --path ~/library/example --remote <url>
 ```
 
-This creates `~/library/example/`, its Git repository, `entries/`, and starter `tags.toml`, and registers its absolute path. The first registered shelf becomes the default. Use `library shelves` to inspect registered names, entry counts, and status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf.
+This creates `~/library/example/`, its Git repository, `entries/`, and starter `tags.toml`, commits the starter tags with `🎉 chore(library): start shelf <name>`, sets the remote as `origin`, pushes, and registers the shelf. Use `library shelf list` to inspect registered names, entry counts, status, remotes, and paths. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf. On another machine, `library shelf clone` sets up the same shelf from its remote.
 
-`init <name> <path>` creates only missing parts when the path is not already a shelf. It never overwrites a file and does not commit. A path that already has its own Git repository is only registered. The write commands commit their own changes on the shelf. If such a commit fails, the change stays written, and the owner commits it on the shelf by hand. Shelves have no remote by default, so back them up yourself.
+`shelf create` creates only missing parts when the path is not already a Git repository. It never overwrites a file. A path that already has its own Git repository is only registered and connected. The write commands commit their own changes on the shelf. If such a commit fails, the change stays written, and the owner commits it on the shelf by hand.
+
+Keep every shelf remote private: a shelf can hold contacts, which are personal data.
+
+### Sync
+
+The Library syncs a shelf with its remote's `origin` by Git alone:
+
+- A read (`find`, `show`, `list`, `check`, `shelf list`) first syncs each shelf it reads that has a remote and whose last sync attempt is older than the interval: 15 minutes, or the milliseconds in `LIBRARY_READ_SYNC_INTERVAL_MS`, where `0` syncs on every read. An invalid value fails with `usage`.
+- A write syncs only the shelf it changed, after its commit.
+- `shelf sync [<name>]` syncs one shelf, or every shelf with a remote, at once.
+
+A sync fast-forwards the shelf from its remote, then pushes local commits. It never merges, rebases, or pushes with force. When a pull is not a fast-forward, a push is rejected, or Git or the network fails, the command prints a warning that names the shelf, keeps the local data, and still succeeds; a write keeps its local commit. Resolve a diverged shelf with Git by hand.
+
+A shelf without a remote still works. Every command that uses it prints a warning that names the shelf and `library shelf remote <name> <url>`, until a remote is set.
+
+### Upgrading from 1.x
+
+Library 1.x kept the registry in the ignored `local/shelves.toml` in the checkout, with a default shelf. When `shelves.json` is missing and `local/shelves.toml` exists, the first `library` command copies its shelves into `shelves.json` without a remote, drops the default shelf, and prints one warning that names the new file. After that the Library never reads `local/shelves.toml` again.
 
 ## Not in version 1
 

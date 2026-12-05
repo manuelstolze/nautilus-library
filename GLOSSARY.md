@@ -108,15 +108,20 @@ A topic from the tag list of the entry's own shelf. Tags on one shelf do not app
 _Avoid_: Label, category
 
 **Shelf**:
-An independent set of entries and tags in its own local Git repository, named by the owner, for example `work`. A shelf never lies inside the Library's own repository.
+An independent set of entries and tags in its own Git repository with a shelf remote, named by the owner, for example `work`. A shelf never lies inside the Library's own repository. Every write names its shelf.
 _Avoid_: store, scope, space
 
-**Default shelf**:
-The shelf a new entry goes to unless another is named.
-
 **Shelf registry**:
-The ignored file `local/shelves.toml` that maps shelf names to their paths and names the default shelf.
-_Avoid_: config, shelf list
+The per-machine file `shelves.json` in the Library's config folder, `${XDG_CONFIG_HOME:-~/.config}/nautilus-library/`, that maps shelf names to their paths and shelf remotes. It is never committed.
+_Avoid_: config file, shelf list
+
+**Shelf remote**:
+The Git remote that a shelf records in the shelf registry and uses as its `origin`. It backs up the shelf and sets it up on another machine, and it is kept private because a shelf can hold contacts.
+_Avoid_: backup, upstream
+
+**Shelf sync**:
+Bringing a shelf and its shelf remote together by Git alone: fast-forward from the remote, then push local commits, never merging or pushing with force. Reads sync shelves that are due, and a write syncs the shelf it changed; a failed sync only warns.
+_Avoid_: pull, push, backup
 
 **Project-document template**:
 A starting point for a repository's constitution or contribution guide, provided by the Library.

@@ -8,7 +8,7 @@ The Nautilus modules are commands on `PATH`. Run `<tool> describe --json` for ev
 
 | Tool | Holds | Scopes |
 | --- | --- | --- |
-| `library` | This repository's CLI: knowledge entries and topic tags, with `find`, `show`, `list`, `check`, `shelves`, `init`, the write commands, `describe`, and `--version` | Shelves: `library shelves`. `find` and `list` read all shelves; pass `--shelf <name>` to narrow a command to one |
+| `library` | This repository's CLI: knowledge entries and topic tags, with `find`, `show`, `list`, `check`, the `shelf` commands (`list`, `create`, `clone`, `sync`, `remote`), the write commands, `describe`, and `--version` | Shelves: `library shelf list`. `find` and `list` read all shelves; pass `--shelf <name>` to narrow a command to one. Every write names its shelf |
 | `gh`, `glab` | Merge requests on GitHub and GitLab | – |
 
 Only the owner approves entries, and entries live only on shelves, never in this repository ([rules I and II](CONSTITUTION.md#rules)). Use the `library` skill to find, draft, and change entries.
