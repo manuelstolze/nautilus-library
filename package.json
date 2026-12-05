@@ -11,6 +11,8 @@
   },
   "scripts": {
     "library": "node scripts/library.ts",
+    "format": "prettier --write \"**/*.{ts,js,mjs,json}\"",
+    "format:check": "prettier --check \"**/*.{ts,js,mjs,json}\"",
     "lint": "oxlint --type-aware .",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/**/*.test.ts\"",
@@ -23,6 +25,7 @@
     "@types/node": "^26.6.6",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
+    "prettier": "^3.10.2",
     "typescript": "^7.0.2"
   }
 }
