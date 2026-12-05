@@ -91,8 +91,4 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
   insideRoot(path: string): boolean {
     return isInside(this.root, canonicalPath(path));
   }
-
-  hasLegacyData(): boolean {
-    return existsSync(join(this.root, "data"));
-  }
 }

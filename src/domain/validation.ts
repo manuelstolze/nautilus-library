@@ -183,9 +183,6 @@ export function validateLibrary(snapshot: Snapshot, linkFacts: LinkFacts): Check
   if (snapshot.shelves.length === 0) {
     warnings.push("no shelves; create one with `init <name>`");
   }
-  if (snapshot.hasLegacyData) {
-    warnings.push("legacy data is not used; move entries to a shelf and register it with `init <name> <path>`");
-  }
 
   for (const shelf of snapshot.shelves) {
     if (shelf.status === "missing") errors.push(`${shelf.name}: shelf is missing`);

@@ -59,7 +59,6 @@ export function libraryEnvironment(root: string, cwd = process.cwd()): LibraryEn
         store: new FileStore(root, name, path, shelves, () => git.isRepository()),
       };
     },
-    hasLegacyData: () => registry.hasLegacyData(),
   };
 }
 

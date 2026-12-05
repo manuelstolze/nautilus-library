@@ -16,10 +16,7 @@ export function checkLibrary(
   if (selection.error) {
     return { result: { errors: [], warnings: [] }, exitCode: exitCodeOf(selection.error.code), error: selection.error };
   }
-  const snapshot: Snapshot = {
-    shelves: selection.shelves.map(({ snapshot: shelf }) => shelf),
-    hasLegacyData: environment.hasLegacyData(),
-  };
+  const snapshot: Snapshot = { shelves: selection.shelves.map(({ snapshot: shelf }) => shelf) };
   const stores = new Map(selection.shelves.map(({ name, adapters }) => [name, adapters.store]));
   const result = validateLibrary(snapshot, (entry, target) =>
     stores.get(entry.shelf)?.linkTarget(entry, target) ?? { insideEntries: false, exists: false },

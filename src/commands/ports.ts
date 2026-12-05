@@ -54,5 +54,4 @@ export type ShelfAdapters = { store: LibraryStore; git: GitRepository };
 export interface LibraryEnvironment {
   registry: ShelfRegistryPort;
   openShelf(name: string, path: string): ShelfAdapters;
-  hasLegacyData(): boolean;
 }

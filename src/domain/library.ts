@@ -12,7 +12,6 @@ export type ShelfSnapshot = {
 
 export type Snapshot = {
   shelves: ShelfSnapshot[];
-  hasLegacyData: boolean;
 };
 
 export class LibraryIndex {

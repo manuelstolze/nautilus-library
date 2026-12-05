@@ -72,7 +72,6 @@ function environment(libraryRoot = root): LibraryEnvironment {
       const git = new GitCli(name, path);
       return { git, store: new FileStore(libraryRoot, name, path, shelves, () => git.isRepository()) };
     },
-    hasLegacyData: () => registry.hasLegacyData(),
   };
 }
 
@@ -177,7 +176,7 @@ describe("Library check", () => {
     assert.ok(result.result.errors.every((error) => !error.includes(temporary)));
   });
 
-  test("reports missing shelves and warns about no shelves and legacy data", () => {
+  test("reports missing shelves, warns about no shelves, and ignores a data folder", () => {
     const privatePath = join(temporary, "private-shelf");
     new ShelfRegistryFile(root).register("private", privatePath, false);
     const check = capture(() => main(["check", "--shelf", "private"], root));
@@ -192,7 +191,6 @@ describe("Library check", () => {
     assert.equal(empty.result, 0);
     assert.deepEqual(JSON.parse(empty.output.join("\n")).warnings, [
       "no shelves; create one with `init <name>`",
-      "legacy data is not used; move entries to a shelf and register it with `init <name> <path>`",
     ]);
   });
 

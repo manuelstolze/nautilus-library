@@ -16,7 +16,6 @@ type FixtureOptions = {
   longEntry?: boolean;
   errors?: boolean;
   noStarterTags?: boolean;
-  legacyData?: boolean;
   newTypes?: boolean;
   newTypeErrors?: boolean;
   metadata?: boolean;
@@ -55,7 +54,6 @@ const CASES: Case[] = [
   { name: "check-errors", args: ["check"], fixture: { errors: true } },
   { name: "check-warnings", args: ["check"], fixture: { longEntry: true } },
   { name: "check-no-shelves", args: ["check"], fixture: { noShelves: true } },
-  { name: "check-legacy-data", args: ["check"], fixture: { noShelves: true, legacyData: true } },
   { name: "check-missing-shelf", args: ["check"], fixture: { missingPrivate: true } },
   { name: "check-unknown-shelf", args: ["check", "--shelf", "other"] },
   { name: "shelves-list", args: ["shelves"] },
@@ -144,7 +142,6 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelves: str
   const shelves = join(temporary, "shelves");
   const shelfPaths: string[] = [];
   if (!options.noStarterTags) write(root, "templates/tags.toml", 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
-  if (options.legacyData) mkdirSync(join(root, "data"), { recursive: true });
   if (options.noShelves) return { root, shelves, shelfPaths };
 
   const workPath = join(shelves, "work");

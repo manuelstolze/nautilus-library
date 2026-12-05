@@ -36,7 +36,7 @@ function makeEntry(
 
 function snapshot(
   entries: Entry[],
-  options: { loadErrors?: string[]; status?: ShelfSnapshot["status"]; hasLegacyData?: boolean } = {},
+  options: { loadErrors?: string[]; status?: ShelfSnapshot["status"] } = {},
 ): Snapshot {
   const byShelf = new Map<string, Entry[]>();
   for (const entry of entries) byShelf.set(entry.shelf, [...(byShelf.get(entry.shelf) ?? []), entry]);
@@ -48,7 +48,6 @@ function snapshot(
       tags: new Set(["setup"]),
       loadErrors: options.loadErrors ?? [],
     })),
-    hasLegacyData: options.hasLegacyData ?? false,
   };
 }
 
@@ -287,14 +286,10 @@ describe("domain validation", () => {
     ]);
   });
 
-  test("warns when there are no shelves and when legacy data remains", () => {
+  test("warns when there are no shelves", () => {
     assert.deepEqual(validateLibrary(snapshot([]), () => ({ insideEntries: false, exists: false })), {
       errors: [],
       warnings: ["no shelves; create one with `init <name>`"],
-    });
-    assert.deepEqual(validateLibrary({ shelves: [], hasLegacyData: true }, () => ({ insideEntries: false, exists: false })), {
-      errors: [],
-      warnings: ["no shelves; create one with `init <name>`", "legacy data is not used; move entries to a shelf and register it with `init <name> <path>`"],
     });
   });
 
@@ -310,7 +305,6 @@ describe("domain validation", () => {
         { name: "work", status: "ok", entries: [workEntry], tags: new Set(["setup"]), loadErrors: [] },
         { name: "private", status: "ok", entries: [privateEntry], tags: new Set(["private-only"]), loadErrors: [] },
       ],
-      hasLegacyData: false,
     }, (_entry, target) => target === "private.md"
       ? { insideEntries: true, exists: true, targetShelf: "private" }
       : { insideEntries: false, exists: false });
@@ -326,7 +320,6 @@ describe("domain validation", () => {
         { name: "work", status: "missing", entries: [], tags: new Set(), loadErrors: [] },
         { name: "private", status: "not-git", entries: [], tags: new Set(), loadErrors: [] },
       ],
-      hasLegacyData: false,
     }, () => ({ insideEntries: false, exists: false }));
     assert.deepEqual(checked.errors, [
       "work: shelf is missing",
