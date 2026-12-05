@@ -3,10 +3,12 @@ export type ShelfRegistry = {
   shelves: Map<string, string>;
 };
 
+/** Whether a resolved shelf path is the Library root or lies inside it, after resolving `..` and symbolic links. */
 export type ShelfPathLocation = {
   insideLibrary: boolean;
-  insideLocal: boolean;
 };
+
+export const INSIDE_LIBRARY_ROOT = "a shelf must not lie inside the Library root";
 
 const SHELF_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -32,9 +34,7 @@ export function validateShelfRegistration(
       return `path is already registered as shelf ${JSON.stringify(registeredName)}`;
     }
   }
-  if (location.insideLibrary && !location.insideLocal) {
-    return "a path inside the Library must be under local/";
-  }
+  if (location.insideLibrary) return INSIDE_LIBRARY_ROOT;
   return undefined;
 }
 

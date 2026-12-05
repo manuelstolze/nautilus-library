@@ -6,7 +6,6 @@ import type { LinkFact } from "../domain/validation.ts";
 export type ResolvedShelfPath = {
   path: string;
   insideLibrary: boolean;
-  insideLocal: boolean;
 };
 
 export interface ShelfRegistryPort {

@@ -14,10 +14,6 @@ function isInside(folder: string, path: string): boolean {
   return offset === "" || (offset !== ".." && !offset.startsWith(`..${sep}`) && !isAbsolute(offset));
 }
 
-function isStrictlyInside(folder: string, path: string): boolean {
-  return isInside(folder, path) && resolve(folder) !== resolve(path);
-}
-
 function canonicalPath(path: string): string {
   const absolute = resolve(path);
   let existing = absolute;
@@ -89,12 +85,7 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
 
   resolvePath(path: string): ResolvedShelfPath {
     const absolutePath = canonicalPath(resolve(this.cwd, path));
-    const localPath = canonicalPath(join(this.root, "local"));
-    return {
-      path: absolutePath,
-      insideLibrary: isInside(this.root, absolutePath),
-      insideLocal: isStrictlyInside(localPath, absolutePath),
-    };
+    return { path: absolutePath, insideLibrary: isInside(this.root, absolutePath) };
   }
 
   hasLegacyData(): boolean {

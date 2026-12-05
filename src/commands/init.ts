@@ -23,10 +23,7 @@ export function initializeShelf(
   };
   const registry = environment.registry.read();
   const resolved = environment.registry.resolvePath(options.path);
-  const invalid = validateShelfRegistration(options.name, resolved.path, registry, {
-    insideLibrary: resolved.insideLibrary,
-    insideLocal: resolved.insideLocal,
-  });
+  const invalid = validateShelfRegistration(options.name, resolved.path, registry, { insideLibrary: resolved.insideLibrary });
   if (invalid) return failed(isShelfName(options.name) ? "refused" : "usage", invalid);
 
   const alreadyRegistered = registry.shelves.get(options.name) === resolved.path;

@@ -7,8 +7,7 @@ import {
 } from "../src/domain/shelf.ts";
 
 const emptyRegistry = (): ShelfRegistry => ({ shelves: new Map() });
-const localPath = { insideLibrary: true, insideLocal: true };
-const externalPath = { insideLibrary: false, insideLocal: false };
+const externalPath = { insideLibrary: false };
 
 describe("shelf registration rules", () => {
   test("accepts a new name and resolved path", () => {
@@ -25,13 +24,6 @@ describe("shelf registration rules", () => {
     };
     assert.equal(
       validateShelfRegistration("work", "/tmp/work", registry, externalPath),
-      undefined,
-    );
-  });
-
-  test("accepts a path inside local/", () => {
-    assert.equal(
-      validateShelfRegistration("work", "/library/local/work", emptyRegistry(), localPath),
       undefined,
     );
   });
@@ -56,12 +48,9 @@ describe("shelf registration rules", () => {
       validateShelfRegistration("new", "/shelves/private", registry, externalPath)!,
       /already registered/,
     );
-    assert.match(
-      validateShelfRegistration("new", "/library/src/x", emptyRegistry(), {
-        insideLibrary: true,
-        insideLocal: false,
-      })!,
-      /under local\//,
+    assert.equal(
+      validateShelfRegistration("new", "/library/local/x", emptyRegistry(), { insideLibrary: true }),
+      "a shelf must not lie inside the Library root",
     );
   });
 

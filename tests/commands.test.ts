@@ -299,6 +299,8 @@ describe("shelf commands", () => {
       { name: "work", path: "/tmp/other", seed: [["work", "/tmp/work"]] as const },
       { name: "private", path: "/tmp/work", seed: [["work", "/tmp/work"]] as const },
       { name: "private", path: "/library/src/x" },
+      { name: "private", path: "/library" },
+      { name: "private", path: "/library/local/work" },
     ];
     for (const item of cases) {
       const environment = new FakeEnvironment();
@@ -307,6 +309,7 @@ describe("shelf commands", () => {
       const result = initializeShelf(environment, { name: item.name, path: item.path, makeDefault: false });
       assert.equal(result.exitCode, item.name === "Work" ? 1 : 3);
       assert.equal(result.error?.code, item.name === "Work" ? "usage" : "refused");
+      if (item.path.startsWith("/library")) assert.equal(result.error?.message, "a shelf must not lie inside the Library root");
       assert.equal(environment.registry.registerCalls, 0);
       assert.deepEqual(environment.registry.read(), before);
       assert.equal(environment.stores.size, 0);

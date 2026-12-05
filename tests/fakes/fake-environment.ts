@@ -24,7 +24,6 @@ export class FakeShelfRegistry implements ShelfRegistryPort {
     return {
       path: resolved,
       insideLibrary: resolved === "/library" || resolved.startsWith("/library/"),
-      insideLocal: resolved.startsWith("/library/local/"),
     };
   }
 }
