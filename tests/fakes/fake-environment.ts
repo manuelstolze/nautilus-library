@@ -21,10 +21,11 @@ export class FakeShelfRegistry implements ShelfRegistryPort {
 
   resolvePath(path: string): ResolvedShelfPath {
     const resolved = path.startsWith("/") ? path : `/cwd/${path}`;
-    return {
-      path: resolved,
-      insideLibrary: resolved === "/library" || resolved.startsWith("/library/"),
-    };
+    return { path: resolved, insideLibrary: this.insideRoot(resolved) };
+  }
+
+  insideRoot(path: string): boolean {
+    return path === "/library" || path.startsWith("/library/");
   }
 }
 

@@ -473,21 +473,21 @@
   "shelves-list:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\"\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\"\n    }\n  ]\n}"
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    }\n  ]\n}"
     ],
     "stderr": []
   },
   "shelves-json:text": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\"\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\"\n    }\n  ]\n}"
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    }\n  ]\n}"
     ],
     "stderr": []
   },
   "shelves-json:json": {
     "exitCode": 0,
     "stdout": [
-      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\"\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\"\n    }\n  ]\n}"
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    }\n  ]\n}"
     ],
     "stderr": []
   },
@@ -500,6 +500,24 @@
     "exitCode": 0,
     "stdout": [
       "{\n  \"shelves\": []\n}"
+    ],
+    "stderr": []
+  },
+  "shelves-inside-root:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work (default) · 6 entries · ok",
+      "private · 2 entries · ok",
+      "inside · 1 entry · ok"
+    ],
+    "stderr": [
+      "WARNING: shelf inside lies inside the Library root; a shelf must lie outside it"
+    ]
+  },
+  "shelves-inside-root:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"shelves\": [\n    {\n      \"name\": \"work\",\n      \"default\": true,\n      \"entries\": 6,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"private\",\n      \"default\": false,\n      \"entries\": 2,\n      \"status\": \"ok\",\n      \"inside_library_root\": false\n    },\n    {\n      \"name\": \"inside\",\n      \"default\": false,\n      \"entries\": 1,\n      \"status\": \"ok\",\n      \"inside_library_root\": true\n    }\n  ]\n}"
     ],
     "stderr": []
   },

@@ -314,6 +314,38 @@ function runCli(args: string[], options: { environment?: LibraryEnvironment; std
   return { exitCode: result, stdout: output.join("\n"), stderr: errors.join("\n") };
 }
 
+describe("shelves inside the Library root", () => {
+  test("shelves flags only the inside shelf, warns once, and find and add still work on it", () => {
+    const insidePath = join(root, "local/inside");
+    registerShelf("inside", insidePath);
+    for (const [key, value] of [["user.name", "Test"], ["user.email", "test@example.invalid"], ["commit.gpgsign", "false"]]) {
+      execFileSync("git", ["-C", insidePath, "config", key, value]);
+    }
+    write("tags.toml", 'setup = "Installing tools."\n', insidePath);
+    write("entries/inside-note.md", entryMarkdown("reference", "Inside Note"), insidePath);
+
+    const json = runCli(["shelves", "--json"]);
+    assert.equal(json.exitCode, 0);
+    assert.deepEqual(JSON.parse(json.stdout).shelves, [
+      { name: "work", default: true, entries: 5, status: "ok", inside_library_root: false },
+      { name: "inside", default: false, entries: 1, status: "ok", inside_library_root: true },
+    ]);
+
+    const text = runCli(["shelves"]);
+    assert.equal(text.exitCode, 0);
+    assert.equal(text.stderr, "WARNING: shelf inside lies inside the Library root; a shelf must lie outside it");
+
+    const found = runCli(["find", "Inside", "--shelf", "inside", "--json"]);
+    assert.equal(found.exitCode, 0);
+    assert.deepEqual(JSON.parse(found.stdout).entries.map((entry: { id: string }) => entry.id), ["inside-note"]);
+    const added = runCli(["add", "how-to", "inside-setup", "--shelf", "inside"], {
+      stdin: entryMarkdown("how-to", "Inside Setup", { tags: ["setup"] }),
+    });
+    assert.equal(added.exitCode, 0, added.stderr);
+    assert.equal(added.stdout, "inside/inside-setup · draft");
+  });
+});
+
 describe("library command", () => {
   test("runs through a symbolic link from another folder like the script", () => {
     for (const folder of ["bin", "scripts", "src"]) cpSync(join(REPO_ROOT, folder), join(root, folder), { recursive: true });

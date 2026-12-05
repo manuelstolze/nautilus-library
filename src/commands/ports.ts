@@ -12,6 +12,8 @@ export interface ShelfRegistryPort {
   read(): ShelfRegistryState;
   register(name: string, path: string, makeDefault: boolean): { error?: string };
   resolvePath(path: string): ResolvedShelfPath;
+  /** Whether a registered shelf path is the Library root or lies inside it. */
+  insideRoot(path: string): boolean;
 }
 
 export interface LibraryStore {

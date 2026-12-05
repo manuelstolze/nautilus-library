@@ -20,6 +20,7 @@ type FixtureOptions = {
   newTypes?: boolean;
   newTypeErrors?: boolean;
   metadata?: boolean;
+  insideShelf?: boolean;
 };
 
 const GOLDEN_PATH = new URL("./golden/outputs.json", import.meta.url);
@@ -60,6 +61,7 @@ const CASES: Case[] = [
   { name: "shelves-list", args: ["shelves"] },
   { name: "shelves-json", args: ["shelves", "--json"] },
   { name: "shelves-empty", args: ["shelves"], fixture: { noShelves: true } },
+  { name: "shelves-inside-root", args: ["shelves"], fixture: { insideShelf: true } },
   { name: "init-from-scratch", args: ["init", "work", "$SHELVES/work"], fixture: { noShelves: true } },
   { name: "init-already-registered", args: ["init", "work", "$SHELVES/work"] },
   { name: "init-missing-starter-tags", args: ["init", "work", "$SHELVES/work"], fixture: { noShelves: true, noStarterTags: true } },
@@ -231,6 +233,15 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelves: str
         date: "2026-03-02", contacts: ["jane-doe"],
       }, sectionsByType.meeting));
     }
+  }
+  if (options.insideShelf) {
+    const insidePath = join(root, "local/inside");
+    shelfPaths.push(insidePath);
+    mkdirSync(insidePath, { recursive: true });
+    execFileSync("git", ["init", "--quiet", insidePath]);
+    registry.register("inside", insidePath, false);
+    write(insidePath, "tags.toml", 'setup = "Installing tools."\n');
+    write(insidePath, "entries/inside-note.md", entry("reference", "Inside Note", {}, sectionsByType.reference));
   }
   return { root, shelves, shelfPaths };
 }

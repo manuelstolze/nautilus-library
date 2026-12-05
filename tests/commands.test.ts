@@ -248,10 +248,23 @@ describe("shelf commands", () => {
     assert.equal(checked.exitCode, 3);
     assert.deepEqual(checked.result.errors, ["private: shelf is missing", "notes: shelf is not a Git repository"]);
     assert.deepEqual(listShelves(environment).shelves, [
-      { name: "work", default: true, entries: 1, status: "ok" },
-      { name: "private", default: false, entries: 0, status: "missing" },
-      { name: "notes", default: false, entries: 0, status: "not a Git repository" },
+      { name: "work", default: true, entries: 1, status: "ok", inside_library_root: false },
+      { name: "private", default: false, entries: 0, status: "missing", inside_library_root: false },
+      { name: "notes", default: false, entries: 0, status: "not a Git repository", inside_library_root: false },
     ]);
+  });
+
+  test("shelves flags a shelf registered inside the Library root and keeps it usable", () => {
+    const environment = new FakeEnvironment();
+    const inside = new MemoryStore("inside");
+    put(inside, "alpha", entry("how-to", "alpha"));
+    environment.addShelf("outside", "/shelves/outside");
+    environment.addShelf("inside", "/library/local/inside", inside);
+    assert.deepEqual(listShelves(environment).shelves.map((shelf) => [shelf.name, shelf.inside_library_root]), [
+      ["outside", false],
+      ["inside", true],
+    ]);
+    assert.deepEqual(findEntries(environment, { all: false, shelf: "inside" }).entries.map((found) => found.id), ["alpha"]);
   });
 
   test("init creates missing parts and keeps a second run unchanged", () => {

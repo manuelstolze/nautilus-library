@@ -85,7 +85,11 @@ export class ShelfRegistryFile implements ShelfRegistryPort {
 
   resolvePath(path: string): ResolvedShelfPath {
     const absolutePath = canonicalPath(resolve(this.cwd, path));
-    return { path: absolutePath, insideLibrary: isInside(this.root, absolutePath) };
+    return { path: absolutePath, insideLibrary: this.insideRoot(absolutePath) };
+  }
+
+  insideRoot(path: string): boolean {
+    return isInside(this.root, canonicalPath(path));
   }
 
   hasLegacyData(): boolean {
