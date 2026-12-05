@@ -118,7 +118,7 @@ npm ci
 mkdir -p ~/.local/bin
 ln -sf "$PWD/bin/library.js" ~/.local/bin/library
 library --version
-library init private ~/library/example   # example path; any folder outside the Library root
+library init example ~/library/example   # example path; any folder outside the Library root
 npm run check
 ```
 

@@ -244,7 +244,7 @@ A shelf never lies inside the Library root, its `local/` folder included: `init`
 Set up the first shelf with a name and a path. A relative path resolves against the current directory. For example, with shelves kept in `~/library/` (an example, not a required layout):
 
 ```bash
-library init private ~/library/example
+library init example ~/library/example
 ```
 
 This creates `~/library/example/`, its Git repository, `entries/`, and starter `tags.toml`, and registers its absolute path. The first registered shelf becomes the default. Use `library shelves` to inspect registered names, entry counts, and status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf.

@@ -23,7 +23,7 @@ library --version
 A shelf is a separate local Git repository that holds entries and topic tags. You choose where it lives: `init` needs a name and a path, and the path must lie outside the Library root. A relative path resolves against the current directory. This example keeps shelves in `~/library/`; any folder outside the Library root works:
 
 ```bash
-library init private ~/library/example
+library init example ~/library/example
 library shelves
 ```
 
@@ -59,7 +59,7 @@ A shell with internet access.
 ENTRY
 ```
 
-`add` checks the entry, sets `status: draft` and `created` to today, and commits the file on the shelf. It prints `private/node-setup · draft`. Tags must come from the shelf's `tags.toml`. The `library` skill lists every type, its sections, and the frontmatter fields, so an agent can write entries for you.
+`add` checks the entry, sets `status: draft` and `created` to today, and commits the file on the shelf. It prints `example/node-setup · draft`. Tags must come from the shelf's `tags.toml`. The `library` skill lists every type, its sections, and the frontmatter fields, so an agent can write entries for you.
 
 ## 4. Review and approve it
 
