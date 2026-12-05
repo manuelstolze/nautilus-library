@@ -55,13 +55,12 @@ export function shelfProblem(shelf: LoadedShelf): LibraryError | undefined {
   return undefined;
 }
 
-/** Selects the named shelf, or the default shelf, for a new entry or tag. */
+/** Selects the named shelf for a new entry or tag. There is no default shelf, so a write without one is a usage error. */
 export function writableShelf(environment: LibraryEnvironment, name?: string): { shelf?: LoadedShelf; error?: LibraryError } {
-  const selected = name ?? environment.registry.read().default;
-  if (!selected) {
-    return { error: new LibraryError("shelf-not-found", "no default shelf; create one with `init <name> <path>` or use --shelf <name>") };
+  if (!name) {
+    return { error: new LibraryError("usage", "name the shelf to write to with --shelf <name>; there is no default shelf") };
   }
-  const selection = loadShelves(environment, selected);
+  const selection = loadShelves(environment, name);
   if (selection.error) return { error: selection.error };
   const shelf = selection.shelves[0];
   const problem = shelfProblem(shelf);

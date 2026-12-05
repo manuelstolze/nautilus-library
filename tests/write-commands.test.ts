@@ -4,8 +4,11 @@ import { addEntry as addEntryCommand } from "../src/commands/add.ts";
 import { approveEntry } from "../src/commands/approve.ts";
 import { archiveEntry } from "../src/commands/archive.ts";
 import { editEntry } from "../src/commands/edit.ts";
+import { findEntries } from "../src/commands/find.ts";
+import { listEntries } from "../src/commands/list.ts";
 import type { Input } from "../src/commands/ports.ts";
 import { retypeEntry } from "../src/commands/retype.ts";
+import { showEntry } from "../src/commands/show.ts";
 import { addTag } from "../src/commands/tag-add.ts";
 import type { WriteResult } from "../src/commands/write.ts";
 import { LibraryError, exitCodeOf, type ErrorCode, type ErrorDetails } from "../src/domain/errors.ts";
@@ -76,9 +79,9 @@ function assertNoPaths(result: WriteResult): void {
 }
 
 describe("add", () => {
-  test("drafts an entry on the default shelf with one commit", () => {
+  test("drafts an entry on the named shelf with one commit, and pushes only that shelf", () => {
     const { environment, work, workGit, privateStore, privateGit } = setup();
-    const result = addEntry(environment, stdin(entry("how-to", "approved", "2026-01-01")), { type: "how-to", id: "node-setup" });
+    const result = addEntry(environment, stdin(entry("how-to", "approved", "2026-01-01")), { type: "how-to", id: "node-setup", shelf: "work" });
     assert.deepEqual(result, { shelf: "work", id: "node-setup", status: "draft", written: true, warnings: [], exitCode: 0 });
     assert.equal(
       work.entryFiles.get("entries/node-setup.md"),
@@ -86,12 +89,13 @@ describe("add", () => {
     );
     assert.deepEqual(workGit.commits, [{ file: "entries/node-setup.md", message: "📝 docs(library): draft node-setup" }]);
     assertNothingWritten({ store: privateStore, git: privateGit });
+    assert.deepEqual([workGit.pushCalls, privateGit.pushCalls, privateGit.fetchCalls], [1, 0, 0]);
   });
 
   test("marks an unrequested draft with its origin", () => {
     const { environment, work } = setup();
     const result = addEntry(environment, stdin(entry("reference")), {
-      type: "reference", id: "agent-draft", origin: "agent",
+      type: "reference", id: "agent-draft", origin: "agent", shelf: "work",
     });
     assert.equal(result.exitCode, 0);
     assert.match(work.entryFiles.get("entries/agent-draft.md")!, /^created: 2026-11-17\norigin: agent$/m);
@@ -106,12 +110,12 @@ describe("add", () => {
       "contacts: jane-doe", "attendees: Erika Muster", "---", "", "# Platform sync", "",
       "## Topics", "Deploys.", "", "## Decisions", "Ship weekly.", "", "## Actions", "Jane writes the runbook.", "",
     ].join("\n");
-    const result = addEntry(environment, stdin(meeting), { type: "meeting", id: "platform-sync" });
+    const result = addEntry(environment, stdin(meeting), { type: "meeting", id: "platform-sync", shelf: "work" });
     assert.deepEqual(result, { shelf: "work", id: "platform-sync", status: "draft", written: true, warnings: [], exitCode: 0 });
     assert.equal(work.entryFiles.get("entries/platform-sync.md"), meeting.replace("---\n\n# Platform sync", "created: 2026-11-17\n---\n\n# Platform sync"));
     assert.deepEqual(workGit.commits, [{ file: "entries/platform-sync.md", message: "📝 docs(library): draft platform-sync" }]);
 
-    const foreign = addEntry(environment, stdin(meeting.replace("contacts: jane-doe", "contacts: max-muster")), { type: "meeting", id: "other-sync" });
+    const foreign = addEntry(environment, stdin(meeting.replace("contacts: jane-doe", "contacts: max-muster")), { type: "meeting", id: "other-sync", shelf: "work" });
     assert.equal(foreign.exitCode, 3);
     assert.deepEqual(errorsOf(foreign), ['work/other-sync: contact "max-muster" does not name an entry on shelf "work"']);
     assert.equal(work.entryFiles.has("entries/other-sync.md"), false);
@@ -129,10 +133,10 @@ describe("add", () => {
   test("refuses an existing or invalid ID and changes nothing", () => {
     const { environment, work, workGit } = setup();
     put(work, "node-setup", entry("how-to"));
-    const duplicate = addEntry(environment, stdin(entry("how-to")), { type: "how-to", id: "node-setup" });
+    const duplicate = addEntry(environment, stdin(entry("how-to")), { type: "how-to", id: "node-setup", shelf: "work" });
     assert.equal(duplicate.exitCode, 3);
     assert.deepEqual(errorsOf(duplicate), ["entry work/node-setup already exists"]);
-    const invalid = addEntry(environment, stdin(entry("how-to")), { type: "how-to", id: "Node_Setup" });
+    const invalid = addEntry(environment, stdin(entry("how-to")), { type: "how-to", id: "Node_Setup", shelf: "work" });
     assert.equal(invalid.exitCode, 3);
     assert.deepEqual(errorsOf(invalid), ["invalid entry ID: use lowercase kebab-case"]);
     assert.equal(invalid.id, undefined);
@@ -141,19 +145,19 @@ describe("add", () => {
 
   test("refuses an entry with a missing section or an unknown tag and writes nothing", () => {
     const { environment, work, workGit } = setup();
-    const missing = addEntry(environment, stdin(entry("how-to", "draft", undefined, ["Goal", "Prerequisites", "Steps"])), { type: "how-to", id: "node-setup" });
+    const missing = addEntry(environment, stdin(entry("how-to", "draft", undefined, ["Goal", "Prerequisites", "Steps"])), { type: "how-to", id: "node-setup", shelf: "work" });
     assert.equal(missing.exitCode, 3);
     assert.deepEqual(errorsOf(missing), ['work/node-setup: missing section "Check"']);
-    const unknownTag = addEntry(environment, stdin(entry("how-to").replace("tags: setup", "tags: billing")), { type: "how-to", id: "node-setup" });
+    const unknownTag = addEntry(environment, stdin(entry("how-to").replace("tags: setup", "tags: billing")), { type: "how-to", id: "node-setup", shelf: "work" });
     assert.equal(unknownTag.exitCode, 3);
     assert.deepEqual(errorsOf(unknownTag), ['work/node-setup: tag "billing" is not defined on shelf work']);
     assertNothingWritten({ store: work, git: workGit });
   });
 
-  test("exits 1 for empty stdin and 2 for no shelves and an unknown shelf", () => {
+  test("exits 1 for empty stdin and 2 for an unknown shelf, also without shelves", () => {
     const { environment, work, workGit } = setup();
     assert.deepEqual(
-      addEntry(environment, stdin("  \n"), { type: "how-to", id: "node-setup" }),
+      addEntry(environment, stdin("  \n"), { type: "how-to", id: "node-setup", shelf: "work" }),
       stopped("usage", "add reads its content from stdin, but stdin is empty"),
     );
     const unknown = addEntry(environment, NO_STDIN, { type: "how-to", id: "node-setup", shelf: "other" });
@@ -163,16 +167,59 @@ describe("add", () => {
     }));
     assertNothingWritten({ store: work, git: workGit });
 
-    const empty = addEntry(new FakeEnvironment(), NO_STDIN, { type: "how-to", id: "node-setup" });
-    assert.deepEqual(empty, stopped("shelf-not-found", "no default shelf; create one with `init <name> <path>` or use --shelf <name>"));
+    const empty = addEntry(new FakeEnvironment(), NO_STDIN, { type: "how-to", id: "node-setup", shelf: "work" });
+    assert.deepEqual(empty, stopped("shelf-not-found", 'unknown shelf "work"; registered shelves: (none)', { shelf: "work", registered: [] }));
   });
 
   test("exits 4 for a shelf that is not a Git repository and 2 for a missing shelf", () => {
     const { environment, work } = setup();
     work.status = "not-git";
-    assert.deepEqual(addEntry(environment, NO_STDIN, { type: "how-to", id: "x" }), stopped("external", "work: shelf is not a Git repository", { shelf: "work" }));
+    assert.deepEqual(addEntry(environment, NO_STDIN, { type: "how-to", id: "x", shelf: "work" }), stopped("external", "work: shelf is not a Git repository", { shelf: "work" }));
     work.status = "missing";
-    assert.deepEqual(addEntry(environment, NO_STDIN, { type: "how-to", id: "x" }), stopped("shelf-not-found", "work: shelf is missing", { shelf: "work" }));
+    assert.deepEqual(addEntry(environment, NO_STDIN, { type: "how-to", id: "x", shelf: "work" }), stopped("shelf-not-found", "work: shelf is missing", { shelf: "work" }));
+  });
+});
+
+describe("writes name their shelf", () => {
+  const usage = stopped("usage", "name the shelf to write to with --shelf <name>; there is no default shelf");
+
+  test("add and tag add without a shelf fail with usage and write nothing", () => {
+    const { environment, work, workGit, privateStore, privateGit } = setup();
+    assert.deepEqual(addEntry(environment, stdin(entry("how-to")), { type: "how-to", id: "node-setup" }), usage);
+    assert.deepEqual(addTag(environment, { name: "billing", meaning: "Billing." }), usage);
+    assertNothingWritten({ store: work, git: workGit }, { store: privateStore, git: privateGit });
+  });
+
+  test("edit with an ID on two shelves fails with usage unless the shelf is named", () => {
+    const { environment, work, workGit, privateStore } = setup();
+    put(work, "node-setup", entry("how-to"));
+    put(privateStore, "node-setup", entry("how-to"));
+    const ambiguous = editEntry(environment, stdin("New."), { id: "node-setup", section: "Goal", smallFix: false });
+    assert.equal(ambiguous.error?.code, "ambiguous-entry");
+    assert.equal(ambiguous.error?.category, "usage");
+    assert.equal(ambiguous.exitCode, 1);
+    assertNothingWritten({ store: work, git: workGit });
+
+    for (const options of [{ id: "work/node-setup" }, { id: "node-setup", shelf: "work" }]) {
+      const named = editEntry(environment, stdin("Newer " + options.id + "."), { ...options, section: "Goal", smallFix: false });
+      assert.equal(named.exitCode, 0, JSON.stringify(named));
+      assert.equal(named.shelf, "work");
+    }
+  });
+
+  test("edit with a unique bare ID succeeds, and reads without --shelf cover every shelf", () => {
+    const { environment, work, privateStore } = setup();
+    put(work, "node-setup", entry("how-to"));
+    put(privateStore, "facts", entry("reference"));
+    const edited = editEntry(environment, stdin("New."), { id: "facts", section: "Facts", smallFix: false });
+    assert.equal(edited.exitCode, 0, JSON.stringify(edited));
+    assert.equal(edited.shelf, "private");
+
+    const shelves = (entries: Array<{ shelf: string }>) => [...new Set(entries.map((item) => item.shelf))].sort();
+    assert.deepEqual(shelves(findEntries(environment, { all: false }).entries), ["private", "work"]);
+    assert.deepEqual(shelves(listEntries(environment, { stale: false, months: 6 }, TODAY).entries), ["private", "work"]);
+    assert.equal(showEntry(environment, { id: "facts" }).entry?.shelf, "private");
+    assert.equal(showEntry(environment, { id: "node-setup" }).entry?.shelf, "work");
   });
 });
 
@@ -184,7 +231,7 @@ describe("tag add", () => {
   test("appends one line, keeps the rest of tags.toml, and commits it", () => {
     const { environment, work, workGit } = setup();
     work.tagsText = '# Topics\nsetup = "Installing tools."';
-    const result = addTag(environment, { name: "billing", meaning: "Billing and invoices." });
+    const result = addTag(environment, { name: "billing", meaning: "Billing and invoices.", shelf: "work" });
     assert.deepEqual(result, { shelf: "work", id: "billing", status: "added", written: true, warnings: [], exitCode: 0 });
     assert.equal(work.tagsText, '# Topics\nsetup = "Installing tools."\nbilling = "Billing and invoices."\n');
     assert.deepEqual(workGit.commits, [{ file: "tags.toml", message: "📝 docs(library): add tag billing" }]);
@@ -192,17 +239,17 @@ describe("tag add", () => {
 
   test("refuses a duplicate or invalid name and an empty meaning", () => {
     const { environment, work, workGit } = setup();
-    assert.deepEqual(errorsOf(addTag(environment, { name: "setup", meaning: "Again." })), ['tag "setup" already exists']);
-    assert.equal(addTag(environment, { name: "Bad Name", meaning: "x" }).exitCode, 3);
-    assert.equal(addTag(environment, { name: "billing", meaning: " " }).exitCode, 3);
+    assert.deepEqual(errorsOf(addTag(environment, { name: "setup", meaning: "Again.", shelf: "work" })), ['tag "setup" already exists']);
+    assert.equal(addTag(environment, { name: "Bad Name", meaning: "x", shelf: "work" }).exitCode, 3);
+    assert.equal(addTag(environment, { name: "billing", meaning: " ", shelf: "work" }).exitCode, 3);
     assertNothingWritten({ store: work, git: workGit });
   });
 
   test("refuses to append to tags.toml that does not parse, and so do entry writes", () => {
     const { environment, work, workGit } = setup();
     work.tagsText = "not valid = [\n";
-    assert.deepEqual(errorsOf(addTag(environment, { name: "billing", meaning: "Billing." })), ["work/tags.toml: invalid TOML"]);
-    const added = addEntry(environment, stdin(entry("how-to").replace("tags: setup\n", "")), { type: "how-to", id: "node-setup" });
+    assert.deepEqual(errorsOf(addTag(environment, { name: "billing", meaning: "Billing.", shelf: "work" })), ["work/tags.toml: invalid TOML"]);
+    const added = addEntry(environment, stdin(entry("how-to").replace("tags: setup\n", "")), { type: "how-to", id: "node-setup", shelf: "work" });
     assert.deepEqual(errorsOf(added), ["work/tags.toml: invalid TOML"]);
     assertNothingWritten({ store: work, git: workGit });
   });
@@ -421,12 +468,12 @@ describe("archive", () => {
 describe("shared write failures", () => {
   type Case = { name: string; run: (environment: FakeEnvironment) => WriteResult; file: string };
   const cases: Case[] = [
-    { name: "add", run: (environment) => addEntry(environment, stdin(entry("how-to")), { type: "how-to", id: "new-entry" }), file: "entries/new-entry.md" },
+    { name: "add", run: (environment) => addEntry(environment, stdin(entry("how-to")), { type: "how-to", id: "new-entry", shelf: "work" }), file: "entries/new-entry.md" },
     { name: "edit", run: (environment) => editEntry(environment, stdin("New."), { id: "node-setup", section: "Goal", smallFix: false }), file: "entries/node-setup.md" },
     { name: "retype", run: (environment) => retypeEntry(environment, stdin("# T\n\n## Facts\nA.\n\n## Source\nB.\n"), { id: "node-setup", type: "reference" }), file: "entries/node-setup.md" },
     { name: "approve", run: (environment) => approveEntry(environment, { id: "node-setup" }, TODAY), file: "entries/node-setup.md" },
     { name: "archive", run: (environment) => archiveEntry(environment, { id: "node-setup" }), file: "entries/node-setup.md" },
-    { name: "tag add", run: (environment) => addTag(environment, { name: "billing", meaning: "Billing." }), file: "tags.toml" },
+    { name: "tag add", run: (environment) => addTag(environment, { name: "billing", meaning: "Billing.", shelf: "work" }), file: "tags.toml" },
   ];
 
   for (const item of cases) {

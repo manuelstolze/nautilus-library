@@ -5,7 +5,7 @@ import { draftNew, newIdRefusal } from "../domain/transitions.ts";
 import type { Input, LibraryEnvironment } from "./ports.ts";
 import { readContent, refused, saveEntry, stopped, subject, writableShelf, type WriteResult } from "./write.ts";
 
-/** Drafts a new entry from stdin on the named or default shelf, and commits it. */
+/** Drafts a new entry from stdin on the named shelf, and commits it. */
 export function addEntry(
   environment: LibraryEnvironment,
   input: Input,
