@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -92,7 +105,9 @@ function environment(libraryRoot = root): LibraryEnvironment {
     clock: { now: () => Date.now() },
     syncIntervalMs: 15 * 60 * 1000,
     openShelf(name, path) {
-      const shelves = new Map([...shelfRegistry.read().shelves].map(([shelf, registration]) => [shelf, registration.path]));
+      const shelves = new Map(
+        [...shelfRegistry.read().shelves].map(([shelf, registration]) => [shelf, registration.path]),
+      );
       shelves.set(name, path);
       const git = new GitCli(name, path);
       return { git, store: new FileStore(libraryRoot, name, path, shelves, () => git.isRepository()) };
@@ -109,20 +124,28 @@ function makeFixture(): void {
   registerShelf("work", workPath);
   write("tags.toml", readFileSync(join(root, "templates/tags.toml"), "utf8"), workPath);
 
-  write("entries/alpha-setup.md", entryMarkdown("how-to", "Install Widget", {
-    status: "approved",
-    reviewed: "2025-09-14",
-    systems: ["platform"],
-    repositories: ["client-lib"],
-    externals: ["identity-provider"],
-    tags: ["setup", "auth"],
-    sonar: "unchecked-spike-id",
-  }), workPath);
+  write(
+    "entries/alpha-setup.md",
+    entryMarkdown("how-to", "Install Widget", {
+      status: "approved",
+      reviewed: "2025-09-14",
+      systems: ["platform"],
+      repositories: ["client-lib"],
+      externals: ["identity-provider"],
+      tags: ["setup", "auth"],
+      sonar: "unchecked-spike-id",
+    }),
+    workPath,
+  );
   write("entries/cache-concept.md", entryMarkdown("concept", "Understand Caching", { tags: ["caching"] }), workPath);
-  write("entries/fresh-reference.md", entryMarkdown("reference", "Fresh Reference", {
-    status: "approved",
-    reviewed: "2025-09-16",
-  }), workPath);
+  write(
+    "entries/fresh-reference.md",
+    entryMarkdown("reference", "Fresh Reference", {
+      status: "approved",
+      reviewed: "2025-09-16",
+    }),
+    workPath,
+  );
   write("entries/old-spike.md", entryMarkdown("spike", "Old Spike", { status: "archived" }), workPath);
   write("entries/fix-troubleshooting.md", entryMarkdown("troubleshooting", "Fix a Problem"), workPath);
 }
@@ -165,17 +188,39 @@ describe("Library check", () => {
   test("reports shelf-labelled file, field, ID, and tag errors", () => {
     write("entries/Bad_ID.md", entryMarkdown("concept", "Bad ID"), workPath);
     write("entries/notes.txt", "not an entry\n", workPath);
-    write("entries/broken.md", [
-      "---", "type: unknown", "summary:   ", "status: paused", "extra: value", "---", "# Broken", "", "## Unexpected", "Content.",
-    ].join("\n"), workPath);
-    write("entries/bad-ids.md", entryMarkdown("reference", "Bad IDs", {
-      systems: ["Platform"], repositories: ["Client_Lib"], externals: ["identity provider"], tags: ["missing-tag"],
-    }), workPath);
+    write(
+      "entries/broken.md",
+      [
+        "---",
+        "type: unknown",
+        "summary:   ",
+        "status: paused",
+        "extra: value",
+        "---",
+        "# Broken",
+        "",
+        "## Unexpected",
+        "Content.",
+      ].join("\n"),
+      workPath,
+    );
+    write(
+      "entries/bad-ids.md",
+      entryMarkdown("reference", "Bad IDs", {
+        systems: ["Platform"],
+        repositories: ["Client_Lib"],
+        externals: ["identity provider"],
+        tags: ["missing-tag"],
+      }),
+      workPath,
+    );
     const { result } = checkLibrary(environment());
     assert.ok(result.errors.some((error) => error.includes("shelf work: found a file that is not Markdown")));
     assert.ok(result.errors.some((error) => error.includes('work/Bad_ID: ID "Bad_ID" is not lowercase kebab-case')));
     assert.ok(result.errors.some((error) => error.includes('work/broken: unknown frontmatter field "extra"')));
-    assert.ok(result.errors.some((error) => error.includes('work/bad-ids: tag "missing-tag" is not defined on shelf work')));
+    assert.ok(
+      result.errors.some((error) => error.includes('work/bad-ids: tag "missing-tag" is not defined on shelf work')),
+    );
   });
 
   test("checks tags and links within each shelf", () => {
@@ -185,20 +230,40 @@ describe("Library check", () => {
     registry().register("private", privatePath, bareRemote("private"));
     write("tags.toml", 'secret = "Private tag."\n', privatePath);
     write("entries/private-entry.md", entryMarkdown("reference", "Private Entry"), privatePath);
-    write("entries/cross-link.md", entryMarkdown("reference", "Cross Link", { tags: ["secret"] }).replace(
-      "## Source\nContent for Source.",
-      "## Source\n[Private](../../private-shelf/entries/private-entry.md)",
-    ), workPath);
-    write("entries/symlink-link.md", entryMarkdown("reference", "Symlink Link").replace(
-      "## Source\nContent for Source.",
-      "## Source\n[Private](linked.md)",
-    ), workPath);
+    write(
+      "entries/cross-link.md",
+      entryMarkdown("reference", "Cross Link", { tags: ["secret"] }).replace(
+        "## Source\nContent for Source.",
+        "## Source\n[Private](../../private-shelf/entries/private-entry.md)",
+      ),
+      workPath,
+    );
+    write(
+      "entries/symlink-link.md",
+      entryMarkdown("reference", "Symlink Link").replace(
+        "## Source\nContent for Source.",
+        "## Source\n[Private](linked.md)",
+      ),
+      workPath,
+    );
     symlinkSync(join(privatePath, "entries/private-entry.md"), join(workPath, "entries/linked.md"));
 
     const result = checkLibrary(environment());
-    assert.ok(result.result.errors.some((error) => error.includes('work/cross-link: tag "secret" is not defined on shelf work')));
-    assert.ok(result.result.errors.some((error) => error.includes('work/cross-link: relative entry link points to shelf private')));
-    assert.ok(result.result.errors.some((error) => error.includes('work/symlink-link: relative entry link points to shelf private')));
+    assert.ok(
+      result.result.errors.some((error) =>
+        error.includes('work/cross-link: tag "secret" is not defined on shelf work'),
+      ),
+    );
+    assert.ok(
+      result.result.errors.some((error) =>
+        error.includes("work/cross-link: relative entry link points to shelf private"),
+      ),
+    );
+    assert.ok(
+      result.result.errors.some((error) =>
+        error.includes("work/symlink-link: relative entry link points to shelf private"),
+      ),
+    );
     assert.ok(result.result.errors.every((error) => !error.includes(temporary)));
   });
 
@@ -250,9 +315,13 @@ describe("Library commands", () => {
     execFileSync("git", ["config", "user.name", "Test"], { cwd: integrationRoot });
     execFileSync("git", ["config", "user.email", "test@example.invalid"], { cwd: integrationRoot });
     execFileSync("git", ["add", ".gitignore", "templates/tags.toml"], { cwd: integrationRoot });
-    execFileSync("git", ["-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "test fixture"], { cwd: integrationRoot });
+    execFileSync("git", ["-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "test fixture"], {
+      cwd: integrationRoot,
+    });
     const create = (name: string, path: string) =>
-      capture(() => main(["shelf", "create", name, "--path", path, "--remote", bareRemote(`integration-${name}`)], integrationRoot));
+      capture(() =>
+        main(["shelf", "create", name, "--path", path, "--remote", bareRemote(`integration-${name}`)], integrationRoot),
+      );
 
     const work = create("work", externalShelf);
     assert.equal(work.result, 0, work.errors.join("\n"));
@@ -268,7 +337,10 @@ describe("Library commands", () => {
     const privateShelf = create("private", privateShelfPath);
     assert.equal(privateShelf.result, 0);
     assert.ok(existsSync(join(privateShelfPath, ".git")));
-    assert.equal(execFileSync("git", ["status", "--porcelain", "--ignored"], { cwd: integrationRoot, encoding: "utf8" }), "");
+    assert.equal(
+      execFileSync("git", ["status", "--porcelain", "--ignored"], { cwd: integrationRoot, encoding: "utf8" }),
+      "",
+    );
 
     const registryFile = join(configFolder(), "shelves.json");
     const registryBefore = readFileSync(registryFile, "utf8");
@@ -283,7 +355,9 @@ describe("Library commands", () => {
     const existing = join(temporary, "existing-shelf");
     mkdirSync(existing, { recursive: true });
     write("tags.toml", 'custom = "Keep this tag."\n', existing);
-    const init = capture(() => main(["shelf", "create", "notes", "--path", existing, "--remote", bareRemote("notes")], root));
+    const init = capture(() =>
+      main(["shelf", "create", "notes", "--path", existing, "--remote", bareRemote("notes")], root),
+    );
     assert.equal(init.result, 0);
     assert.equal(readFileSync(join(existing, "tags.toml"), "utf8"), 'custom = "Keep this tag."\n');
     assert.ok(existsSync(join(existing, "entries")));
@@ -291,7 +365,9 @@ describe("Library commands", () => {
     const invalid = join(temporary, "invalid-shelf");
     mkdirSync(invalid, { recursive: true });
     write(".git", "not Git metadata", invalid);
-    const invalidInit = capture(() => main(["shelf", "create", "private", "--path", invalid, "--remote", bareRemote("private")], root));
+    const invalidInit = capture(() =>
+      main(["shelf", "create", "private", "--path", invalid, "--remote", bareRemote("private")], root),
+    );
     assert.equal(invalidInit.result, 4);
     assert.equal(readFileSync(join(invalid, ".git"), "utf8"), "not Git metadata");
     assert.equal(registry().read().shelves.has("private"), false);
@@ -302,9 +378,10 @@ describe("Library commands", () => {
     const found = capture(() => main(["find", "--json"], root));
     assert.equal(found.result, 0);
     const entries = JSON.parse(found.output.join("\n")).entries as Array<{ shelf: string; id: string }>;
-    assert.deepEqual(entries.map((item) => `${item.shelf}/${item.id}`), [
-      "work/alpha-setup", "work/cache-concept", "work/fix-troubleshooting", "work/fresh-reference",
-    ]);
+    assert.deepEqual(
+      entries.map((item) => `${item.shelf}/${item.id}`),
+      ["work/alpha-setup", "work/cache-concept", "work/fix-troubleshooting", "work/fresh-reference"],
+    );
     assert.ok(entries.every((item) => !item.id.includes("/")));
     const line = capture(() => main(["list", "--status", "draft"], root));
     assert.ok(line.output.every((item) => item.startsWith("work/")));
@@ -321,12 +398,19 @@ describe("Library commands", () => {
     symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"));
     const otherDirectory = mkdtempSync(join(tmpdir(), "library-cwd-"));
     try {
-      const output = execFileSync(process.execPath, [realpathSync(join(root, "scripts/library.ts")), "find", "--json"], {
-        cwd: otherDirectory,
-        encoding: "utf8",
-      });
+      const output = execFileSync(
+        process.execPath,
+        [realpathSync(join(root, "scripts/library.ts")), "find", "--json"],
+        {
+          cwd: otherDirectory,
+          encoding: "utf8",
+        },
+      );
       const payload = JSON.parse(output);
-      assert.deepEqual(payload.entries.map((item: { id: string }) => item.id), ["alpha-setup", "cache-concept", "fix-troubleshooting", "fresh-reference"]);
+      assert.deepEqual(
+        payload.entries.map((item: { id: string }) => item.id),
+        ["alpha-setup", "cache-concept", "fix-troubleshooting", "fresh-reference"],
+      );
     } finally {
       rmSync(otherDirectory, { recursive: true, force: true });
     }
@@ -336,7 +420,13 @@ describe("Library commands", () => {
 /** Runs the CLI against the fixture and returns its exit code and output. */
 function runCli(args: string[], options: { environment?: LibraryEnvironment; stdin?: string | undefined } = {}) {
   const { result, output, errors } = capture(() =>
-    main(args, root, new Date("2026-03-31T12:00:00.000Z"), { readStdin: () => options.stdin ?? "" }, options.environment ?? environment()),
+    main(
+      args,
+      root,
+      new Date("2026-03-31T12:00:00.000Z"),
+      { readStdin: () => options.stdin ?? "" },
+      options.environment ?? environment(),
+    ),
   );
   return { exitCode: result, stdout: output.join("\n"), stderr: errors.join("\n") };
 }
@@ -345,7 +435,11 @@ describe("shelves inside the Library root", () => {
   test("shelf list flags only the inside shelf, warns once, and find and add still work on it", () => {
     const insidePath = join(root, "local/inside");
     registerShelf("inside", insidePath);
-    for (const [key, value] of [["user.name", "Test"], ["user.email", "test@example.invalid"], ["commit.gpgsign", "false"]]) {
+    for (const [key, value] of [
+      ["user.name", "Test"],
+      ["user.email", "test@example.invalid"],
+      ["commit.gpgsign", "false"],
+    ]) {
       execFileSync("git", ["-C", insidePath, "config", key, value]);
     }
     write("tags.toml", 'setup = "Installing tools."\n', insidePath);
@@ -364,7 +458,10 @@ describe("shelves inside the Library root", () => {
 
     const found = runCli(["find", "Inside", "--shelf", "inside", "--json"]);
     assert.equal(found.exitCode, 0);
-    assert.deepEqual(JSON.parse(found.stdout).entries.map((entry: { id: string }) => entry.id), ["inside-note"]);
+    assert.deepEqual(
+      JSON.parse(found.stdout).entries.map((entry: { id: string }) => entry.id),
+      ["inside-note"],
+    );
     const added = runCli(["add", "how-to", "inside-setup", "--shelf", "inside"], {
       stdin: entryMarkdown("how-to", "Inside Setup", { tags: ["setup"] }),
     });
@@ -375,7 +472,8 @@ describe("shelves inside the Library root", () => {
 
 describe("library command", () => {
   test("runs through a symbolic link from another folder like the script", () => {
-    for (const folder of ["bin", "scripts", "src"]) cpSync(join(REPO_ROOT, folder), join(root, folder), { recursive: true });
+    for (const folder of ["bin", "scripts", "src"])
+      cpSync(join(REPO_ROOT, folder), join(root, folder), { recursive: true });
     copyFileSync(join(REPO_ROOT, "package.json"), join(root, "package.json"));
     symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"));
     const linkFolder = join(temporary, "local-bin");
@@ -384,10 +482,19 @@ describe("library command", () => {
     const otherDirectory = join(temporary, "elsewhere");
     mkdirSync(otherDirectory);
 
-    const linked = execFileSync(join(linkFolder, "library"), ["shelf", "list", "--json"], { cwd: otherDirectory, encoding: "utf8" });
-    const script = execFileSync(process.execPath, ["scripts/library.ts", "shelf", "list", "--json"], { cwd: root, encoding: "utf8" });
+    const linked = execFileSync(join(linkFolder, "library"), ["shelf", "list", "--json"], {
+      cwd: otherDirectory,
+      encoding: "utf8",
+    });
+    const script = execFileSync(process.execPath, ["scripts/library.ts", "shelf", "list", "--json"], {
+      cwd: root,
+      encoding: "utf8",
+    });
     assert.equal(linked, script);
-    assert.deepEqual(JSON.parse(linked).shelves.map((shelf: { name: string }) => shelf.name), ["work"]);
+    assert.deepEqual(
+      JSON.parse(linked).shelves.map((shelf: { name: string }) => shelf.name),
+      ["work"],
+    );
     // main runs exactly once: one JSON document.
     assert.equal(linked.split("\n}\n").length, 2);
   });
@@ -395,8 +502,22 @@ describe("library command", () => {
 
 describe("typed errors", () => {
   const cases = [
-    { category: "usage", args: ["find", "--unknown"], code: "usage", message: "unknown option for find: --unknown", details: {}, exitCode: 1 },
-    { category: "not found", args: ["show", "missing-entry"], code: "entry-not-found", message: "unknown entry ID: missing-entry", details: { id: "missing-entry" }, exitCode: 2 },
+    {
+      category: "usage",
+      args: ["find", "--unknown"],
+      code: "usage",
+      message: "unknown option for find: --unknown",
+      details: {},
+      exitCode: 1,
+    },
+    {
+      category: "not found",
+      args: ["show", "missing-entry"],
+      code: "entry-not-found",
+      message: "unknown entry ID: missing-entry",
+      details: { id: "missing-entry" },
+      exitCode: 2,
+    },
     {
       category: "refused",
       args: ["approve", "old-spike"],
@@ -405,7 +526,15 @@ describe("typed errors", () => {
       details: { shelf: "work", id: "old-spike", errors: ["cannot approve work/old-spike: the entry is archived"] },
       exitCode: 3,
     },
-    { category: "external", args: ["shelf", "list"], code: "external", message: "the shelf registry is not valid JSON", details: {}, exitCode: 4, brokenRegistry: true },
+    {
+      category: "external",
+      args: ["shelf", "list"],
+      code: "external",
+      message: "the shelf registry is not valid JSON",
+      details: {},
+      exitCode: 4,
+      brokenRegistry: true,
+    },
   ];
 
   for (const item of cases) {
@@ -413,7 +542,9 @@ describe("typed errors", () => {
       if (item.brokenRegistry) writeFileSync(join(configFolder(), "shelves.json"), "{ not valid\n");
       const json = runCli([...item.args, "--json"]);
       assert.equal(json.exitCode, item.exitCode);
-      assert.deepEqual(JSON.parse(json.stdout), { error: { code: item.code, message: item.message, details: item.details } });
+      assert.deepEqual(JSON.parse(json.stdout), {
+        error: { code: item.code, message: item.message, details: item.details },
+      });
       assert.equal(json.stderr, "");
 
       const text = runCli(item.args);
@@ -511,7 +642,10 @@ describe("specific error codes", () => {
   /** Runs a command with --json and returns its exit code and error object. */
   function failure(args: string[], stdin?: string) {
     const { exitCode, stdout } = runCli([...args, "--json"], { stdin });
-    return { exitCode, error: (JSON.parse(stdout) as { error: { code: string; message: string; details: unknown } }).error };
+    return {
+      exitCode,
+      error: (JSON.parse(stdout) as { error: { code: string; message: string; details: unknown } }).error,
+    };
   }
 
   test("an unknown entry is entry-not-found with its ID when it is safe to show", () => {

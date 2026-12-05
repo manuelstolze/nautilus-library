@@ -9,10 +9,20 @@ import { ERROR_CODES } from "../src/domain/errors.ts";
 
 const PROJECT_ROOT = resolve(import.meta.dirname, "..");
 const SCRIPT = join(PROJECT_ROOT, "scripts", "library.ts");
-const SPECIFIC_CODES = ["entry-not-found", "shelf-not-found", "ambiguous-entry", "invalid-entry", "not-committed", "unsupported-runtime"];
+const SPECIFIC_CODES = [
+  "entry-not-found",
+  "shelf-not-found",
+  "ambiguous-entry",
+  "invalid-entry",
+  "not-committed",
+  "unsupported-runtime",
+];
 
 /** Runs the Library with a temporary config folder, so no test reads or writes the real shelf registry. */
-function run(args: string[], env: Record<string, string> = {}): { status: number | null; stdout: string; stderr: string } {
+function run(
+  args: string[],
+  env: Record<string, string> = {},
+): { status: number | null; stdout: string; stderr: string } {
   const config = mkdtempSync(join(tmpdir(), "library-describe-"));
   try {
     return spawnSync(process.execPath, [SCRIPT, ...args], {
@@ -28,10 +38,13 @@ function run(args: string[], env: Record<string, string> = {}): { status: number
 /** The command names that the help text lists; the `shelf` commands have two words. */
 function helpCommands(text: string): string[] {
   const lines = text.split("\n");
-  return lines.slice(lines.indexOf("Commands:") + 1).filter((line) => line.startsWith("  ")).map((line) => {
-    const words = line.trim().split(" ");
-    return words[0] === "shelf" ? `shelf ${words[1]}` : words[0];
-  });
+  return lines
+    .slice(lines.indexOf("Commands:") + 1)
+    .filter((line) => line.startsWith("  "))
+    .map((line) => {
+      const words = line.trim().split(" ");
+      return words[0] === "shelf" ? `shelf ${words[1]}` : words[0];
+    });
 }
 
 describe("describe", () => {
@@ -40,7 +53,9 @@ describe("describe", () => {
     assert.equal(help.status, 0, help.stderr);
     const described = run(["describe", "--json"]);
     assert.equal(described.status, 0, described.stderr);
-    const commands = (JSON.parse(described.stdout) as { commands: Array<{ name: string }> }).commands.map(({ name }) => name);
+    const commands = (JSON.parse(described.stdout) as { commands: Array<{ name: string }> }).commands.map(
+      ({ name }) => name,
+    );
     assert.deepEqual(commands, helpCommands(help.stdout));
     assert.ok(commands.includes("describe"));
   });
@@ -51,8 +66,15 @@ describe("describe", () => {
       errors: Array<{ code: string; category: string; exit_code: number; meaning: string }>;
     };
     assert.equal(description.module, "library");
-    assert.deepEqual(description.errors.map(({ code }) => code), Object.keys(ERROR_CODES));
-    for (const code of SPECIFIC_CODES) assert.ok(description.errors.some((error) => error.code === code), code);
+    assert.deepEqual(
+      description.errors.map(({ code }) => code),
+      Object.keys(ERROR_CODES),
+    );
+    for (const code of SPECIFIC_CODES)
+      assert.ok(
+        description.errors.some((error) => error.code === code),
+        code,
+      );
     for (const error of description.errors) {
       assert.equal(error.exit_code, { usage: 1, "not-found": 2, refused: 3, external: 4 }[error.category], error.code);
       assert.ok(error.meaning.length > 0, error.code);
@@ -67,11 +89,14 @@ describe("describe", () => {
   });
 
   test("lists the shelf commands, and neither init, shelves, nor a --default option", () => {
-    const commands = (JSON.parse(run(["describe", "--json"]).stdout) as {
-      commands: Array<{ name: string; options: { properties: Record<string, unknown>; required: string[] } }>;
-    }).commands;
+    const commands = (
+      JSON.parse(run(["describe", "--json"]).stdout) as {
+        commands: Array<{ name: string; options: { properties: Record<string, unknown>; required: string[] } }>;
+      }
+    ).commands;
     const names = commands.map(({ name }) => name);
-    for (const name of ["shelf list", "shelf create", "shelf clone", "shelf sync", "shelf remote"]) assert.ok(names.includes(name), name);
+    for (const name of ["shelf list", "shelf create", "shelf clone", "shelf sync", "shelf remote"])
+      assert.ok(names.includes(name), name);
     assert.equal(names.includes("init"), false);
     assert.equal(names.includes("shelves"), false);
     for (const command of commands) assert.equal("default" in command.options.properties, false, command.name);
@@ -139,12 +164,16 @@ describe("command table", () => {
   test("describe prints the table without the parsers", () => {
     const description = describeModule({ module: "library", version: "9.9.9" });
     assert.equal(description.version, "9.9.9");
-    assert.deepEqual(description.commands.map(({ name }) => name), COMMANDS.map(({ name }) => name));
+    assert.deepEqual(
+      description.commands.map(({ name }) => name),
+      COMMANDS.map(({ name }) => name),
+    );
     assert.ok(description.commands.every((command) => !("parse" in command)));
   });
 
   test("names each specific code of a caller-relevant case in at least one command", () => {
     const used = new Set(COMMANDS.flatMap(({ errors }) => errors));
-    for (const code of SPECIFIC_CODES.filter((code) => code !== "unsupported-runtime")) assert.ok(used.has(code as never), code);
+    for (const code of SPECIFIC_CODES.filter((code) => code !== "unsupported-runtime"))
+      assert.ok(used.has(code as never), code);
   });
 });

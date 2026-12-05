@@ -22,8 +22,10 @@ export function findEntries(
   },
 ): FindResult {
   const selection = loadShelves(environment, options.shelf, true, true);
-  if (selection.error) return { entries: [], warnings: [], error: selection.error, exitCode: exitCodeOf(selection.error.code) };
-  const entries = selection.shelves.flatMap(({ snapshot }) => snapshot.entries)
+  if (selection.error)
+    return { entries: [], warnings: [], error: selection.error, exitCode: exitCodeOf(selection.error.code) };
+  const entries = selection.shelves
+    .flatMap(({ snapshot }) => snapshot.entries)
     .filter((entry) => filterEntry(entry, { ...options, command: "find" }))
     .sort((a, b) => a.shelf.localeCompare(b.shelf) || a.id.localeCompare(b.id));
   return { entries, warnings: selection.warnings, exitCode: 0 };

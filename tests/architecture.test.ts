@@ -46,7 +46,8 @@ export function coreViolations(root: string, path: string, source: string): stri
       }
     }
   }
-  if (/\bimport\s*\(\s*[^"'\s)]/.test(source)) violations.push(`${label}: uses a dynamic import that is not a string literal`);
+  if (/\bimport\s*\(\s*[^"'\s)]/.test(source))
+    violations.push(`${label}: uses a dynamic import that is not a string literal`);
   if (/\brequire\s*\(\s*[^"'\s)]/.test(source)) violations.push(`${label}: uses require with a non-literal argument`);
   for (const word of ["console", "process", "fetch", "WebSocket", "XMLHttpRequest", "EventSource"]) {
     if (new RegExp(`\\b${word}\\b`).test(source)) violations.push(`${label}: uses ${word}`);
@@ -67,8 +68,14 @@ function importSpecifiers(source: string): string[] {
 export function boundaryViolations(root: string, path: string, source: string): string[] {
   const label = relative(root, path).split(sep).join("/");
   if (!label.startsWith("src/") || BOUNDARY_FILES.includes(label)) return [];
-  const starts = importSpecifiers(source).some((specifier) => specifier === "node:child_process" || specifier === "child_process");
-  return starts ? [`${label} imports node:child_process but is not a boundary file; inject a port instead, as ${BOUNDARY_SKILL} says`] : [];
+  const starts = importSpecifiers(source).some(
+    (specifier) => specifier === "node:child_process" || specifier === "child_process",
+  );
+  return starts
+    ? [
+        `${label} imports node:child_process but is not a boundary file; inject a port instead, as ${BOUNDARY_SKILL} says`,
+      ]
+    : [];
 }
 
 function typeScriptFiles(folder: string): string[] {
@@ -95,9 +102,17 @@ describe("architecture", () => {
       { path: domain, source: 'import { readFileSync } from "node:fs";\n', expected: '"node:fs"' },
       { path: domain, source: 'import { join } from "node:path";\n', expected: '"node:path"' },
       { path: domain, source: 'import { parse } from "smol-toml";\n', expected: '"smol-toml"' },
-      { path: commands, source: 'import { FileStore } from "../adapters/file-store.ts";\n', expected: '"../adapters/file-store.ts"' },
+      {
+        path: commands,
+        source: 'import { FileStore } from "../adapters/file-store.ts";\n',
+        expected: '"../adapters/file-store.ts"',
+      },
       { path: commands, source: 'import type { Stats } from "node:fs";\n', expected: '"node:fs"' },
-      { path: domain, source: 'import type { Ports } from "../commands/ports.ts";\n', expected: '"../commands/ports.ts"' },
+      {
+        path: domain,
+        source: 'import type { Ports } from "../commands/ports.ts";\n',
+        expected: '"../commands/ports.ts"',
+      },
       { path: domain, source: 'console.log("hello");\n', expected: "uses console" },
       { path: commands, source: "const home = process.env.HOME;\n", expected: "uses process" },
     ];
@@ -119,7 +134,11 @@ describe("architecture", () => {
 
   test("names the file and testing-boundaries when another src file imports node:child_process", () => {
     for (const specifier of ["node:child_process", "child_process"]) {
-      const violations = boundaryViolations(REPO_ROOT, join(REPO_ROOT, "src/adapters/file-store.ts"), `import { spawnSync } from "${specifier}";\n`);
+      const violations = boundaryViolations(
+        REPO_ROOT,
+        join(REPO_ROOT, "src/adapters/file-store.ts"),
+        `import { spawnSync } from "${specifier}";\n`,
+      );
       assert.equal(violations.length, 1);
       assert.match(violations[0], /^src\/adapters\/file-store\.ts imports node:child_process/);
       assert.match(violations[0], /testing-boundaries/);

@@ -1,5 +1,18 @@
 import { randomBytes } from "node:crypto";
-import { constants, copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseToml } from "smol-toml";
 import { TAGS_FILE, checkIdForm, entryFile, type Entry } from "../domain/entry.ts";
@@ -79,7 +92,10 @@ export class FileStore implements LibraryStore {
     const destinationForMatch = realPathOrOriginal(destination);
     const targetShelf = [...this.otherShelves]
       .filter(([, path]) => isInside(realPathOrOriginal(join(path, "entries")), destinationForMatch))
-      .sort((left, right) => realPathOrOriginal(join(right[1], "entries")).length - realPathOrOriginal(join(left[1], "entries")).length)[0];
+      .sort(
+        (left, right) =>
+          realPathOrOriginal(join(right[1], "entries")).length - realPathOrOriginal(join(left[1], "entries")).length,
+      )[0];
     if (targetShelf && targetShelf[0] !== this.shelfName) {
       return { insideEntries: false, exists: false, targetShelf: targetShelf[0] };
     }
@@ -188,9 +204,10 @@ export class FileStore implements LibraryStore {
       // Any write failure is reported as the command's error, naming an existing file.
       rmSync(temporary, { force: true });
       const exists = (error as { code?: string }).code === "EEXIST";
-      const target = relativeFile === TAGS_FILE
-        ? `tags for shelf ${this.shelfName}`
-        : `entry ${this.shelfName}/${basename(relativeFile, ".md")}`;
+      const target =
+        relativeFile === TAGS_FILE
+          ? `tags for shelf ${this.shelfName}`
+          : `entry ${this.shelfName}/${basename(relativeFile, ".md")}`;
       return { error: `could not write ${target}${exists ? ": the file already exists" : ""}` };
     }
   }

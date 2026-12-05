@@ -40,7 +40,10 @@ export function loadShelves(
     return { name, path, remote, adapters: environment.openShelf(name, path) };
   });
   const warnings = read
-    ? syncDueShelves(environment, opened.map(({ name, remote, adapters }) => ({ name, remote, git: adapters.git })))
+    ? syncDueShelves(
+        environment,
+        opened.map(({ name, remote, adapters }) => ({ name, remote, git: adapters.git })),
+      )
     : [];
   const shelves: LoadedShelf[] = [];
   for (const shelf of opened) {

@@ -17,18 +17,12 @@ const at = (path: string, remote: string | null = null) => ({ path, remote });
 
 describe("shelf registration rules", () => {
   test("accepts a new name and resolved path", () => {
-    assert.equal(
-      validateShelfRegistration("work", "/tmp/work", emptyRegistry(), externalPath),
-      undefined,
-    );
+    assert.equal(validateShelfRegistration("work", "/tmp/work", emptyRegistry(), externalPath), undefined);
   });
 
   test("allows registering the same name and path again", () => {
     const registry: ShelfRegistry = { shelves: new Map([["work", at("/tmp/work")]]) };
-    assert.equal(
-      validateShelfRegistration("work", "/tmp/work", registry, externalPath),
-      undefined,
-    );
+    assert.equal(validateShelfRegistration("work", "/tmp/work", registry, externalPath), undefined);
   });
 
   test("rejects invalid names, duplicate names, duplicate paths, and unsafe paths", () => {
@@ -38,18 +32,9 @@ describe("shelf registration rules", () => {
         ["private", at("/shelves/private")],
       ]),
     };
-    assert.match(
-      validateShelfRegistration("Work", "/shelves/new", registry, externalPath)!,
-      /lowercase kebab-case/,
-    );
-    assert.match(
-      validateShelfRegistration("work", "/shelves/other", registry, externalPath)!,
-      /already registered/,
-    );
-    assert.match(
-      validateShelfRegistration("new", "/shelves/private", registry, externalPath)!,
-      /already registered/,
-    );
+    assert.match(validateShelfRegistration("Work", "/shelves/new", registry, externalPath)!, /lowercase kebab-case/);
+    assert.match(validateShelfRegistration("work", "/shelves/other", registry, externalPath)!, /already registered/);
+    assert.match(validateShelfRegistration("new", "/shelves/private", registry, externalPath)!, /already registered/);
     assert.equal(
       validateShelfRegistration("new", "/library/local/x", emptyRegistry(), { insideLibrary: true }),
       "a shelf must not lie inside the Library root",
@@ -59,10 +44,13 @@ describe("shelf registration rules", () => {
   test("registers shelves with their remotes and has no default", () => {
     const first = registerShelf(emptyRegistry(), "work", "/shelves/work", "git@host:work.git");
     const second = registerShelf(first, "private", "/shelves/private", null);
-    assert.deepEqual([...second.shelves], [
-      ["work", at("/shelves/work", "git@host:work.git")],
-      ["private", at("/shelves/private")],
-    ]);
+    assert.deepEqual(
+      [...second.shelves],
+      [
+        ["work", at("/shelves/work", "git@host:work.git")],
+        ["private", at("/shelves/private")],
+      ],
+    );
     assert.equal("default" in second, false);
   });
 
@@ -70,7 +58,10 @@ describe("shelf registration rules", () => {
     const registry = registerShelf(emptyRegistry(), "private", "/shelves/private", null);
     const set = setShelfRemote(registry, "private", "git@host:private.git");
     assert.deepEqual(set.shelves.get("private"), at("/shelves/private", "git@host:private.git"));
-    assert.deepEqual(setShelfRemote(set, "private", "/srv/private.git").shelves.get("private")?.remote, "/srv/private.git");
+    assert.deepEqual(
+      setShelfRemote(set, "private", "/srv/private.git").shelves.get("private")?.remote,
+      "/srv/private.git",
+    );
     assert.equal(setShelfRemote(set, "unknown", "/srv/x.git"), set);
   });
 

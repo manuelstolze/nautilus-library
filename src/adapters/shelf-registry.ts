@@ -138,7 +138,9 @@ export class ShelfRegistryJson implements ShelfRegistryPort {
   }
 
   private write(registry: ShelfRegistry): void {
-    const shelves = Object.fromEntries([...registry.shelves].map(([name, { path, remote }]) => [name, { path, remote }]));
+    const shelves = Object.fromEntries(
+      [...registry.shelves].map(([name, { path, remote }]) => [name, { path, remote }]),
+    );
     const document = `${JSON.stringify({ version: FORMAT_VERSION, shelves }, null, 2)}\n`;
     if (existsSync(this.registryPath) && readFileSync(this.registryPath, "utf8") === document) return;
     writeFileAtomically(this.registryPath, document);
@@ -153,14 +155,21 @@ export class ShelfRegistryJson implements ShelfRegistryPort {
     } catch {
       throw new LibraryError("external", "the old shelf registry is invalid TOML");
     }
-    if (!isRecord(parsed) || (parsed.default !== undefined && typeof parsed.default !== "string") || !isRecord(parsed.shelves)) {
+    if (
+      !isRecord(parsed) ||
+      (parsed.default !== undefined && typeof parsed.default !== "string") ||
+      !isRecord(parsed.shelves)
+    ) {
       throw new LibraryError("external", "the old shelf registry must contain an optional default and a shelves table");
     }
     const shelves = new Map<string, string>();
     for (const [name, path] of Object.entries(parsed.shelves)) {
       if (!isShelfName(name)) throw new LibraryError("external", "the old shelf registry has an invalid shelf name");
       if (typeof path !== "string" || !isAbsolute(path)) {
-        throw new LibraryError("external", `the old shelf registry has an invalid path for shelf ${JSON.stringify(name)}`);
+        throw new LibraryError(
+          "external",
+          `the old shelf registry has an invalid path for shelf ${JSON.stringify(name)}`,
+        );
       }
       shelves.set(name, canonicalPath(path));
     }

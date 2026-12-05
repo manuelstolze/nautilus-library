@@ -64,7 +64,10 @@ export function libraryStoreContract(name: string, open: StoreFactory): void {
       const changed = `${ENTRY}\nChanged.\n`;
       assert.deepEqual(store.writeEntry("alpha", changed), {});
       const entries = store.load().entries;
-      assert.deepEqual(entries.map((entry) => [entry.shelf, entry.id, entry.raw]), [["work", "alpha", changed]]);
+      assert.deepEqual(
+        entries.map((entry) => [entry.shelf, entry.id, entry.raw]),
+        [["work", "alpha", changed]],
+      );
     });
 
     test("loads entries sorted by ID and reports their parse errors", () => {
@@ -72,9 +75,15 @@ export function libraryStoreContract(name: string, open: StoreFactory): void {
       store.writeEntry("beta", ENTRY);
       store.writeEntry("alpha", "no frontmatter\n");
       const snapshot = store.load();
-      assert.deepEqual(snapshot.entries.map((entry) => entry.id), ["alpha", "beta"]);
+      assert.deepEqual(
+        snapshot.entries.map((entry) => entry.id),
+        ["alpha", "beta"],
+      );
       assert.equal(entryOf(store, "beta").frontmatter.type, "concept");
-      assert.ok(snapshot.loadErrors.some((error) => error.includes("alpha")), JSON.stringify(snapshot.loadErrors));
+      assert.ok(
+        snapshot.loadErrors.some((error) => error.includes("alpha")),
+        JSON.stringify(snapshot.loadErrors),
+      );
     });
 
     test("writes tags and reports invalid TOML on read and load", () => {

@@ -12,7 +12,14 @@ export function setShelfRemote(environment: LibraryEnvironment, options: { name:
   const registration = registry.shelves.get(options.name);
   if (!registration) {
     const error = unknownShelf(options.name, [...registry.shelves.keys()]);
-    return { shelf: options.name, created: [], alreadyRegistered: false, warnings: [], error, exitCode: exitCodeOf(error.code) };
+    return {
+      shelf: options.name,
+      created: [],
+      alreadyRegistered: false,
+      warnings: [],
+      error,
+      exitCode: exitCodeOf(error.code),
+    };
   }
   const { git } = environment.openShelf(options.name, registration.path);
   if (!git.isRepository()) {

@@ -35,9 +35,11 @@ type FixtureOptions = {
 };
 
 const GOLDEN_PATH = new URL("./golden/outputs.json", import.meta.url);
-const NEW_ENTRY = "---\ntype: how-to\nsummary: Set up Node.\nstatus: draft\ntags: setup\n---\n\n# Set up Node\n\n## Goal\nNode runs.\n\n## Prerequisites\nNone.\n\n## Steps\nInstall it.\n\n## Check\nRun it.\n";
+const NEW_ENTRY =
+  "---\ntype: how-to\nsummary: Set up Node.\nstatus: draft\ntags: setup\n---\n\n# Set up Node\n\n## Goal\nNode runs.\n\n## Prerequisites\nNone.\n\n## Steps\nInstall it.\n\n## Check\nRun it.\n";
 const RETYPED_BODY = "# Caching fails\n\n## Symptom\nStale data.\n\n## Cause\nNo expiry.\n\n## Fix\nSet an expiry.\n";
-const MEETING_BODY = "# Caching sync\n\n## Topics\nExpiry.\n\n## Decisions\nExpire after a day.\n\n## Actions\nSet the expiry.\n";
+const MEETING_BODY =
+  "# Caching sync\n\n## Topics\nExpiry.\n\n## Decisions\nExpire after a day.\n\n## Actions\nSet the expiry.\n";
 const REFERENCE_BODY = "# Jane Doe facts\n\n## Facts\nLead.\n\n## Source\nChat.\n";
 const CASES: Case[] = [
   { name: "find-all-shelves", args: ["find"] },
@@ -71,13 +73,36 @@ const CASES: Case[] = [
   { name: "shelf-list", args: ["shelf", "list"], showsPaths: true },
   { name: "shelf-list-empty", args: ["shelf", "list"], fixture: { noShelves: true }, showsPaths: true },
   { name: "shelf-list-inside-root", args: ["shelf", "list"], fixture: { insideShelf: true }, showsPaths: true },
-  { name: "shelf-list-without-remote", args: ["shelf", "list"], fixture: { privateWithoutRemote: true }, showsPaths: true },
-  { name: "shelf-create-from-scratch", args: ["shelf", "create", "work", "--path", "$SHELVES/work", "--remote", "$REMOTES/work.git"], fixture: { noShelves: true } },
-  { name: "shelf-create-already-registered", args: ["shelf", "create", "work", "--path", "$SHELVES/work", "--remote", "$REMOTES/work.git"] },
-  { name: "shelf-create-missing-starter-tags", args: ["shelf", "create", "work", "--path", "$SHELVES/work", "--remote", "$REMOTES/work.git"], fixture: { noShelves: true, noStarterTags: true } },
+  {
+    name: "shelf-list-without-remote",
+    args: ["shelf", "list"],
+    fixture: { privateWithoutRemote: true },
+    showsPaths: true,
+  },
+  {
+    name: "shelf-create-from-scratch",
+    args: ["shelf", "create", "work", "--path", "$SHELVES/work", "--remote", "$REMOTES/work.git"],
+    fixture: { noShelves: true },
+  },
+  {
+    name: "shelf-create-already-registered",
+    args: ["shelf", "create", "work", "--path", "$SHELVES/work", "--remote", "$REMOTES/work.git"],
+  },
+  {
+    name: "shelf-create-missing-starter-tags",
+    args: ["shelf", "create", "work", "--path", "$SHELVES/work", "--remote", "$REMOTES/work.git"],
+    fixture: { noShelves: true, noStarterTags: true },
+  },
   { name: "shelf-clone", args: ["shelf", "clone", "copy", "--path", "$SHELVES/copy", "--remote", "$REMOTES/work.git"] },
-  { name: "shelf-clone-not-empty", args: ["shelf", "clone", "copy", "--path", "$SHELVES", "--remote", "$REMOTES/work.git"] },
-  { name: "shelf-remote", args: ["shelf", "remote", "private", "$REMOTES/private.git"], fixture: { privateWithoutRemote: true } },
+  {
+    name: "shelf-clone-not-empty",
+    args: ["shelf", "clone", "copy", "--path", "$SHELVES", "--remote", "$REMOTES/work.git"],
+  },
+  {
+    name: "shelf-remote",
+    args: ["shelf", "remote", "private", "$REMOTES/private.git"],
+    fixture: { privateWithoutRemote: true },
+  },
   { name: "shelf-remote-unknown", args: ["shelf", "remote", "other", "$REMOTES/other.git"] },
   { name: "shelf-sync", args: ["shelf", "sync"], fixture: { privateWithoutRemote: true } },
   { name: "shelf-sync-one", args: ["shelf", "sync", "work"] },
@@ -92,12 +117,24 @@ const CASES: Case[] = [
   { name: "usage-unknown-option", args: ["find", "--unknown"] },
   { name: "add-entry", args: ["add", "how-to", "node-setup", "--shelf", "work"], stdin: NEW_ENTRY },
   { name: "add-without-shelf", args: ["add", "how-to", "node-setup"], stdin: NEW_ENTRY },
-  { name: "add-origin-agent", args: ["add", "how-to", "agent-note", "--shelf", "work", "--origin", "agent"], stdin: NEW_ENTRY },
-  { name: "add-invalid-origin", args: ["add", "how-to", "agent-note", "--shelf", "work", "--origin", "owner"], stdin: NEW_ENTRY },
+  {
+    name: "add-origin-agent",
+    args: ["add", "how-to", "agent-note", "--shelf", "work", "--origin", "agent"],
+    stdin: NEW_ENTRY,
+  },
+  {
+    name: "add-invalid-origin",
+    args: ["add", "how-to", "agent-note", "--shelf", "work", "--origin", "owner"],
+    stdin: NEW_ENTRY,
+  },
   { name: "add-duplicate", args: ["add", "how-to", "cache-concept", "--shelf", "work"], stdin: NEW_ENTRY },
   { name: "add-empty-stdin", args: ["add", "how-to", "node-setup", "--shelf", "work"], stdin: "" },
   { name: "edit-section", args: ["edit", "work/alpha-setup", "--section", "Goal"], stdin: "A new goal.\n" },
-  { name: "edit-small-fix", args: ["edit", "work/alpha-setup", "--section", "Goal", "--small-fix"], stdin: "A fixed goal.\n" },
+  {
+    name: "edit-small-fix",
+    args: ["edit", "work/alpha-setup", "--section", "Goal", "--small-fix"],
+    stdin: "A fixed goal.\n",
+  },
   { name: "edit-archived", args: ["edit", "old-spike", "--section", "Answer"], stdin: "New answer.\n" },
   { name: "edit-ambiguous", args: ["edit", "alpha-setup", "--section", "Goal"], stdin: "A new goal.\n" },
   { name: "retype-entry", args: ["retype", "cache-concept", "troubleshooting"], stdin: RETYPED_BODY },
@@ -105,23 +142,44 @@ const CASES: Case[] = [
   { name: "approve-entry", args: ["approve", "fix-troubleshooting"] },
   { name: "approve-archived", args: ["approve", "old-spike"] },
   { name: "archive-entry", args: ["archive", "fix-troubleshooting", "--replaced-by", "fresh-reference"] },
-  { name: "archive-foreign-replacement", args: ["archive", "fix-troubleshooting", "--replaced-by", "private/private-entry"] },
+  {
+    name: "archive-foreign-replacement",
+    args: ["archive", "fix-troubleshooting", "--replaced-by", "private/private-entry"],
+  },
   { name: "tag-add", args: ["tag", "add", "billing", "Billing and invoices.", "--shelf", "work"] },
   { name: "tag-add-without-shelf", args: ["tag", "add", "billing", "Billing and invoices."] },
   { name: "tag-add-duplicate", args: ["tag", "add", "setup", "Again.", "--shelf", "work"] },
   { name: "usage-add-missing-id", args: ["add", "how-to"] },
   { name: "new-types-find-contact", args: ["find", "--contact", "jane-doe"], fixture: { newTypes: true } },
-  { name: "new-types-find-contact-shelf", args: ["find", "--contact", "jane-doe", "--shelf", "private"], fixture: { newTypes: true } },
+  {
+    name: "new-types-find-contact-shelf",
+    args: ["find", "--contact", "jane-doe", "--shelf", "private"],
+    fixture: { newTypes: true },
+  },
   { name: "new-types-find-type", args: ["find", "--type", "snippet"], fixture: { newTypes: true } },
   { name: "new-types-list", args: ["list", "--shelf", "work"], fixture: { newTypes: true } },
   { name: "new-types-list-stale", args: ["list", "--stale"], fixture: { newTypes: true } },
   { name: "new-types-show-meeting", args: ["show", "work/platform-sync"], fixture: { newTypes: true } },
   { name: "new-types-show-contact", args: ["show", "work/jane-doe"], fixture: { newTypes: true } },
-  { name: "new-types-show-snippet-code", args: ["show", "list-ports", "--section", "Code"], fixture: { newTypes: true } },
+  {
+    name: "new-types-show-snippet-code",
+    args: ["show", "list-ports", "--section", "Code"],
+    fixture: { newTypes: true },
+  },
   { name: "new-types-check", args: ["check"], fixture: { newTypes: true } },
   { name: "new-types-check-errors", args: ["check"], fixture: { newTypes: true, newTypeErrors: true } },
-  { name: "new-types-retype-meeting", args: ["retype", "cache-concept", "meeting", "--date", "2026-03-30"], stdin: MEETING_BODY, fixture: { newTypes: true } },
-  { name: "new-types-retype-named-contact", args: ["retype", "work/jane-doe", "reference"], stdin: REFERENCE_BODY, fixture: { newTypes: true } },
+  {
+    name: "new-types-retype-meeting",
+    args: ["retype", "cache-concept", "meeting", "--date", "2026-03-30"],
+    stdin: MEETING_BODY,
+    fixture: { newTypes: true },
+  },
+  {
+    name: "new-types-retype-named-contact",
+    args: ["retype", "work/jane-doe", "reference"],
+    stdin: REFERENCE_BODY,
+    fixture: { newTypes: true },
+  },
 ];
 
 let temporary: string;
@@ -141,7 +199,12 @@ const sectionsByType: Record<string, string[]> = {
 };
 const CODE_FENCE = "## Code\n```bash\nss -tlnp\n```";
 
-function entry(type: string, title: string, fields: Record<string, string | string[]> = {}, sections: string[] = []): string {
+function entry(
+  type: string,
+  title: string,
+  fields: Record<string, string | string[]> = {},
+  sections: string[] = [],
+): string {
   const metadata: Record<string, string | string[]> = {
     type,
     summary: `${title} summary.`,
@@ -171,11 +234,17 @@ function bareRemote(name: string): string {
 /** Registers a Git shelf and sets its remote as origin, or registers it without a remote. */
 function registerShelf(registry: ShelfRegistryJson, name: string, path: string, withRemote = true): void {
   const remote = withRemote ? bareRemote(name) : null;
-  if (remote !== null && existsSync(join(path, ".git"))) execFileSync("git", ["-C", path, "remote", "add", "origin", remote]);
+  if (remote !== null && existsSync(join(path, ".git")))
+    execFileSync("git", ["-C", path, "remote", "add", "origin", remote]);
   assert.deepEqual(registry.register(name, path, remote), {});
 }
 
-function makeFixture(options: FixtureOptions = {}): { root: string; shelves: string; remotes: string; shelfPaths: string[] } {
+function makeFixture(options: FixtureOptions = {}): {
+  root: string;
+  shelves: string;
+  remotes: string;
+  shelfPaths: string[];
+} {
   temporary = realpathSync(mkdtempSync(join(tmpdir(), "library-golden-")));
   process.env.XDG_CONFIG_HOME = join(temporary, "config");
   const root = join(temporary, "library");
@@ -183,7 +252,12 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelves: str
   const remotes = join(temporary, "remotes");
   mkdirSync(remotes);
   const shelfPaths: string[] = [];
-  if (!options.noStarterTags) write(root, "templates/tags.toml", 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
+  if (!options.noStarterTags)
+    write(
+      root,
+      "templates/tags.toml",
+      'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n',
+    );
   if (options.noShelves) {
     bareRemote("work");
     return { root, shelves, remotes, shelfPaths };
@@ -193,62 +267,135 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelves: str
   shelfPaths.push(workPath);
   mkdirSync(workPath, { recursive: true });
   execFileSync("git", ["init", "--quiet", workPath]);
-  for (const [key, value] of [["user.name", "Test"], ["user.email", "test@example.invalid"], ["commit.gpgsign", "false"]]) {
+  for (const [key, value] of [
+    ["user.name", "Test"],
+    ["user.email", "test@example.invalid"],
+    ["commit.gpgsign", "false"],
+  ]) {
     execFileSync("git", ["-C", workPath, "config", key, value]);
   }
   const registry = new ShelfRegistryJson(root, configFolder());
   registerShelf(registry, "work", workPath);
-  write(shelves, "work/tags.toml", options.errors ? "not valid TOML = [\n" : 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
+  write(
+    shelves,
+    "work/tags.toml",
+    options.errors
+      ? "not valid TOML = [\n"
+      : 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n',
+  );
   const workEntries: Array<[string, string]> = [
-    ["alpha-setup", entry("how-to", "Install Widget", {
-      status: "approved", reviewed: "2025-09-14", systems: ["platform"], repositories: ["client-lib"],
-      externals: ["identity-provider"], tags: ["setup", "auth"],
-    }, sectionsByType["how-to"]).replace(
-      "## Check\nContent for Check.",
-      "## Check\n[Existing](fresh-reference.md) [Nested](subfolder/note.md)",
-    )],
+    [
+      "alpha-setup",
+      entry(
+        "how-to",
+        "Install Widget",
+        {
+          status: "approved",
+          reviewed: "2025-09-14",
+          systems: ["platform"],
+          repositories: ["client-lib"],
+          externals: ["identity-provider"],
+          tags: ["setup", "auth"],
+        },
+        sectionsByType["how-to"],
+      ).replace("## Check\nContent for Check.", "## Check\n[Existing](fresh-reference.md) [Nested](subfolder/note.md)"),
+    ],
     ["cache-concept", entry("concept", "Understand Caching", { tags: ["caching"] }, sectionsByType.concept)],
-    ["fresh-reference", entry("reference", "Fresh Reference", { status: "approved", reviewed: "2025-11-30" }, sectionsByType.reference)],
+    [
+      "fresh-reference",
+      entry("reference", "Fresh Reference", { status: "approved", reviewed: "2025-11-30" }, sectionsByType.reference),
+    ],
     ["old-spike", entry("spike", "Old Spike", { status: "archived" }, sectionsByType.spike)],
-    ["replaced-spike", entry("spike", "Replaced Spike", { status: "archived", "replaced-by": "fresh-reference" }, sectionsByType.spike)],
+    [
+      "replaced-spike",
+      entry("spike", "Replaced Spike", { status: "archived", "replaced-by": "fresh-reference" }, sectionsByType.spike),
+    ],
     ["fix-troubleshooting", entry("troubleshooting", "Fix a Problem", {}, sectionsByType.troubleshooting)],
   ];
   if (options.newTypes) {
     workEntries.push(
-      ["jane-doe", entry("contact", "Jane Doe", { status: "approved", reviewed: "2025-01-10" }, sectionsByType.contact)],
-      ["platform-sync", entry("meeting", "Platform Sync", {
-        status: "approved", reviewed: "2025-01-10", date: "2025-01-09", contacts: ["jane-doe"], attendees: ["Erika Muster"],
-      }, sectionsByType.meeting)],
-      ["list-ports", entry("snippet", "List Open Ports", { contacts: ["jane-doe"] }, sectionsByType.snippet)
-        .replace("## Code\nContent for Code.", CODE_FENCE)],
-      ["login-fails", entry("troubleshooting", "Login Fails", { contacts: ["jane-doe"] }, sectionsByType.troubleshooting)],
+      [
+        "jane-doe",
+        entry("contact", "Jane Doe", { status: "approved", reviewed: "2025-01-10" }, sectionsByType.contact),
+      ],
+      [
+        "platform-sync",
+        entry(
+          "meeting",
+          "Platform Sync",
+          {
+            status: "approved",
+            reviewed: "2025-01-10",
+            date: "2025-01-09",
+            contacts: ["jane-doe"],
+            attendees: ["Erika Muster"],
+          },
+          sectionsByType.meeting,
+        ),
+      ],
+      [
+        "list-ports",
+        entry("snippet", "List Open Ports", { contacts: ["jane-doe"] }, sectionsByType.snippet).replace(
+          "## Code\nContent for Code.",
+          CODE_FENCE,
+        ),
+      ],
+      [
+        "login-fails",
+        entry("troubleshooting", "Login Fails", { contacts: ["jane-doe"] }, sectionsByType.troubleshooting),
+      ],
     );
   }
   if (options.metadata) {
     workEntries.push(
-      ["agent-old", entry("reference", "Agent Old", { created: "2026-03-20", origin: "agent" }, sectionsByType.reference)],
-      ["agent-new", entry("reference", "Agent New", { created: "2026-03-30", origin: "agent" }, sectionsByType.reference)],
+      [
+        "agent-old",
+        entry("reference", "Agent Old", { created: "2026-03-20", origin: "agent" }, sectionsByType.reference),
+      ],
+      [
+        "agent-new",
+        entry("reference", "Agent New", { created: "2026-03-30", origin: "agent" }, sectionsByType.reference),
+      ],
       ["dated-draft", entry("reference", "Dated Draft", { created: "2026-03-25" }, sectionsByType.reference)],
     );
   }
   if (options.newTypeErrors) {
     workEntries.push(
-      ["dated-how-to", entry("how-to", "Dated How-to", { date: "2026-11-16", attendees: ["Erika Muster"] }, sectionsByType["how-to"])],
+      [
+        "dated-how-to",
+        entry("how-to", "Dated How-to", { date: "2026-11-16", attendees: ["Erika Muster"] }, sectionsByType["how-to"]),
+      ],
       ["undated-meeting", entry("meeting", "Undated Meeting", {}, sectionsByType.meeting)],
       ["dotted-meeting", entry("meeting", "Dotted Meeting", { date: "16.11.2026" }, sectionsByType.meeting)],
       ["unfenced-snippet", entry("snippet", "Unfenced Snippet", {}, sectionsByType.snippet)],
-      ["bad-contacts", entry("reference", "Bad Contacts", {
-        contacts: ["Jane Doe", "nobody", "fresh-reference", "private-contact"],
-      }, sectionsByType.reference)],
+      [
+        "bad-contacts",
+        entry(
+          "reference",
+          "Bad Contacts",
+          {
+            contacts: ["Jane Doe", "nobody", "fresh-reference", "private-contact"],
+          },
+          sectionsByType.reference,
+        ),
+      ],
     );
   }
   for (const [id, content] of workEntries) write(shelves, `work/entries/${id}.md`, content);
   write(shelves, "work/entries/subfolder/note.md", "A relative link target in a subfolder.\n");
   if (options.longEntry) {
-    write(shelves, "work/entries/long-reference.md", `${entry("reference", "Long Reference", {}, sectionsByType.reference)}${"Extra line.\n".repeat(160)}`);
+    write(
+      shelves,
+      "work/entries/long-reference.md",
+      `${entry("reference", "Long Reference", {}, sectionsByType.reference)}${"Extra line.\n".repeat(160)}`,
+    );
   }
   if (options.errors) {
-    write(shelves, "work/entries/broken-fields.md", "---\ntype: concept\ntype: reference\nstatus: paused\nextra: value\n---\n\n## Unknown\nText.\n");
+    write(
+      shelves,
+      "work/entries/broken-fields.md",
+      "---\ntype: concept\ntype: reference\nstatus: paused\nextra: value\n---\n\n## Unknown\nText.\n",
+    );
     write(shelves, "work/entries/Bad_ID.md", entry("invalid", "Bad ID", { summary: "", tags: ["undefined"] }));
     write(shelves, "work/entries/notes.txt", "not a Markdown entry\n");
     write(shelves, "work/entries/missing-frontmatter.md", "# Missing frontmatter\n");
@@ -260,19 +407,51 @@ function makeFixture(options: FixtureOptions = {}): { root: string; shelves: str
     mkdirSync(privatePath, { recursive: true });
     if (!options.notGitPrivate) execFileSync("git", ["init", "--quiet", privatePath]);
     write(shelves, "private/tags.toml", 'private = "Private knowledge."\n');
-    write(shelves, "private/entries/alpha-setup.md", entry("reference", "Private Install Widget", {}, sectionsByType.reference));
-    write(shelves, "private/entries/private-entry.md", entry("reference", "Private Entry", {}, sectionsByType.reference));
+    write(
+      shelves,
+      "private/entries/alpha-setup.md",
+      entry("reference", "Private Install Widget", {}, sectionsByType.reference),
+    );
+    write(
+      shelves,
+      "private/entries/private-entry.md",
+      entry("reference", "Private Entry", {}, sectionsByType.reference),
+    );
     if (options.metadata) {
-      write(shelves, "private/entries/agent-tie.md", entry("reference", "Agent Tie", {
-        created: "2026-03-20", origin: "agent",
-      }, sectionsByType.reference));
+      write(
+        shelves,
+        "private/entries/agent-tie.md",
+        entry(
+          "reference",
+          "Agent Tie",
+          {
+            created: "2026-03-20",
+            origin: "agent",
+          },
+          sectionsByType.reference,
+        ),
+      );
     }
     if (options.newTypes) {
       write(shelves, "private/entries/jane-doe.md", entry("contact", "Jane Doe", {}, sectionsByType.contact));
-      write(shelves, "private/entries/private-contact.md", entry("contact", "Private Contact", {}, sectionsByType.contact));
-      write(shelves, "private/entries/one-on-one.md", entry("meeting", "One-on-one", {
-        date: "2026-03-02", contacts: ["jane-doe"],
-      }, sectionsByType.meeting));
+      write(
+        shelves,
+        "private/entries/private-contact.md",
+        entry("contact", "Private Contact", {}, sectionsByType.contact),
+      );
+      write(
+        shelves,
+        "private/entries/one-on-one.md",
+        entry(
+          "meeting",
+          "One-on-one",
+          {
+            date: "2026-03-02",
+            contacts: ["jane-doe"],
+          },
+          sectionsByType.meeting,
+        ),
+      );
     }
   }
   registerShelf(registry, "private", privatePath, !options.privateWithoutRemote);
@@ -307,7 +486,8 @@ function capture(root: string, shelfPaths: string[], args: string[], stdin = "",
     }
     const output = [...stdout, ...stderr].join("\n");
     assert.equal(output.includes(root), false, `command output contains the Library root: ${output}`);
-    for (const path of shelfPaths) assert.equal(output.includes(path), false, `command output contains a shelf path: ${output}`);
+    for (const path of shelfPaths)
+      assert.equal(output.includes(path), false, `command output contains a shelf path: ${output}`);
     return { exitCode, stdout, stderr };
   } finally {
     console.log = originalLog;
@@ -322,7 +502,13 @@ test("matches command output without exposing Library or shelf paths", () => {
       const { root, shelves, remotes, shelfPaths } = makeFixture(item.fixture);
       const given = item.args.map((arg) => arg.replace("$SHELVES", shelves).replace("$REMOTES", remotes));
       const args = json ? [...given, "--json"] : given;
-      actual[`${item.name}:${json ? "json" : "text"}`] = capture(root, [shelves, ...shelfPaths], args, item.stdin, item.showsPaths && !json);
+      actual[`${item.name}:${json ? "json" : "text"}`] = capture(
+        root,
+        [shelves, ...shelfPaths],
+        args,
+        item.stdin,
+        item.showsPaths && !json,
+      );
     }
   }
 
@@ -336,6 +522,10 @@ test("matches command output without exposing Library or shelf paths", () => {
   for (const [name, result] of Object.entries(actual)) {
     if (!name.startsWith("shelf-list")) continue;
     if (name.endsWith(":json")) assert.equal(result.stdout.join("\n").includes('"path"'), false, name);
-    else if (result.stdout.length) assert.ok(result.stdout.every((line) => line.includes(" · <tmp>/")), name);
+    else if (result.stdout.length)
+      assert.ok(
+        result.stdout.every((line) => line.includes(" · <tmp>/")),
+        name,
+      );
   }
 });

@@ -23,7 +23,8 @@ export type ShelfListResult = { shelves: ShelfInfo[]; warnings: string[]; error?
 /** Lists every registered shelf. As a read, it syncs the shelves that are due first. */
 export function listShelves(environment: LibraryEnvironment): ShelfListResult {
   const selection = loadShelves(environment, undefined, false, true);
-  if (selection.error) return { shelves: [], warnings: [], error: selection.error, exitCode: exitCodeOf(selection.error.code) };
+  if (selection.error)
+    return { shelves: [], warnings: [], error: selection.error, exitCode: exitCodeOf(selection.error.code) };
   const shelves = selection.shelves.map(({ name, path, remote, snapshot }): ShelfInfo => ({
     name,
     path,

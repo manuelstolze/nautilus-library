@@ -29,7 +29,14 @@ function relativeLinks(body: string): string[] {
     } else {
       target = target.split(/\s+/, 1)[0];
     }
-    if (!target || target.startsWith("#") || target.startsWith("/") || target.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+    if (
+      !target ||
+      target.startsWith("#") ||
+      target.startsWith("/") ||
+      target.startsWith("//") ||
+      /^[a-z][a-z0-9+.-]*:/i.test(target)
+    )
+      continue;
     if (!target.split(/[?#]/, 1)[0].endsWith(".md")) continue;
     targets.push(target);
   }
@@ -143,7 +150,9 @@ export function validateEntry(entry: Entry, context: ShelfContext): CheckResult 
     checkIdForm(label, "contact ID", id, errors);
     if (errors.length > before) continue;
     if (!context.entryTypes.has(id)) {
-      errors.push(`${label}: contact ${JSON.stringify(id)} does not name an entry on shelf ${JSON.stringify(context.shelf)}`);
+      errors.push(
+        `${label}: contact ${JSON.stringify(id)} does not name an entry on shelf ${JSON.stringify(context.shelf)}`,
+      );
     } else if (context.entryTypes.get(id) !== "contact") {
       const kind = context.entryTypes.get(id) ?? "untyped";
       errors.push(`${label}: contact ${JSON.stringify(id)} is a ${kind} entry, not a contact`);

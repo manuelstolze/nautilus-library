@@ -69,15 +69,20 @@ export function syncIntervalFrom(env: NodeJS.ProcessEnv = process.env): number {
   const value = env[SYNC_INTERVAL_VARIABLE];
   if (value === undefined || value === "") return DEFAULT_SYNC_INTERVAL_MS;
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
-    throw new LibraryError("usage", `${SYNC_INTERVAL_VARIABLE} must be a whole number of milliseconds, or 0 to sync on every read`);
+    throw new LibraryError(
+      "usage",
+      `${SYNC_INTERVAL_VARIABLE} must be a whole number of milliseconds, or 0 to sync on every read`,
+    );
   }
   return Number(value);
 }
 
 /** The warning after the registry of Library 1.x was copied to the new one. */
 export function migrationWarning(location: string): string {
-  return `moved the shelf registry from local/shelves.toml to ${location}; the old file is no longer read. ` +
-    "Every shelf is there without a remote and there is no default shelf: add a remote with `library shelf remote <name> <url>`, and name the shelf of a new entry with --shelf";
+  return (
+    `moved the shelf registry from local/shelves.toml to ${location}; the old file is no longer read. ` +
+    "Every shelf is there without a remote and there is no default shelf: add a remote with `library shelf remote <name> <url>`, and name the shelf of a new entry with --shelf"
+  );
 }
 
 /** What the environment sets for one run of the Library. */
@@ -92,7 +97,10 @@ export type EnvironmentOptions = {
 };
 
 /** Wires the shelf registry, the sync state, the clock, the stores, and Git for the Library at `root`. */
-export function libraryEnvironment(root: string, options: EnvironmentOptions = {}): LibraryEnvironment & { registry: ShelfRegistryJson } {
+export function libraryEnvironment(
+  root: string,
+  options: EnvironmentOptions = {},
+): LibraryEnvironment & { registry: ShelfRegistryJson } {
   const folder = options.configFolder ?? configFolder();
   const registry = new ShelfRegistryJson(root, folder, options.cwd ?? process.cwd());
   return {
@@ -137,54 +145,79 @@ export function main(
     if (options.command === "shelf list") return renderShelfList(listShelves(environment), options.json);
     if (options.command === "shelf create" || options.command === "shelf clone") {
       const shelfOptions = { name: options.name!, path: options.path!, remote: options.remote! };
-      const result = options.command === "shelf create" ? createShelf(environment, shelfOptions) : cloneShelf(environment, shelfOptions);
+      const result =
+        options.command === "shelf create"
+          ? createShelf(environment, shelfOptions)
+          : cloneShelf(environment, shelfOptions);
       return renderShelfResult(options.command, result, options.json);
     }
     if (options.command === "shelf remote") {
-      return renderShelfResult(options.command, setShelfRemote(environment, { name: options.name!, url: options.remote! }), options.json);
+      return renderShelfResult(
+        options.command,
+        setShelfRemote(environment, { name: options.name!, url: options.remote! }),
+        options.json,
+      );
     }
-    if (options.command === "shelf sync") return renderShelfSync(syncShelves(environment, { name: options.name }), options.json);
-    if (options.command === "check") return renderCheck(checkLibrary(environment, { shelf: options.shelf }), options.json);
+    if (options.command === "shelf sync")
+      return renderShelfSync(syncShelves(environment, { name: options.name }), options.json);
+    if (options.command === "check")
+      return renderCheck(checkLibrary(environment, { shelf: options.shelf }), options.json);
     if (options.command === "find") return renderFind(findEntries(environment, options), options.json);
     if (options.command === "list") return renderList(listEntries(environment, options, referenceDate), options.json);
     const shelf = options.shelf;
     if (options.command === "add") {
-      return renderWrite(addEntry(environment, input, {
-        type: options.type as EntryType,
-        id: options.id!,
-        shelf,
-        created: referenceDate.toISOString().slice(0, 10),
-        origin: options.origin,
-      }), options.json);
+      return renderWrite(
+        addEntry(environment, input, {
+          type: options.type as EntryType,
+          id: options.id!,
+          shelf,
+          created: referenceDate.toISOString().slice(0, 10),
+          origin: options.origin,
+        }),
+        options.json,
+      );
     }
     if (options.command === "edit") {
-      return renderWrite(editEntry(environment, input, {
-        id: options.id!,
-        shelf,
-        section: options.section,
-        smallFix: options.smallFix,
-      }), options.json);
+      return renderWrite(
+        editEntry(environment, input, {
+          id: options.id!,
+          shelf,
+          section: options.section,
+          smallFix: options.smallFix,
+        }),
+        options.json,
+      );
     }
     if (options.command === "retype") {
-      return renderWrite(retypeEntry(environment, input, {
-        id: options.id!,
-        type: options.type as EntryType,
-        date: options.date,
-        shelf,
-      }), options.json);
+      return renderWrite(
+        retypeEntry(environment, input, {
+          id: options.id!,
+          type: options.type as EntryType,
+          date: options.date,
+          shelf,
+        }),
+        options.json,
+      );
     }
-    if (options.command === "approve") return renderWrite(approveEntry(environment, { id: options.id!, shelf }, referenceDate), options.json);
+    if (options.command === "approve")
+      return renderWrite(approveEntry(environment, { id: options.id!, shelf }, referenceDate), options.json);
     if (options.command === "archive") {
-      return renderWrite(archiveEntry(environment, { id: options.id!, shelf, replacedBy: options.replacedBy }), options.json);
+      return renderWrite(
+        archiveEntry(environment, { id: options.id!, shelf, replacedBy: options.replacedBy }),
+        options.json,
+      );
     }
     if (options.command === "tag") {
       return renderWrite(addTag(environment, { name: options.name!, meaning: options.meaning!, shelf }), options.json);
     }
-    return renderShow(showEntry(environment, {
-      id: options.id!,
-      section: options.section,
-      shelf: options.shelf,
-    }), options.json);
+    return renderShow(
+      showEntry(environment, {
+        id: options.id!,
+        section: options.section,
+        shelf: options.shelf,
+      }),
+      options.json,
+    );
   } catch (error) {
     return renderError(error, options.json);
   }

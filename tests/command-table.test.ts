@@ -84,7 +84,11 @@ describe("command table and parser", () => {
       const read = new Set([...values.read, ...flags.read, "shelf"]);
       const unlistedReads = [...values.read, ...flags.read].filter((name) => !Object.hasOwn(listed, name));
       assert.deepEqual(unlistedReads, [], `${spec.name} reads options its table entry does not list`);
-      assert.deepEqual(Object.keys(listed).filter((name) => !read.has(name)), [], `${spec.name} ignores listed options`);
+      assert.deepEqual(
+        Object.keys(listed).filter((name) => !read.has(name)),
+        [],
+        `${spec.name} ignores listed options`,
+      );
     });
 
     test(`${spec.name}: accepts every listed option and rejects any other`, () => {
@@ -100,7 +104,8 @@ describe("command table and parser", () => {
       for (const name of unlisted) {
         assert.throws(
           () => parseArgs([...args, `--${name}`, "value"]),
-          (error: unknown) => error instanceof LibraryError && error.code === "usage" && error.message.includes(`--${name}`),
+          (error: unknown) =>
+            error instanceof LibraryError && error.code === "usage" && error.message.includes(`--${name}`),
           `${spec.name} accepted --${name}`,
         );
       }

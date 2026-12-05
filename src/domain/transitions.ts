@@ -66,13 +66,16 @@ export function draftNew(
   if (!ENTRY_TYPES.has(type)) return refuse(`invalid type ${JSON.stringify(type)}`);
   return {
     ok: true,
-    entry: rebuild(entry, withFields(entry.frontmatter, {
-      type,
-      status: "draft",
-      reviewed: undefined,
-      created: options.created,
-      origin: options.origin,
-    })),
+    entry: rebuild(
+      entry,
+      withFields(entry.frontmatter, {
+        type,
+        status: "draft",
+        reviewed: undefined,
+        created: options.created,
+        origin: options.origin,
+      }),
+    ),
   };
 }
 
@@ -102,11 +105,19 @@ function stripSectionHeading(content: string, name: string): string {
   const first = lines.findIndex((line) => line.trim() !== "");
   const heading = first >= 0 ? lines[first].match(/^\s*##\s+(.+?)\s*#*\s*$/) : null;
   const rest = heading && heading[1].trim() === name ? lines.slice(first + 1) : lines;
-  return rest.join("\n").replace(/^(?:[ \t]*\n)+/, "").trimEnd();
+  return rest
+    .join("\n")
+    .replace(/^(?:[ \t]*\n)+/, "")
+    .trimEnd();
 }
 
 /** Replaces the content of one section. The heading and the blank lines after the section stay. */
-export function replaceSection(entry: Entry, name: string, content: string, options: { smallFix: boolean }): Transition {
+export function replaceSection(
+  entry: Entry,
+  name: string,
+  content: string,
+  options: { smallFix: boolean },
+): Transition {
   if (isArchived(entry)) return archivedRefusal(entry, "edit");
   const range = sectionRanges(entry.body).find((item) => item.name === name);
   if (!range) return refuse(`unknown section for ${qualified(entry)}`);
@@ -138,7 +149,10 @@ export function applyEdit(entry: Entry, replacement: Entry, options: { smallFix:
     created: scalar(entry.frontmatter, "created"),
     origin: scalar(entry.frontmatter, "origin"),
   });
-  return { ok: true, entry: rebuild({ ...replacement, shelf: entry.shelf, id: entry.id, file: entry.file }, frontmatter) };
+  return {
+    ok: true,
+    entry: rebuild({ ...replacement, shelf: entry.shelf, id: entry.id, file: entry.file }, frontmatter),
+  };
 }
 
 export type RetypeOptions = {

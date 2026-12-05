@@ -42,7 +42,9 @@ export class GitCli implements GitRepository {
   }
 
   hasUncommittedChanges(relativeFile: string): boolean {
-    const result = spawnSync("git", ["-C", this.shelfPath, "status", "--porcelain", "--", relativeFile], { encoding: "utf8" });
+    const result = spawnSync("git", ["-C", this.shelfPath, "status", "--porcelain", "--", relativeFile], {
+      encoding: "utf8",
+    });
     return Boolean(result.error) || result.status !== 0 || result.stdout.trim() !== "";
   }
 
@@ -78,7 +80,9 @@ export class GitCli implements GitRepository {
     if (this.git(["rev-parse", "--verify", "--quiet", upstream]).error) return {};
     const merged = this.git(["merge", "--ff-only", "--quiet", upstream]);
     if (merged.error) {
-      return { error: `shelf ${this.shelfName} cannot fast-forward to its remote: the shelf and its remote have diverged, or local changes are in the way; nothing was merged` };
+      return {
+        error: `shelf ${this.shelfName} cannot fast-forward to its remote: the shelf and its remote have diverged, or local changes are in the way; nothing was merged`,
+      };
     }
     return {};
   }
@@ -87,7 +91,11 @@ export class GitCli implements GitRepository {
     const branch = this.branch();
     if (!branch) return { error: `shelf ${this.shelfName} is not on a branch` };
     if (this.git(["rev-parse", "--verify", "--quiet", "HEAD"]).error) return {};
-    const pushed = this.git(["push", "--quiet", "--set-upstream", "origin", `refs/heads/${branch}:refs/heads/${branch}`], undefined, true);
+    const pushed = this.git(
+      ["push", "--quiet", "--set-upstream", "origin", `refs/heads/${branch}:refs/heads/${branch}`],
+      undefined,
+      true,
+    );
     return pushed.error ? { error: `could not push shelf ${this.shelfName}: ${pushed.error}` } : {};
   }
 
@@ -101,7 +109,10 @@ export class GitCli implements GitRepository {
       // Any failure to create the parent folder is reported as the command's error.
       return { error: `could not create shelf ${JSON.stringify(this.shelfName)}` };
     }
-    const result = spawnSync("git", ["clone", "--quiet", "--", url, this.shelfPath], { encoding: "utf8", env: NON_INTERACTIVE });
+    const result = spawnSync("git", ["clone", "--quiet", "--", url, this.shelfPath], {
+      encoding: "utf8",
+      env: NON_INTERACTIVE,
+    });
     if (result.error || result.status !== 0) {
       const output = (result.stderr || "").trim().split("\n").slice(0, 5).join(" ") || "git clone failed";
       return { error: `could not clone shelf ${this.shelfName}: ${this.withoutPaths(output)}` };
@@ -111,7 +122,9 @@ export class GitCli implements GitRepository {
 
   /** The current branch, also when it has no commit yet, or nothing when HEAD is detached. */
   private branch(): string | undefined {
-    const result = spawnSync("git", ["-C", this.shelfPath, "symbolic-ref", "--quiet", "--short", "HEAD"], { encoding: "utf8" });
+    const result = spawnSync("git", ["-C", this.shelfPath, "symbolic-ref", "--quiet", "--short", "HEAD"], {
+      encoding: "utf8",
+    });
     if (result.error || result.status !== 0) return undefined;
     return result.stdout.trim() || undefined;
   }
@@ -121,9 +134,14 @@ export class GitCli implements GitRepository {
    * A `remote` command never prompts for credentials, so it fails instead of waiting.
    */
   private git(args: string[], relativeFile?: string, remote = false): { error?: string } {
-    const result = spawnSync("git", ["-C", this.shelfPath, ...args], { encoding: "utf8", ...(remote ? { env: NON_INTERACTIVE } : {}) });
+    const result = spawnSync("git", ["-C", this.shelfPath, ...args], {
+      encoding: "utf8",
+      ...(remote ? { env: NON_INTERACTIVE } : {}),
+    });
     if (!result.error && result.status === 0) return {};
-    const output = (result.stderr || result.stdout || "").trim() || (result.error ? "git could not run" : `git exited with ${result.status}`);
+    const output =
+      (result.stderr || result.stdout || "").trim() ||
+      (result.error ? "git could not run" : `git exited with ${result.status}`);
     const clean = this.withoutPaths(output.split("\n").slice(0, 5).join(" "));
     return { error: relativeFile ? clean.replaceAll(relativeFile, this.label(relativeFile)) : clean };
   }
@@ -156,7 +174,10 @@ export class GitCli implements GitRepository {
     }
     const result = spawnSync("git", ["init", "--quiet", this.shelfPath], { encoding: "utf8" });
     if (result.error || result.status !== 0) {
-      return { created: false, error: `could not initialize shelf ${JSON.stringify(this.shelfName)} as a Git repository` };
+      return {
+        created: false,
+        error: `could not initialize shelf ${JSON.stringify(this.shelfName)} as a Git repository`,
+      };
     }
     return { created: true };
   }

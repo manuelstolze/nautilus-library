@@ -26,5 +26,12 @@ export function retypeEntry(
     .sort();
   const changed = retype(entry, options.type, content.text, { date: options.date, namedBy });
   if (!changed.ok) return refused({ shelf: shelf.name, id: entry.id }, [changed.refusal], warnings);
-  return saveEntry(environment, shelf, changed.entry, entry.raw, commitMessage("retype", entry.id, options.type), warnings);
+  return saveEntry(
+    environment,
+    shelf,
+    changed.entry,
+    entry.raw,
+    commitMessage("retype", entry.id, options.type),
+    warnings,
+  );
 }

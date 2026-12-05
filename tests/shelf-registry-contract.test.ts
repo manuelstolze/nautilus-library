@@ -86,7 +86,10 @@ shelfRegistryContract("ShelfRegistryJson", (options = {}) => {
   mkdirSync(cwd);
   if (options.legacy) {
     mkdirSync(join(root, "local"));
-    writeFileSync(join(root, "local", "shelves.toml"), `[shelves]\nwork = ${JSON.stringify(join(temporary, "work"))}\n`);
+    writeFileSync(
+      join(root, "local", "shelves.toml"),
+      `[shelves]\nwork = ${JSON.stringify(join(temporary, "work"))}\n`,
+    );
   }
   return {
     registry: new ShelfRegistryJson(root, join(temporary, "config"), cwd),

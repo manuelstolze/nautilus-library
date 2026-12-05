@@ -20,9 +20,10 @@ export function resolveEntry(environment: LibraryEnvironment, id: string, shelf?
   const matches = new LibraryIndex(entries).resolve(id);
   if (!matches.length) {
     const parts = id.split("/");
-    const safeId = parts.length === 1
-      ? ID_PATTERN.test(parts[0])
-      : parts.length === 2 && isShelfName(parts[0]) && ID_PATTERN.test(parts[1]);
+    const safeId =
+      parts.length === 1
+        ? ID_PATTERN.test(parts[0])
+        : parts.length === 2 && isShelfName(parts[0]) && ID_PATTERN.test(parts[1]);
     const error = safeId
       ? new LibraryError("entry-not-found", `unknown entry ID: ${id}`, { id })
       : new LibraryError("entry-not-found", "unknown entry ID");
@@ -31,7 +32,10 @@ export function resolveEntry(environment: LibraryEnvironment, id: string, shelf?
   if (matches.length > 1) {
     const qualified = matches.map((entry) => `${entry.shelf}/${entry.id}`);
     const message = `ambiguous entry ID ${JSON.stringify(id)}; use one of: ${qualified.join(", ")}`;
-    return { warnings: selection.warnings, error: new LibraryError("ambiguous-entry", message, { matches: qualified }) };
+    return {
+      warnings: selection.warnings,
+      error: new LibraryError("ambiguous-entry", message, { matches: qualified }),
+    };
   }
   const entry = matches[0];
   const loaded = selection.shelves.find((item) => item.name === entry.shelf)!;

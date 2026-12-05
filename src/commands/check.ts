@@ -18,8 +18,9 @@ export function checkLibrary(
   }
   const snapshot: Snapshot = { shelves: selection.shelves.map(({ snapshot: shelf }) => shelf) };
   const stores = new Map(selection.shelves.map(({ name, adapters }) => [name, adapters.store]));
-  const result = validateLibrary(snapshot, (entry, target) =>
-    stores.get(entry.shelf)?.linkTarget(entry, target) ?? { insideEntries: false, exists: false },
+  const result = validateLibrary(
+    snapshot,
+    (entry, target) => stores.get(entry.shelf)?.linkTarget(entry, target) ?? { insideEntries: false, exists: false },
   );
   return {
     result: { errors: result.errors, warnings: [...selection.warnings, ...result.warnings] },

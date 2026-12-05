@@ -2,11 +2,18 @@ import { LIST_FIELDS, entryFile, type Entry, type FieldValue, type Frontmatter, 
 
 export function parseFieldValue(key: string, value: string): FieldValue {
   return LIST_FIELDS.has(key)
-    ? value.split(",").map((item) => item.trim()).filter(Boolean)
+    ? value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
     : value;
 }
 
-export function readFrontmatter(raw: string, label: string, errors: string[]): {
+export function readFrontmatter(
+  raw: string,
+  label: string,
+  errors: string[],
+): {
   frontmatter: Frontmatter;
   frontmatterRaw: string;
   body: string;
