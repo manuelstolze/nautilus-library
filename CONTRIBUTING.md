@@ -28,6 +28,14 @@ Every Nautilus module with a `package.json` declares these versions. A toolchain
 
 All tooling is TypeScript that Node runs directly by stripping its types: `tsconfig.json` sets `erasableSyntaxOnly`, so the type check, `tsc --noEmit`, rejects, for example, enums and parameter properties. Tests use `node:test`. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it. `bin/library.js` is the `library` command; it checks Node before it loads the Library, and the [README](./README.md#setup) shows how to link it into `~/.local/bin`.
 
+Beyond `strict`, `tsconfig.json` sets `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, and `exactOptionalPropertyTypes`. An optional property that may hold `undefined` says so in its type, as `name?: string | undefined`.
+
+Oxlint lints the code type-aware, as `oxlint --type-aware .` with `oxlint-tsgolint`, configured in `.oxlintrc.json`: `no-floating-promises`, `no-misused-promises`, and `switch-exhaustiveness-check` are errors, with the `node:test` functions known to be safe to call without `await`, beside the rules of ESLint's recommended set that Oxlint offers. `max-lines` warns about a file in `src` or `scripts` over 500 lines without failing the check ([ADR 0007](./docs/adr/0007-lint-with-type-aware-oxlint.md)).
+
+Prettier formats the code and JSON files (`.ts`, `.js`, `.mjs`, `.json`) with a print width of 120 and its other defaults, set in `.prettierrc.json`; `.prettierignore` leaves out `package-lock.json` and `node_modules/`. Markdown and YAML are not formatted. Run `npm run format` to rewrite the files; `npm run check` fails on an unformatted file. `.git-blame-ignore-revs` lists the format-only commits; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once so that `git blame` skips them.
+
+A catch around a file-system call handles only the error codes it expects, such as a missing file through `isMissingFile` from `src/adapters/files.ts`, and rethrows any other. Split a try that reads a file and parses it, so the read rethrows and only the parse may fail. A catch around parsing alone may stay bare; every other catch that handles errors broadly, such as one that reports any write failure as the command's error, carries a one-line comment saying why.
+
 Keep production code under `src/`, the entry point in `scripts/`, and tests under `tests/`.
 
 Only the boundary files start processes: in `src`, only `src/adapters/git-cli.ts` imports `node:child_process`, as [`testing-boundaries`](./.agents/skills/engineering/testing-boundaries/SKILL.md) sets out. `tests/architecture.test.ts` fails when another `src` file does. A new boundary file changes this list and the test's list in the same change.
@@ -175,20 +183,20 @@ Each fact has one home. Other documents link to the home instead of copying it. 
 | [GLOSSARY.md](./GLOSSARY.md) | Terms, for everyone | Definitions |
 | [CONSTITUTION.md](./CONSTITUTION.md) | Mandatory rules, for everyone | The Library's rules, its version, and the newest Sync Impact Report |
 | [AGENTS.md](./AGENTS.md) | Entry point, for any agent working in this repository; `CLAUDE.md` links to it | The Nautilus command reference |
-| CONTRIBUTING.md | Library-specific conventions, for contributors | Change discipline, the tooling, repository files, versions, branches and merge requests, commit messages, entries, skill notes, checks and testing, the merge request checklist, and this map |
+| CONTRIBUTING.md | Library-specific conventions, for contributors | Change discipline, the tooling with the compiler flags, the linter, the formatter, the catch rule, and the boundary files, repository files, versions, branches and merge requests, commit messages, entries, skill notes, checks and testing, the merge request checklist, and this map |
 
 ## Validation
 
 Install dependencies with `npm ci`. Every Nautilus module has a `typecheck` script (`tsc --noEmit`), a `test` script (`node --test "tests/**/*.test.ts"`), and a `check` script that runs, and stops at the first failure:
 
-1. Any lint steps, such as ESLint or a link check.
+1. Any lint steps, such as Oxlint or a link check.
 2. The type check.
 3. The tests, with the glob `tests/**/*.test.ts`.
 4. The module's own command check, when it has one, such as `logbook check`.
 
 No test asserts a fixed version of the module. Tests read the expected version from `package.json`, so a version bump needs no test change.
 
-In the Library, `npm run check` runs the type check, the tests, and `library check`; the Library has no lint step. Before review, run:
+In the Library, `npm run check` runs the Prettier check (`npm run format:check`), Oxlint (`npm run lint`), the type check, the tests, and `library check`. Oxlint's warning for a source file over 500 lines does not fail the check. Each in-memory fake in `tests/fakes/` passes a contract suite per port that also runs against the real adapter, on a temporary folder or Git repository, as [`testing-boundaries`](./.agents/skills/engineering/testing-boundaries/SKILL.md) requires. Before review, run:
 
 ```bash
 npm run check
