@@ -79,7 +79,7 @@ function environment(libraryRoot = root): LibraryEnvironment {
 function makeFixture(): void {
   temporary = mkdtempSync(join(tmpdir(), "library-test-"));
   root = join(temporary, "library");
-  workPath = join(root, "local/shelves/work");
+  workPath = join(temporary, "work-shelf");
   write("templates/tags.toml", 'setup = "Installing tools."\nauth = "Authentication."\ncaching = "Caching data."\n');
   registerShelf("work", workPath, true);
   write("tags.toml", readFileSync(join(root, "templates/tags.toml"), "utf8"), workPath);
@@ -162,7 +162,7 @@ describe("Library check", () => {
     write("entries/private-entry.md", entryMarkdown("reference", "Private Entry"), privatePath);
     write("entries/cross-link.md", entryMarkdown("reference", "Cross Link", { tags: ["secret"] }).replace(
       "## Source\nContent for Source.",
-      "## Source\n[Private](../../../../../private-shelf/entries/private-entry.md)",
+      "## Source\n[Private](../../private-shelf/entries/private-entry.md)",
     ), workPath);
     write("entries/symlink-link.md", entryMarkdown("reference", "Symlink Link").replace(
       "## Source\nContent for Source.",
@@ -236,9 +236,10 @@ describe("Library commands", () => {
       shelves: new Map([["work", realpathSync(externalShelf)]]),
     });
 
-    const privateShelf = capture(() => main(["init", "private"], integrationRoot));
+    const privateShelfPath = join(temporary, "private-init-shelf");
+    const privateShelf = capture(() => main(["init", "private", privateShelfPath], integrationRoot));
     assert.equal(privateShelf.result, 0);
-    assert.ok(existsSync(join(integrationRoot, "local/shelves/private/.git")));
+    assert.ok(existsSync(join(privateShelfPath, ".git")));
     assert.equal(execFileSync("git", ["status", "--porcelain"], { cwd: integrationRoot, encoding: "utf8" }), "");
 
     const registryFile = join(integrationRoot, "local/shelves.toml");

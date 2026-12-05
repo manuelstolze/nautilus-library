@@ -13,7 +13,7 @@ let shelf: string;
 beforeEach(() => {
   temporary = mkdtempSync(join(tmpdir(), "library-integration-"));
   root = join(temporary, "library");
-  shelf = join(root, "local/shelves/work");
+  shelf = join(temporary, "shelves/work");
   mkdirSync(join(root, "templates"), { recursive: true });
   writeFileSync(join(root, "templates/tags.toml"), 'setup = "Installing tools."\n');
 });
@@ -66,7 +66,7 @@ const ENTRY = [
 ].join("\n");
 
 test("add, edit --small-fix, approve, and archive each commit one file through the CLI", () => {
-  assert.equal(run(["init", "work"]).exitCode, 0);
+  assert.equal(run(["init", "work", shelf]).exitCode, 0);
   git("config", "user.name", "Test");
   git("config", "user.email", "test@example.invalid");
   git("config", "commit.gpgsign", "false");
@@ -102,7 +102,7 @@ test("add, edit --small-fix, approve, and archive each commit one file through t
 });
 
 test("a failed commit keeps the file, exits 4, and names the commit without a path", () => {
-  assert.equal(run(["init", "work"]).exitCode, 0);
+  assert.equal(run(["init", "work", shelf]).exitCode, 0);
   git("config", "user.name", "Test");
   git("config", "user.email", "test@example.invalid");
   git("config", "commit.gpgsign", "false");

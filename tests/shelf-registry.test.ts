@@ -30,13 +30,14 @@ test("writes and reads a default shelf and two registered shelves", () => {
   });
 });
 
-test("resolves the default path under local and ignores the registry directory", () => {
+test("resolves an absolute path outside the root and ignores the registry directory", () => {
   temporary = mkdtempSync(join(tmpdir(), "shelves-registry-"));
-  const registry = new ShelfRegistryFile(temporary);
-  assert.deepEqual(registry.resolvePath(undefined, "private"), {
-    path: join(realpathSync(temporary), "local/shelves/private"),
-    insideLibrary: true,
-    insideLocal: true,
+  const root = join(temporary, "library");
+  const registry = new ShelfRegistryFile(root);
+  assert.deepEqual(registry.resolvePath(join(temporary, "private")), {
+    path: join(realpathSync(temporary), "private"),
+    insideLibrary: false,
+    insideLocal: false,
   });
   assert.equal(execFileSync("git", ["check-ignore", "local/shelves.toml"], {
     cwd: REPO_ROOT,
