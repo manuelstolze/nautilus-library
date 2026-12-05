@@ -30,6 +30,8 @@ All tooling is TypeScript that Node runs directly by stripping its types: `tscon
 
 Keep production code under `src/`, the entry point in `scripts/`, and tests under `tests/`.
 
+Only the boundary files start processes: in `src`, only `src/adapters/git-cli.ts` imports `node:child_process`, as [`testing-boundaries`](./.agents/skills/engineering/testing-boundaries/SKILL.md) sets out. `tests/architecture.test.ts` fails when another `src` file does. A new boundary file changes this list and the test's list in the same change.
+
 ## Repository files
 
 Every Nautilus module has these files at its root.
