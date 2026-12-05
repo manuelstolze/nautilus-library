@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { GitRepository } from "../commands/ports.ts";
+import { isMissingFile } from "./files.ts";
 
 /** Git's environment for commands that reach a remote: it fails instead of asking for credentials. */
 const NON_INTERACTIVE = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
@@ -22,8 +23,9 @@ export class GitCli implements GitRepository {
     if (result.error || result.status !== 0) return false;
     try {
       return resolve(result.stdout.trim()) === realpathSync(this.shelfPath);
-    } catch {
-      return false;
+    } catch (error) {
+      if (isMissingFile(error)) return false;
+      throw error;
     }
   }
 
@@ -96,6 +98,7 @@ export class GitCli implements GitRepository {
     try {
       mkdirSync(dirname(this.shelfPath), { recursive: true });
     } catch {
+      // Any failure to create the parent folder is reported as the command's error.
       return { error: `could not create shelf ${JSON.stringify(this.shelfName)}` };
     }
     const result = spawnSync("git", ["clone", "--quiet", "--", url, this.shelfPath], { encoding: "utf8", env: NON_INTERACTIVE });
@@ -129,8 +132,9 @@ export class GitCli implements GitRepository {
     const paths = [this.shelfPath];
     try {
       paths.push(realpathSync(this.shelfPath));
-    } catch {
-      // The shelf path does not resolve; its plain form is enough.
+    } catch (error) {
+      // A missing shelf path does not resolve; its plain form is enough.
+      if (!isMissingFile(error)) throw error;
     }
     let clean = text;
     for (const path of paths.sort((left, right) => right.length - left.length)) {
@@ -147,6 +151,7 @@ export class GitCli implements GitRepository {
     try {
       mkdirSync(dirname(this.shelfPath), { recursive: true });
     } catch {
+      // Any failure to create the parent folder is reported as the command's error.
       return { created: false, error: `could not create shelf ${JSON.stringify(this.shelfName)}` };
     }
     const result = spawnSync("git", ["init", "--quiet", this.shelfPath], { encoding: "utf8" });
