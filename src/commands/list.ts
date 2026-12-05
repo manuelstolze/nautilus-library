@@ -12,7 +12,7 @@ export function listEntries(
   options: { status?: string; stale: boolean; months: number; shelf?: string; origin?: string; sort?: "created" },
   referenceDate: Date,
 ): ListResult {
-  const selection = loadShelves(environment, options.shelf, true);
+  const selection = loadShelves(environment, options.shelf, true, true);
   if (selection.error) return { entries: [], warnings: [], error: selection.error, exitCode: exitCodeOf(selection.error.code) };
   let entries = selection.shelves.flatMap(({ snapshot }) => snapshot.entries);
   if (options.status) entries = entries.filter((entry) => scalar(entry.frontmatter, "status") === options.status);

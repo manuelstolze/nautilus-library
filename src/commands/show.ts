@@ -16,7 +16,7 @@ export function showEntry(
   environment: LibraryEnvironment,
   options: { id: string; section?: string; shelf?: string },
 ): ShowResult {
-  const resolved = resolveEntry(environment, options.id, options.shelf);
+  const resolved = resolveEntry(environment, options.id, options.shelf, true);
   if (resolved.error !== undefined) {
     return { warnings: resolved.warnings, error: resolved.error, exitCode: exitCodeOf(resolved.error.code) };
   }

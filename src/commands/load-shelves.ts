@@ -2,10 +2,12 @@ import type { LibraryEnvironment, ShelfAdapters } from "./ports.ts";
 import { LibraryError } from "../domain/errors.ts";
 import type { ShelfSnapshot } from "../domain/library.ts";
 import { isShelfName } from "../domain/shelf.ts";
+import { syncDueShelves } from "./sync-shelves.ts";
 
 export type LoadedShelf = {
   name: string;
   path: string;
+  remote: string | null;
   adapters: ShelfAdapters;
   snapshot: ShelfSnapshot;
 };
@@ -16,10 +18,15 @@ export type ShelfSelection = {
   error?: LibraryError;
 };
 
+/**
+ * Loads the named shelf, or every registered shelf. A `read` first syncs the shelves
+ * that are due and warns for each shelf without a remote; a write syncs later, after its commit.
+ */
 export function loadShelves(
   environment: LibraryEnvironment,
   selectedName?: string,
   skipMissing = false,
+  read = false,
 ): ShelfSelection {
   const registry = environment.registry.read();
   const registeredNames = [...registry.shelves.keys()];
@@ -38,17 +45,21 @@ export function loadShelves(
   }
 
   const selected = selectedName ? [selectedName] : registeredNames;
+  const opened = selected.map((name) => {
+    const { path, remote } = registry.shelves.get(name)!;
+    return { name, path, remote, adapters: environment.openShelf(name, path) };
+  });
+  const warnings = read
+    ? syncDueShelves(environment, opened.map(({ name, remote, adapters }) => ({ name, remote, git: adapters.git })))
+    : [];
   const shelves: LoadedShelf[] = [];
-  const warnings: string[] = [];
-  for (const name of selected) {
-    const path = registry.shelves.get(name)!;
-    const adapters = environment.openShelf(name, path);
-    const snapshot = adapters.store.load();
+  for (const shelf of opened) {
+    const snapshot = shelf.adapters.store.load();
     if (skipMissing && snapshot.status === "missing") {
-      warnings.push(`${name}: shelf is missing; skipped`);
+      warnings.push(`${shelf.name}: shelf is missing; skipped`);
       continue;
     }
-    shelves.push({ name, path, adapters, snapshot });
+    shelves.push({ ...shelf, snapshot });
   }
   return { shelves, warnings };
 }

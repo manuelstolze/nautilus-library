@@ -27,5 +27,5 @@ export function approveEntry(
 
   const changed = approve(entry, localDate(referenceDate));
   if (!changed.ok) return refused({ shelf: shelf.name, id: entry.id }, [changed.refusal], warnings);
-  return saveEntry(shelf, changed.entry, entry.raw, commitMessage("approve", entry.id), warnings);
+  return saveEntry(environment, shelf, changed.entry, entry.raw, commitMessage("approve", entry.id), warnings);
 }

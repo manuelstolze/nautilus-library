@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { homedir } from "node:os";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   parseArgs,
@@ -20,7 +21,8 @@ import {
 } from "../src/adapters/cli.ts";
 import { FileStore } from "../src/adapters/file-store.ts";
 import { GitCli } from "../src/adapters/git-cli.ts";
-import { ShelfRegistryFile } from "../src/adapters/shelf-registry.ts";
+import { ShelfRegistryJson } from "../src/adapters/shelf-registry.ts";
+import { SyncStateFile } from "../src/adapters/sync-state.ts";
 import { StdinInput } from "../src/adapters/stdin.ts";
 import { addEntry } from "../src/commands/add.ts";
 import { approveEntry } from "../src/commands/approve.ts";
@@ -30,12 +32,13 @@ import { editEntry } from "../src/commands/edit.ts";
 import { findEntries } from "../src/commands/find.ts";
 import { initializeShelf } from "../src/commands/init.ts";
 import { listEntries } from "../src/commands/list.ts";
-import type { Input, LibraryEnvironment } from "../src/commands/ports.ts";
+import type { Clock, Input, LibraryEnvironment } from "../src/commands/ports.ts";
 import { retypeEntry } from "../src/commands/retype.ts";
 import { listShelves } from "../src/commands/shelves.ts";
 import { showEntry } from "../src/commands/show.ts";
 import { addTag } from "../src/commands/tag-add.ts";
 import type { EntryType } from "../src/domain/entry.ts";
+import { DEFAULT_SYNC_INTERVAL_MS } from "../src/domain/shelf.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -45,13 +48,35 @@ export function moduleInfo(): ModuleInfo {
   return { module: "library", version };
 }
 
-/** Wires the shelf registry, the stores, and Git for the Library at `root`, run from `cwd`. */
-export function libraryEnvironment(root: string, cwd = process.cwd()): LibraryEnvironment {
-  const registry = new ShelfRegistryFile(root, cwd);
+/** The Library's config folder: `${XDG_CONFIG_HOME:-~/.config}/nautilus-library`. */
+export function configFolder(env: NodeJS.ProcessEnv = process.env): string {
+  const xdg = env.XDG_CONFIG_HOME;
+  const base = xdg && isAbsolute(xdg) ? xdg : join(env.HOME || homedir(), ".config");
+  return join(base, "nautilus-library");
+}
+
+/** What the environment sets for one run of the Library. */
+export type EnvironmentOptions = {
+  /** The folder a relative shelf path resolves against. */
+  cwd?: string;
+  /** The folder that holds the shelf registry and the sync state. */
+  configFolder?: string;
+  clock?: Clock;
+  /** How long a read waits before it syncs a shelf again; 0 syncs on every read. */
+  syncIntervalMs?: number;
+};
+
+/** Wires the shelf registry, the sync state, the clock, the stores, and Git for the Library at `root`. */
+export function libraryEnvironment(root: string, options: EnvironmentOptions = {}): LibraryEnvironment & { registry: ShelfRegistryJson } {
+  const folder = options.configFolder ?? configFolder();
+  const registry = new ShelfRegistryJson(root, folder, options.cwd ?? process.cwd());
   return {
     registry,
+    syncState: new SyncStateFile(folder),
+    clock: options.clock ?? { now: () => Date.now() },
+    syncIntervalMs: options.syncIntervalMs ?? DEFAULT_SYNC_INTERVAL_MS,
     openShelf(name, path) {
-      const shelves = new Map(registry.read().shelves);
+      const shelves = new Map([...registry.read().shelves].map(([shelf, registration]) => [shelf, registration.path]));
       shelves.set(name, path);
       const git = new GitCli(name, path);
       return {

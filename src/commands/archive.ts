@@ -27,5 +27,5 @@ export function archiveEntry(
 
   const changed = archive(entry, replacement);
   if (!changed.ok) return refused(about, [changed.refusal], warnings);
-  return saveEntry(shelf, changed.entry, entry.raw, commitMessage("archive", entry.id), warnings);
+  return saveEntry(environment, shelf, changed.entry, entry.raw, commitMessage("archive", entry.id), warnings);
 }

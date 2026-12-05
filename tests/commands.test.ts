@@ -380,3 +380,49 @@ describe("shelf commands", () => {
     assert.deepEqual(result.created, ["Git repository for shelf \"work\"", "entries folder on shelf \"work\""]);
   });
 });
+
+describe("shelf sync with fakes", () => {
+  const minutes = (count: number) => count * 60 * 1000;
+
+  test("a read syncs due shelves, skips the rest, and warns for a shelf without a remote", () => {
+    const environment = new FakeEnvironment();
+    environment.addShelf("work");
+    environment.addShelf("private", "/shelves/private", new MemoryStore("private"), new FakeGit(true), null);
+    const work = environment.repositories.get("work")!;
+    const privateGit = environment.repositories.get("private")!;
+
+    const first = findEntries(environment, { all: false });
+    assert.deepEqual(first.warnings, [
+      "private: shelf has no remote and is not synced; add one with `library shelf remote private <url>`",
+    ]);
+    assert.deepEqual([work.fetchCalls, work.pushCalls, privateGit.fetchCalls], [1, 1, 0]);
+
+    environment.clock.time += minutes(14);
+    listEntries(environment, { stale: false, months: 6 }, fixedDate);
+    assert.equal(work.fetchCalls, 1, "a read within the interval does not sync");
+
+    environment.clock.time += minutes(1);
+    showEntry(environment, { id: "missing" });
+    assert.equal(work.fetchCalls, 2, "a due read syncs again");
+
+    environment.syncIntervalMs = 0;
+    checkLibrary(environment);
+    checkLibrary(environment);
+    assert.equal(work.fetchCalls, 4, "interval 0 syncs on every read");
+  });
+
+  test("a failed sync warns with the shelf name and keeps the read going", () => {
+    const environment = new FakeEnvironment();
+    const store = new MemoryStore("work");
+    put(store, "alpha", entry("how-to", "alpha"));
+    environment.addShelf("work", "/shelves/work", store);
+    const git = environment.repositories.get("work")!;
+    git.fetchError = "could not reach the remote of shelf work";
+
+    const found = findEntries(environment, { all: false });
+    assert.equal(found.exitCode, 0);
+    assert.deepEqual(found.entries.map((item) => item.id), ["alpha"]);
+    assert.deepEqual(found.warnings, ["work: sync failed; the local shelf is kept as it is: could not reach the remote of shelf work"]);
+    assert.equal(git.pushCalls, 0, "no push after a failed pull");
+  });
+});

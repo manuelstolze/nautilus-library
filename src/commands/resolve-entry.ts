@@ -9,9 +9,12 @@ export type ResolvedEntry =
   | { entry: Entry; shelf: LoadedShelf; warnings: string[]; error?: undefined }
   | { entry?: undefined; shelf?: undefined; warnings: string[]; error: LibraryError };
 
-/** Finds one entry by a bare ID that exactly one shelf has, or by `<shelf>/<id>`. */
-export function resolveEntry(environment: LibraryEnvironment, id: string, shelf?: string): ResolvedEntry {
-  const selection = loadShelves(environment, shelf, true);
+/**
+ * Finds one entry by a bare ID that exactly one shelf has, or by `<shelf>/<id>`.
+ * A `read` syncs the due shelves first, as `loadShelves` does.
+ */
+export function resolveEntry(environment: LibraryEnvironment, id: string, shelf?: string, read = false): ResolvedEntry {
+  const selection = loadShelves(environment, shelf, true, read);
   if (selection.error) return { warnings: [], error: selection.error };
   const entries = selection.shelves.flatMap(({ snapshot }) => snapshot.entries);
   const matches = new LibraryIndex(entries).resolve(id);

@@ -12,7 +12,7 @@ export function checkLibrary(
   environment: LibraryEnvironment,
   options: { shelf?: string } = {},
 ): CheckCommandResult {
-  const selection = loadShelves(environment, options.shelf);
+  const selection = loadShelves(environment, options.shelf, false, true);
   if (selection.error) {
     return { result: { errors: [], warnings: [] }, exitCode: exitCodeOf(selection.error.code), error: selection.error };
   }
