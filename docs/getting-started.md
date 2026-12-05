@@ -23,11 +23,11 @@ library --version
 A shelf is a separate local Git repository that holds entries and topic tags. You choose where it lives: `init` needs a name and a path, and the path must lie outside the Library root. A relative path resolves against the current directory. This example keeps shelves in `~/library/`; any folder outside the Library root works:
 
 ```bash
-library init private ~/library/private
+library init private ~/library/example
 library shelves
 ```
 
-`init` creates the shelf at `~/library/private/` with an `entries/` folder and a starter `tags.toml`, and registers its absolute path in the ignored `local/shelves.toml`. The first shelf becomes the default shelf. A path that is the Library root or lies inside it is refused.
+`init` creates the shelf at `~/library/example/` with an `entries/` folder and a starter `tags.toml`, and registers its absolute path in the ignored `local/shelves.toml`. The first shelf becomes the default shelf. A path that is the Library root or lies inside it is refused.
 
 ## 3. Write a first draft
 
@@ -83,8 +83,8 @@ library approve node-setup
 A shelf has no remote, so nothing leaves your machine until you add one. Create an empty private repository on your Git host, then add it to the shelf and push:
 
 ```bash
-git -C ~/library/private remote add origin <url>
-git -C ~/library/private push -u origin HEAD
+git -C ~/library/example remote add origin <url>
+git -C ~/library/example push -u origin HEAD
 ```
 
 Use the path you gave `init`. Keep the remote private: a shelf can hold contacts, which are personal data. Push again whenever you want a fresh backup; the `library` commands commit but never push.

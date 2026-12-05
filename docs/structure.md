@@ -244,10 +244,10 @@ A shelf never lies inside the Library root, its `local/` folder included: `init`
 Set up the first shelf with a name and a path. A relative path resolves against the current directory. For example, with shelves kept in `~/library/` (an example, not a required layout):
 
 ```bash
-library init private ~/library/private
+library init private ~/library/example
 ```
 
-This creates `~/library/private/`, its Git repository, `entries/`, and starter `tags.toml`, and registers its absolute path. The first registered shelf becomes the default. Use `library shelves` to inspect registered names, entry counts, and status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf.
+This creates `~/library/example/`, its Git repository, `entries/`, and starter `tags.toml`, and registers its absolute path. The first registered shelf becomes the default. Use `library shelves` to inspect registered names, entry counts, and status. Use `--shelf <name>` with `find`, `list`, `show`, or `check` to select one shelf.
 
 `init <name> <path>` creates only missing parts when the path is not already a shelf. It never overwrites a file and does not commit. A path that already has its own Git repository is only registered. The write commands commit their own changes on the shelf. If such a commit fails, the change stays written, and the owner commits it on the shelf by hand. Shelves have no remote by default, so back them up yourself.
 
