@@ -1,22 +1,19 @@
 # Getting started
 
-This guide takes you from a cloned Library to a first approved entry on a shelf that is backed up to a remote. It takes about ten minutes. The [README](../README.md) is the reference for every command; [structure.md](structure.md) has the details.
+This guide takes you from installing the Library to a first approved entry on a shelf that is backed up to a remote. It takes about ten minutes. The [README](../README.md) is the reference for every command; [structure.md](structure.md) has the details.
 
 You need Node 26 or later and Git.
 
-## 1. Install and link the command
+## 1. Install the command
 
-From the Library root, install the dependencies and link the `library` command into `~/.local/bin`:
+Install the `library` command with Homebrew from the Nautilus tap. First add the tap and run `brew trust` for it, as the [tap repository](https://github.com/manuelstolze/homebrew-nautilus) describes. Then install:
 
 ```bash
-cd "$NAUTILUS_HOME/nautilus-library"
-npm ci
-mkdir -p ~/.local/bin
-ln -sf "$PWD/bin/library.js" ~/.local/bin/library
+brew install manuelstolze/nautilus/nautilus-library
 library --version
 ```
 
-`library --version` prints `library <version>`. If the shell does not find `library`, add `~/.local/bin` to your `PATH`. Do not use `npm link`.
+`library --version` prints `library <version>`. Update the command with `brew upgrade nautilus-library`, and remove it with `brew uninstall nautilus-library`.
 
 ## 2. Create your first shelf
 
