@@ -2,7 +2,7 @@
 
 This guide takes you from installing the Library to a first approved entry on a shelf that is backed up to a remote. It takes about ten minutes. The [README](../README.md) is the reference for every command; [structure.md](structure.md) has the details.
 
-You need Node 26 or later and Git.
+You need Homebrew and Git. Homebrew installs the Node version that the command runs on.
 
 ## 1. Install the command
 
