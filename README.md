@@ -152,16 +152,27 @@ On Windows, enable symlinks before cloning. Turn on Developer Mode and run
 `git config --global core.symlinks true`. Otherwise, Git checks each link out as a
 text file.
 
-To use the Library skill from any repository, link it for Claude and Pi at user level:
+### Use the skill in every session
+
+To have the `library` skill in every session, whatever folder it starts in, link it at user level once on each machine, for Claude and Pi:
 
 ```bash
-cd "$NAUTILUS_HOME/nautilus-library"
+mkdir -p ~/.claude/skills ~/.agents/skills
+ln -sfn "$(brew --prefix)/opt/nautilus-library/libexec/.agents/skills/library" ~/.claude/skills/library
+ln -sfn "$(brew --prefix)/opt/nautilus-library/libexec/.agents/skills/library" ~/.agents/skills/library
+```
+
+The links survive upgrades: Homebrew's `opt` path always points at the installed version. `ln -sfn` also replaces an older link to a checkout.
+
+For development, point the same links at a checkout instead. Run this from the checkout's root:
+
+```bash
 mkdir -p ~/.claude/skills ~/.agents/skills
 ln -sfn "$PWD/.agents/skills/library" ~/.claude/skills/library
 ln -sfn "$PWD/.agents/skills/library" ~/.agents/skills/library
 ```
 
-These user-level links include only the Library skill. Keep the engineering skills linked only in this project.
+Only the `library` skill is linked at user level. The repository's engineering skills stay project skills.
 
 ## Development setup
 
