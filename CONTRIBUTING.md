@@ -61,6 +61,13 @@ Every Nautilus module has these files at its root.
 
 The Library has a semantic version in `package.json`, which `library --version` and `library describe --json` report. The version is the version of the Library's contract: its commands, options, `--json` fields, and error codes ([docs/structure.md](./docs/structure.md#errors-and-exit-codes)).
 
+Until the public release, the major version is 0:
+
+- **Minor:** a command, option, output field, or error code is removed or changes its meaning.
+- **Patch:** a command, option, output field, or error code is added, or a change callers cannot see, such as a fix or a documentation change.
+
+1.0.0 marks the public release. From then on, these rules apply:
+
 - **Major:** a command, option, output field, or error code is removed or changes its meaning.
 - **Minor:** a command, option, output field, or error code is added.
 - **Patch:** a change callers cannot see, such as a fix or a documentation change.
