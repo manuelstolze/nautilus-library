@@ -100,3 +100,17 @@ library shelf clone example --path ~/library/example --remote <url>
 - Run `library check` to validate every shelf.
 - Link the `library` skill at user level, as the README's Setup section shows, so agents in any repository can find and draft entries.
 - Read [structure.md](structure.md) for the types, statuses, and commands in detail.
+
+## Development setup
+
+To work on the Library, use a checkout. It needs Node 26 or later and Git.
+
+```bash
+git clone git@github.com:manuelstolze/nautilus-library.git
+cd nautilus-library
+npm ci
+npm run check
+node bin/library.js --version
+```
+
+Run the checkout's command with `node bin/library.js`. Where a tool that calls `library` supports a `NAUTILUS_*` override for the command, you can point it at the checkout instead. Do not put the checkout's command on `PATH`, by a link or with `npm link`: it would compete with the installed command.

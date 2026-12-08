@@ -163,6 +163,20 @@ ln -sfn "$PWD/.agents/skills/library" ~/.agents/skills/library
 
 These user-level links include only the Library skill. Keep the engineering skills linked only in this project.
 
+## Development setup
+
+To work on the Library, use a checkout. It needs Node 26 or later and Git.
+
+```bash
+git clone git@github.com:manuelstolze/nautilus-library.git
+cd nautilus-library
+npm ci
+npm run check
+node bin/library.js --version
+```
+
+Run the checkout's command with `node bin/library.js`. Where a tool that calls `library` supports a `NAUTILUS_*` override for the command, you can point it at the checkout instead. Do not put the checkout's command on `PATH`, by a link or with `npm link`: it would compete with the installed command.
+
 ## Rules
 
 [CONSTITUTION.md](CONSTITUTION.md) holds the Library's mandatory rules, including what the Library is and is not responsible for.
