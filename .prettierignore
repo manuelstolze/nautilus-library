@@ -1,5 +1,2 @@
 package-lock.json
 node_modules/
-/.agents/skills/codebase-design/evals/
-/.agents/skills/safe-writes/evals/
-/.agents/skills/security-and-hardening/evals/
