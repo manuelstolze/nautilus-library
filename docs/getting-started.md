@@ -15,6 +15,8 @@ library --version
 
 `library --version` prints `library <version>`. Update the command with `brew upgrade nautilus-library`, and remove it with `brew uninstall nautilus-library`.
 
+If you linked `library` into `~/.local/bin` earlier, remove that link before or after installing, so that it does not shadow the Homebrew command: `rm ~/.local/bin/library`.
+
 ## 2. Create your first shelf
 
 A shelf is a separate Git repository that holds entries and topic tags, with a remote that backs it up. First create an empty private repository on your Git host for it; the Library does not create remote repositories. Keep the remote private: a shelf can hold contacts, which are personal data.

@@ -125,6 +125,8 @@ library shelf create example --path ~/library/example --remote git@github.com:<y
 
 Update it with `brew upgrade nautilus-library`, and remove it with `brew uninstall nautilus-library`. The command works from any folder.
 
+If you linked `library` into `~/.local/bin` earlier, remove that link before or after installing, so that it does not shadow the Homebrew command: `rm ~/.local/bin/library`.
+
 `shelf create <name> --path <path> --remote <url>` creates a shelf at `<path>`, registers it with its remote in the shelf registry, sets the remote as the shelf repository's `origin`, and pushes. The path and the remote are required, and a relative path resolves against the current directory. A shelf never lies inside the Library root: `shelf create` refuses such a path, and `library shelf list` warns about a registered shelf that does. It creates a Git repository, `entries/`, and starter `tags.toml` only when needed, and commits the starter tags. It never overwrites a file. A path that already has its own Git repository is only registered and connected. The Library does not create the remote repository; create an empty private one on your Git host first.
 
 On a second machine, `shelf clone <name> --path <path> --remote <url>` clones a shelf's remote into a new or empty folder and registers it. `shelf remote <name> <url>` records or replaces a shelf's remote and sets it as `origin`.
