@@ -2,6 +2,12 @@
 
 Changes to the Library's contract: its commands, options, `--json` fields, and error codes. [CONTRIBUTING.md](CONTRIBUTING.md#versions) sets the version rules.
 
+## 0.1.0
+
+The version restarts at 0.1.0. This release follows 2.0.2 and is newer than the entries below, although its number is lower. The earlier numbers grew while Nautilus was private and say little about stability, so the Library stays at 0.x until the public release, which 1.0.0 marks. The old tags stay.
+
+The restart changes no command, option, `--json` field, or error code. Only the reported version changes, so a caller that checks it must accept 0.1.
+
 ## 2.0.0
 
 Removed:
