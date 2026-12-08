@@ -115,17 +115,15 @@ With `--json`, a failure prints `{"error": {"code", "message", "details"}}` and 
 
 ## Setup
 
+Install the `library` command with Homebrew from the Nautilus tap. First add the tap and run `brew trust` for it, as the [tap repository](https://github.com/manuelstolze/homebrew-nautilus) describes. Then install, and create your first shelf:
+
 ```bash
-cd "$NAUTILUS_HOME/nautilus-library"
-npm ci
-mkdir -p ~/.local/bin
-ln -sf "$PWD/bin/library.js" ~/.local/bin/library
+brew install manuelstolze/nautilus/nautilus-library
 library --version
 library shelf create example --path ~/library/example --remote git@github.com:<you>/library-example.git   # example path and remote
-npm run check
 ```
 
-The link puts the `library` command on `PATH` when `~/.local/bin` is on it, whichever Node version nvm has active; do not use `npm link`. Link it once per machine. The command runs with plain Node and works from any folder.
+Update it with `brew upgrade nautilus-library`, and remove it with `brew uninstall nautilus-library`. The command works from any folder.
 
 `shelf create <name> --path <path> --remote <url>` creates a shelf at `<path>`, registers it with its remote in the shelf registry, sets the remote as the shelf repository's `origin`, and pushes. The path and the remote are required, and a relative path resolves against the current directory. A shelf never lies inside the Library root: `shelf create` refuses such a path, and `library shelf list` warns about a registered shelf that does. It creates a Git repository, `entries/`, and starter `tags.toml` only when needed, and commits the starter tags. It never overwrites a file. A path that already has its own Git repository is only registered and connected. The Library does not create the remote repository; create an empty private one on your Git host first.
 
