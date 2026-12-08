@@ -1,5 +1,5 @@
-# Tags main with v<version> from package.json after each merge
-# (ADR 0005). Nobody tags by hand. There is no concurrency
+# Tags main with v<version> from package.json after each merge, once the
+# checks pass (ADR 0005). Nobody tags by hand. There is no concurrency
 # group: it would cancel a pending run and leave its version untagged.
 name: tag-version
 
@@ -7,14 +7,32 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: write
-
 jobs:
-  tag:
+  check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      # The env is on the step: a job-level env cannot read runner.temp.
+      - run: |
+          npm ci
+          npm run check
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+          XDG_STATE_HOME: ${{ runner.temp }}/state
+
+  tag:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
         with:
           fetch-tags: true
       - run: node scripts/tag-version.mjs
