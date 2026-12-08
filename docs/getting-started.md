@@ -1,22 +1,21 @@
 # Getting started
 
-This guide takes you from a cloned Library to a first approved entry on a shelf that is backed up to a remote. It takes about ten minutes. The [README](../README.md) is the reference for every command; [structure.md](structure.md) has the details.
+This guide takes you from installing the Library to a first approved entry on a shelf that is backed up to a remote. It takes about ten minutes. The [README](../README.md) is the reference for every command; [structure.md](structure.md) has the details.
 
-You need Node 26 or later and Git.
+You need Homebrew and Git. Homebrew installs the Node version that the command runs on.
 
-## 1. Install and link the command
+## 1. Install the command
 
-From the Library root, install the dependencies and link the `library` command into `~/.local/bin`:
+Install the `library` command with Homebrew from the Nautilus tap. First add the tap and run `brew trust` for it, as the [tap repository](https://github.com/manuelstolze/homebrew-nautilus) describes. Then install:
 
 ```bash
-cd "$NAUTILUS_HOME/nautilus-library"
-npm ci
-mkdir -p ~/.local/bin
-ln -sf "$PWD/bin/library.js" ~/.local/bin/library
+brew install manuelstolze/nautilus/nautilus-library
 library --version
 ```
 
-`library --version` prints `library <version>`. If the shell does not find `library`, add `~/.local/bin` to your `PATH`. Do not use `npm link`.
+`library --version` prints `library <version>`. Update the command with `brew upgrade nautilus-library`, and remove it with `brew uninstall nautilus-library`.
+
+If you linked `library` into `~/.local/bin` earlier, remove that link before or after installing, so that it does not shadow the Homebrew command: `rm ~/.local/bin/library`.
 
 ## 2. Create your first shelf
 
@@ -101,3 +100,17 @@ library shelf clone example --path ~/library/example --remote <url>
 - Run `library check` to validate every shelf.
 - Link the `library` skill at user level, as the README's Setup section shows, so agents in any repository can find and draft entries.
 - Read [structure.md](structure.md) for the types, statuses, and commands in detail.
+
+## Development setup
+
+To work on the Library, use a checkout. It needs Node 26 or later and Git.
+
+```bash
+git clone git@github.com:manuelstolze/nautilus-library.git
+cd nautilus-library
+npm ci
+npm run check
+node bin/library.js --version
+```
+
+Run the checkout's command with `node bin/library.js`. Where a tool that calls `library` supports a `NAUTILUS_*` override for the command, you can point it at the checkout instead. Do not put the checkout's command on `PATH`, by a link or with `npm link`: it would compete with the installed command.

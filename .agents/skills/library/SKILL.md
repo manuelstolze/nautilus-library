@@ -15,7 +15,7 @@ Run every Library command with this form, from any working directory:
 library <command> [arguments]
 ```
 
-If `library` is not found, stop and ask the owner to link the command as the Setup section of the Library README shows. `library describe --json` lists every command and error code.
+If `library` is not found, stop and ask the owner to install the command as the Setup section of the Library README shows. `library describe --json` lists every command and error code.
 
 When a command fails, it writes nothing unless the error says otherwise. With `--json`, read the error's `code`, not its message:
 

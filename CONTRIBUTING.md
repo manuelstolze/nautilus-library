@@ -26,7 +26,7 @@ The Library uses the shared Nautilus toolchain:
 
 Every Nautilus module with a `package.json` declares these versions. A toolchain change may start in any module, and the same change follows in every other module.
 
-All tooling is TypeScript that Node runs directly by stripping its types: `tsconfig.json` sets `erasableSyntaxOnly`, so the type check, `tsc --noEmit`, rejects, for example, enums and parameter properties. Tests use `node:test`. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it. `bin/library.js` is the `library` command; it checks Node before it loads the Library, and the [README](./README.md#setup) shows how to link it into `~/.local/bin`.
+All tooling is TypeScript that Node runs directly by stripping its types: `tsconfig.json` sets `erasableSyntaxOnly`, so the type check, `tsc --noEmit`, rejects, for example, enums and parameter properties. Tests use `node:test`. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it. `bin/library.js` is the `library` command; it checks Node before it loads the Library, and the [README](./README.md#development-setup) shows how to run it from a checkout.
 
 Beyond `strict`, `tsconfig.json` sets `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, and `exactOptionalPropertyTypes`. An optional property that may hold `undefined` says so in its type, as `name?: string | undefined`.
 

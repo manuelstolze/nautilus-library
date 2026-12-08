@@ -152,7 +152,7 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 
 ## The `library` command
 
-`bin/library.js` is the `library` command. It is plain JavaScript: it checks the running Node version against `engines` in `package.json` before it loads the rest of the Library, then runs `scripts/library.ts`, the TypeScript entry point over `src/`, which wires the adapters to the commands. Node 26 or later runs the TypeScript files directly by stripping their types. The [README](../README.md#setup) shows how to link the command into `~/.local/bin`. `npm run format` rewrites the code and JSON files with Prettier; `npm run lint` runs Oxlint; `npm run typecheck` runs `tsc --noEmit`; `npm test` runs the `node:test` tests; and `npm run check` runs the Prettier check, Oxlint, the type check, the tests, and `library check`. It uses no runtime dependencies unless one is needed. It prints compact text by default. `--json` prints JSON for other modules.
+`bin/library.js` is the `library` command. It is plain JavaScript: it checks the running Node version against `engines` in `package.json` before it loads the rest of the Library, then runs `scripts/library.ts`, the TypeScript entry point over `src/`, which wires the adapters to the commands. Node 26 or later runs the TypeScript files directly by stripping their types. The README shows how to [install the command](../README.md#setup) and how to [run it from a checkout](../README.md#development-setup). `npm run format` rewrites the code and JSON files with Prettier; `npm run lint` runs Oxlint; `npm run typecheck` runs `tsc --noEmit`; `npm test` runs the `node:test` tests; and `npm run check` runs the Prettier check, Oxlint, the type check, the tests, and `library check`. It uses no runtime dependencies unless one is needed. It prints compact text by default. `--json` prints JSON for other modules.
 
 | Command | Purpose |
 | --- | --- |
@@ -237,7 +237,7 @@ The version in `package.json` is the version of this contract. [CONTRIBUTING.md]
 
 `.agents/skills/library/SKILL.md` tells agents how to:
 
-- Run the `library` command from any repository, and ask the owner to link it when it is missing.
+- Run the `library` command from any repository, and ask the owner to install it when it is missing.
 - Offer `shelf create <name> --path <path> --remote <url>` on first use when no shelf is registered, with a name, a folder outside the Library root, and a private remote from the owner, or `shelf clone` for a shelf that already has a remote.
 - Search before capture, choose the entry type, and confirm the shelf for a requested draft.
 - Capture on the agent's own initiative as a trial, only when sure of the shelf, and mark the draft with `origin: agent`.
