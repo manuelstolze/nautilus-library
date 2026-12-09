@@ -80,6 +80,8 @@ Set the version in the merge request. The bump is its own commit, which changes 
 
 After the merge, the [`tag-version` workflow](./.github/workflows/tag-version.yml) tags `v<version>` on `main`, only after `npm run check` passes on the pushed commit; do not tag by hand. A version left untagged by a failed check is tagged by the next green push to `main` if `package.json` still has that version, on that push's commit.
 
+Each new tag starts the separate `notify-tap` job, which sends a `module-released` notice to `homebrew-nautilus`. The job needs the repository secret `NAUTILUS_TAP_TOKEN`. A skipped tag sends no notice. If the notice fails, the tag stays; run `scripts/bump` in the tap to update its formula manually.
+
 ## Branches and merge requests
 
 Use a branch for changes that will be shared for review, in this format. The scope is the ticket, not the repository key, because repositories can share a ticket project key and checks often require a tracker ticket:

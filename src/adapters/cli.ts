@@ -529,6 +529,7 @@ export const COMMANDS: CommandSpec[] = [
       fields: {
         module: "the module name",
         version: "the module version",
+        requires: "Nautilus modules this module checks at runtime and their accepted npm semver ranges",
         errors: "every error code with its category, exit code, and meaning",
         commands: "every command with its summary, arguments, options, output fields, and error codes",
       },
@@ -582,6 +583,7 @@ export function parseArgs(argv: string[]): Options {
 export type ModuleInfo = { module: string; version: string };
 
 export type Description = ModuleInfo & {
+  requires: Record<string, string>;
   errors: Array<{ code: ErrorCode; category: string; exit_code: number; meaning: string }>;
   commands: Array<Omit<CommandSpec, "parse">>;
 };
@@ -591,6 +593,7 @@ export function describeModule(info: ModuleInfo): Description {
   return {
     module: info.module,
     version: info.version,
+    requires: {},
     errors: (Object.keys(ERROR_CODES) as ErrorCode[]).map((code) => ({
       code,
       category: ERROR_CODES[code].category,

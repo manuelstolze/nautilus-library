@@ -18,7 +18,14 @@ Object.assign(process.env, {
 
 type GoldenResult = { exitCode: number; stdout: string[]; stderr: string[] };
 /** `showsPaths`: the text output may show shelf paths, as only `shelf list` does; its JSON output never. */
-type Case = { name: string; args: string[]; fixture?: FixtureOptions; stdin?: string; showsPaths?: boolean };
+type Case = {
+  name: string;
+  args: string[];
+  fixture?: FixtureOptions;
+  stdin?: string;
+  showsPaths?: boolean;
+  jsonOnly?: boolean;
+};
 type FixtureOptions = {
   noShelves?: boolean;
   missingPrivate?: boolean;
@@ -42,6 +49,7 @@ const MEETING_BODY =
   "# Caching sync\n\n## Topics\nExpiry.\n\n## Decisions\nExpire after a day.\n\n## Actions\nSet the expiry.\n";
 const REFERENCE_BODY = "# Jane Doe facts\n\n## Facts\nLead.\n\n## Source\nChat.\n";
 const CASES: Case[] = [
+  { name: "describe", args: ["describe"], jsonOnly: true },
   { name: "find-all-shelves", args: ["find"] },
   { name: "find-text", args: ["find", "Widget"] },
   { name: "find-type", args: ["find", "--type", "how-to"] },
@@ -498,17 +506,18 @@ function capture(root: string, shelfPaths: string[], args: string[], stdin = "",
 test("matches command output without exposing Library or shelf paths", () => {
   const actual: Record<string, GoldenResult> = {};
   for (const item of CASES) {
-    for (const json of [false, true]) {
+    for (const json of item.jsonOnly ? [true] : [false, true]) {
       const { root, shelves, remotes, shelfPaths } = makeFixture(item.fixture);
       const given = item.args.map((arg) => arg.replace("$SHELVES", shelves).replace("$REMOTES", remotes));
       const args = json ? [...given, "--json"] : given;
-      actual[`${item.name}:${json ? "json" : "text"}`] = capture(
-        root,
-        [shelves, ...shelfPaths],
-        args,
-        item.stdin,
-        item.showsPaths && !json,
-      );
+      const output = capture(root, [shelves, ...shelfPaths], args, item.stdin, item.showsPaths && !json);
+      if (item.name === "describe") {
+        // Keep this golden output stable across the required version bump.
+        const description = JSON.parse(output.stdout[0]) as { version: string };
+        description.version = "<version>";
+        output.stdout = [JSON.stringify(description, null, 2)];
+      }
+      actual[`${item.name}:${json ? "json" : "text"}`] = output;
     }
   }
 
