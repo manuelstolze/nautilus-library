@@ -60,9 +60,7 @@ export function createShelf(
           const repositoryRemoved = git.removeRepository();
           if (repositoryRemoved.error) leftovers.push(`Git repository: ${repositoryRemoved.error}`);
         }
-        return failed(
-          leftovers.length ? `${cause}; cleanup failed, left behind: ${leftovers.join("; ")}` : cause,
-        );
+        return failed(leftovers.length ? `${cause}; cleanup failed, left behind: ${leftovers.join("; ")}` : cause);
       }
     }
   }

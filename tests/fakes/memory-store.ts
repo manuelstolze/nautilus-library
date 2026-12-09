@@ -87,7 +87,7 @@ export class MemoryStore implements LibraryStore {
   removeStarterTags(): { error?: string } {
     if (this.removeStarterTagsError) return { error: this.removeStarterTagsError };
     this.tagsFileExists = false;
-    this.tagsText = undefined;
+    delete this.tagsText;
     this.tags.clear();
     return {};
   }
