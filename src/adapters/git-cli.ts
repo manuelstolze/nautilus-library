@@ -33,7 +33,7 @@ export class GitCli implements GitRepository {
     const label = this.label(relativeFile);
     const add = this.git(["add", "--", relativeFile], relativeFile);
     if (add.error) return { error: `could not stage ${label}: ${add.error}` };
-    const commit = this.git(["commit", "--quiet", "--only", "-m", message, "--", relativeFile], relativeFile);
+    const commit = this.git(["commit", "--quiet", "--only", "-m", message, "--", relativeFile], relativeFile, false, true);
     if (commit.error) {
       this.unstage(relativeFile);
       return { error: `could not commit ${label}: ${commit.error}` };
@@ -133,10 +133,13 @@ export class GitCli implements GitRepository {
    * Runs Git in the shelf and returns its error output with store paths left out.
    * A `remote` command never prompts for credentials, so it fails instead of waiting.
    */
-  private git(args: string[], relativeFile?: string, remote = false): { error?: string } {
+  private git(args: string[], relativeFile?: string, remote = false, englishOutput = false): { error?: string } {
+    const environment = remote ? NON_INTERACTIVE : process.env;
     const result = spawnSync("git", ["-C", this.shelfPath, ...args], {
       encoding: "utf8",
-      ...(remote ? { env: NON_INTERACTIVE } : {}),
+      ...(remote || englishOutput
+        ? { env: { ...environment, ...(englishOutput ? { LC_ALL: "C" } : {}) } }
+        : {}),
     });
     if (!result.error && result.status === 0) return {};
     const output =
