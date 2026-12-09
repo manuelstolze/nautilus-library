@@ -9,6 +9,7 @@ import {
   readdirSync,
   realpathSync,
   renameSync,
+  rmdirSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -129,6 +130,28 @@ export class FileStore implements LibraryStore {
     } catch {
       // Any failure to create the folder is reported as the command's error.
       return { created: false, error: `could not create the entries of shelf ${this.shelfName}` };
+    }
+  }
+
+  removeStarterTags(): { error?: string } {
+    try {
+      rmSync(join(this.shelfRoot, TAGS_FILE), { force: true });
+      return {};
+    } catch (error) {
+      // Any other removal failure is reported without exposing the shelf path.
+      if (isMissingFile(error)) return {};
+      return { error: `could not remove tags for shelf ${this.shelfName}` };
+    }
+  }
+
+  removeEntriesFolder(): { error?: string } {
+    try {
+      rmdirSync(join(this.shelfRoot, "entries"));
+      return {};
+    } catch (error) {
+      // A non-empty or inaccessible folder stays in place and is reported.
+      if (isMissingFile(error)) return {};
+      return { error: `could not remove entries of shelf ${this.shelfName}` };
     }
   }
 

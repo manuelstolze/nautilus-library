@@ -30,6 +30,8 @@ library shelf list
 
 `shelf create` creates the shelf at `~/library/example/` with an `entries/` folder and a starter `tags.toml`, commits the starter tags, sets the remote as the shelf's `origin`, and pushes. It registers the shelf's absolute path and remote in the shelf registry, `shelves.json` in `${XDG_CONFIG_HOME:-~/.config}/nautilus-library/`, which belongs to this machine and stays outside the Library checkout. A path that is the Library root or lies inside it is refused. `shelf list` shows each shelf with its path.
 
+If the starter-tags commit fails, `shelf create` exits 4 with an `external` error that names the Git cause, and removes the setup it created. If Git has no identity, set `git config user.name` and `git config user.email`, then run the command again. If an older version left a shelf half set up, remove its folder and run `shelf create` again.
+
 ## 3. Write a first draft
 
 An entry is a Markdown file: frontmatter of simple `key: value` lines, a `#` title, and the `##` sections of its type. Pipe it to `add` with its type and ID:

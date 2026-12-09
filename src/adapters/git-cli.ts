@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { GitRepository } from "../commands/ports.ts";
 import { isMissingFile } from "./files.ts";
@@ -33,7 +33,12 @@ export class GitCli implements GitRepository {
     const label = this.label(relativeFile);
     const add = this.git(["add", "--", relativeFile], relativeFile);
     if (add.error) return { error: `could not stage ${label}: ${add.error}` };
-    const commit = this.git(["commit", "--quiet", "--only", "-m", message, "--", relativeFile], relativeFile);
+    const commit = this.git(
+      ["commit", "--quiet", "--only", "-m", message, "--", relativeFile],
+      relativeFile,
+      false,
+      true,
+    );
     if (commit.error) {
       this.unstage(relativeFile);
       return { error: `could not commit ${label}: ${commit.error}` };
@@ -133,10 +138,11 @@ export class GitCli implements GitRepository {
    * Runs Git in the shelf and returns its error output with store paths left out.
    * A `remote` command never prompts for credentials, so it fails instead of waiting.
    */
-  private git(args: string[], relativeFile?: string, remote = false): { error?: string } {
+  private git(args: string[], relativeFile?: string, remote = false, englishOutput = false): { error?: string } {
+    const environment = remote ? NON_INTERACTIVE : process.env;
     const result = spawnSync("git", ["-C", this.shelfPath, ...args], {
       encoding: "utf8",
-      ...(remote ? { env: NON_INTERACTIVE } : {}),
+      ...(remote || englishOutput ? { env: { ...environment, ...(englishOutput ? { LC_ALL: "C" } : {}) } } : {}),
     });
     if (!result.error && result.status === 0) return {};
     const output =
@@ -159,6 +165,17 @@ export class GitCli implements GitRepository {
       clean = clean.split(path).join(`<shelf ${this.shelfName}>`);
     }
     return clean;
+  }
+
+  removeRepository(): { error?: string } {
+    try {
+      rmSync(resolve(this.shelfPath, ".git"), { recursive: true, force: true });
+      return {};
+    } catch (error) {
+      // Any other removal failure is reported without exposing the shelf path.
+      if (isMissingFile(error)) return {};
+      return { error: `could not remove the Git repository of shelf ${this.shelfName}` };
+    }
   }
 
   init(): { created: boolean; error?: string } {

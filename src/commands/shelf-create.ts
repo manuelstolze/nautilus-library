@@ -30,9 +30,9 @@ export function createShelf(
   const { store, git } = environment.openShelf(options.name, resolved.path);
   const warnings: string[] = [];
   if (!git.isRepository()) {
-    const result = git.init();
-    if (result.error) return failed(result.error);
-    if (result.created) created.push(`Git repository for shelf ${label}`);
+    const initialized = git.init();
+    if (initialized.error) return failed(initialized.error);
+    if (initialized.created) created.push(`Git repository for shelf ${label}`);
 
     const entries = store.createEntriesFolder();
     if (entries.error) return failed(entries.error);
@@ -43,7 +43,25 @@ export function createShelf(
     if (tags.created) {
       created.push(`starter tags for shelf ${label}`);
       const committed = git.commit(TAGS_FILE, commitMessage("start-shelf", options.name));
-      if (committed.error) warnings.push(`${options.name}: the starter tags are not committed: ${committed.error}`);
+      if (committed.error) {
+        const cause = missingGitIdentity(committed.error)
+          ? `${committed.error}; set git config user.name and git config user.email`
+          : committed.error;
+        const leftovers: string[] = [];
+        if (tags.created) {
+          const tagsRemoved = store.removeStarterTags();
+          if (tagsRemoved.error) leftovers.push(`starter tags: ${tagsRemoved.error}`);
+        }
+        if (entries.created) {
+          const entriesRemoved = store.removeEntriesFolder();
+          if (entriesRemoved.error) leftovers.push(`entries folder: ${entriesRemoved.error}`);
+        }
+        if (initialized.created) {
+          const repositoryRemoved = git.removeRepository();
+          if (repositoryRemoved.error) leftovers.push(`Git repository: ${repositoryRemoved.error}`);
+        }
+        return failed(leftovers.length ? `${cause}; cleanup failed, left behind: ${leftovers.join("; ")}` : cause);
+      }
     }
   }
 
@@ -53,4 +71,8 @@ export function createShelf(
   if (registration.error) return failed(registration.error);
   warnings.push(...syncShelf(environment, options.name, git));
   return { shelf: options.name, created, alreadyRegistered, warnings, exitCode: 0 };
+}
+
+function missingGitIdentity(error: string): boolean {
+  return /author identity unknown|unable to auto-detect email address|please tell me who you are/i.test(error);
 }

@@ -14,6 +14,8 @@ export class MemoryStore implements LibraryStore {
   starterTagsAvailable = true;
   createEntriesFolderCalls = 0;
   copyStarterTagsCalls = 0;
+  removeStarterTagsError?: string;
+  removeEntriesFolderError?: string;
   /** Raw tags.toml text; when unset, it is built from `tags`. */
   tagsText?: string;
   writeError?: string;
@@ -80,6 +82,21 @@ export class MemoryStore implements LibraryStore {
     this.entriesFolderExists = true;
     this.status = "ok";
     return { created: true };
+  }
+
+  removeStarterTags(): { error?: string } {
+    if (this.removeStarterTagsError) return { error: this.removeStarterTagsError };
+    this.tagsFileExists = false;
+    delete this.tagsText;
+    this.tags.clear();
+    return {};
+  }
+
+  removeEntriesFolder(): { error?: string } {
+    if (this.removeEntriesFolderError) return { error: this.removeEntriesFolderError };
+    if (this.entryFiles.size > 0) return { error: `could not remove entries of shelf ${this.name}` };
+    this.entriesFolderExists = false;
+    return {};
   }
 
   copyStarterTags(): { created: boolean; error?: string } {

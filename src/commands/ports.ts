@@ -32,6 +32,8 @@ export interface LibraryStore {
   linkTarget(entry: Entry, target: string): LinkFact;
   createEntriesFolder(): { created: boolean; error?: string };
   copyStarterTags(): { created: boolean; error?: string };
+  removeStarterTags(): { error?: string };
+  removeEntriesFolder(): { error?: string };
   /** The raw text of the shelf's tags.toml, or "" when the file is missing. An error means it cannot be read or parsed. */
   readTags(): { text: string; error?: string };
   /**
@@ -46,6 +48,7 @@ export interface LibraryStore {
 export interface GitRepository {
   isRepository(): boolean;
   init(): { created: boolean; error?: string };
+  removeRepository(): { error?: string };
   /**
    * Stages and commits only this file, relative to the shelf, and leaves other changes alone.
    * When the commit fails, the file is unstaged again.

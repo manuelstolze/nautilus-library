@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, test } from "node:test";
@@ -25,6 +25,7 @@ type GitSubject = {
   git: GitRepository;
   /** Changes a file in the work tree, relative to the shelf. */
   touch(file: string): void;
+  hasFile(file: string): boolean;
   /** The URL of a reachable remote. */
   remote(): string;
   /** Puts a file in the shelf path, so a clone refuses it. */
@@ -39,6 +40,15 @@ export function gitRepositoryContract(name: string, open: () => GitSubject): voi
       assert.deepEqual(git.init(), { created: true });
       assert.equal(git.isRepository(), true);
       assert.deepEqual(git.init(), { created: false });
+    });
+
+    test("removes only the repository metadata", () => {
+      const { git, touch, hasFile } = open();
+      git.init();
+      touch("notes.md");
+      assert.deepEqual(git.removeRepository(), {});
+      assert.equal(git.isRepository(), false);
+      assert.equal(hasFile("notes.md"), true);
     });
 
     test("commits only the given file and clears its changes", () => {
@@ -86,11 +96,22 @@ export function gitRepositoryContract(name: string, open: () => GitSubject): voi
   });
 }
 
+test("FakeGit reports a failed repository removal and keeps the repository", () => {
+  const git = new FakeGit(true);
+  git.removeRepositoryError = "cannot remove repository";
+  assert.deepEqual(git.removeRepository(), { error: "cannot remove repository" });
+  assert.equal(git.isRepository(), true);
+});
+
 gitRepositoryContract("FakeGit", () => {
   const git = new FakeGit(false);
   return {
     git,
-    touch: (file) => git.dirty.add(file),
+    touch: (file) => {
+      git.dirty.add(file);
+      git.worktreeFiles.add(file);
+    },
+    hasFile: (file) => git.hasFile(file),
     remote: () => "/remotes/work.git",
     fillPath: () => {
       git.notEmpty = true;
@@ -114,6 +135,7 @@ gitRepositoryContract("GitCli", () => {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, `${file}\n`);
     },
+    hasFile: (file) => existsSync(join(shelf, file)),
     remote: () => {
       const bare = join(temporary, "remote.git");
       execFileSync("git", ["init", "--quiet", "--bare", bare]);
