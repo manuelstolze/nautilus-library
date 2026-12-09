@@ -60,6 +60,11 @@ describe("describe", () => {
     assert.ok(commands.includes("describe"));
   });
 
+  test("prints an empty requires object because the Library calls no other module", () => {
+    const description = JSON.parse(run(["describe", "--json"]).stdout) as { requires: Record<string, string> };
+    assert.deepEqual(description.requires, {});
+  });
+
   test("lists every error code with its exit code and meaning, including each specific code", () => {
     const description = JSON.parse(run(["describe", "--json"]).stdout) as {
       module: string;
