@@ -403,6 +403,25 @@ describe("shelf commands", () => {
     });
   });
 
+  test("create rolls back setup and returns the Git commit error", () => {
+    const environment = new FakeEnvironment();
+    const { store, git } = newShelf(environment);
+    git.commitError = "Author identity unknown: unable to auto-detect email address";
+
+    const result = createShelf(environment, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
+    assert.equal(result.exitCode, 4);
+    assert.equal(result.error?.code, "external");
+    assert.match(result.error?.message ?? "", /Author identity unknown/);
+    assert.match(result.error?.message ?? "", /git config user\.name/);
+    assert.match(result.error?.message ?? "", /git config user\.email/);
+    assert.equal(store.tagsFileExists, false);
+    assert.equal(store.entriesFolderExists, false);
+    assert.equal(git.repository, false);
+    assert.equal(git.origin, undefined);
+    assert.equal(git.pushCalls, 0);
+    assert.equal(environment.registry.state.shelves.has("work"), false);
+  });
+
   test("create warns when the first push fails, and the shelf stays registered", () => {
     const environment = new FakeEnvironment();
     const { git } = newShelf(environment);

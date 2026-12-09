@@ -43,7 +43,21 @@ export function createShelf(
     if (tags.created) {
       created.push(`starter tags for shelf ${label}`);
       const committed = git.commit(TAGS_FILE, commitMessage("start-shelf", options.name));
-      if (committed.error) warnings.push(`${options.name}: the starter tags are not committed: ${committed.error}`);
+      if (committed.error) {
+        const cause = missingGitIdentity(committed.error)
+          ? `${committed.error}; set git config user.name and git config user.email`
+          : committed.error;
+        const leftovers: string[] = [];
+        const tagsRemoved = store.removeStarterTags();
+        if (tagsRemoved.error) leftovers.push(`starter tags: ${tagsRemoved.error}`);
+        const entriesRemoved = store.removeEntriesFolder();
+        if (entriesRemoved.error) leftovers.push(`entries folder: ${entriesRemoved.error}`);
+        const repositoryRemoved = git.removeRepository();
+        if (repositoryRemoved.error) leftovers.push(`Git repository: ${repositoryRemoved.error}`);
+        return failed(
+          leftovers.length ? `${cause}; cleanup failed, left behind: ${leftovers.join("; ")}` : cause,
+        );
+      }
     }
   }
 
@@ -53,4 +67,8 @@ export function createShelf(
   if (registration.error) return failed(registration.error);
   warnings.push(...syncShelf(environment, options.name, git));
   return { shelf: options.name, created, alreadyRegistered, warnings, exitCode: 0 };
+}
+
+function missingGitIdentity(error: string): boolean {
+  return /author identity unknown|unable to auto-detect email address|please tell me who you are/i.test(error);
 }
