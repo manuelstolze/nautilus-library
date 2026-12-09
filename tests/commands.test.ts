@@ -422,6 +422,43 @@ describe("shelf commands", () => {
     assert.equal(environment.registry.state.shelves.has("work"), false);
   });
 
+  test("create preserves a pre-existing entries folder and its files after a commit failure", () => {
+    const environment = new FakeEnvironment();
+    const { store, git } = newShelf(environment);
+    const existing = "pre-existing notes\n";
+    store.entriesFolderExists = true;
+    store.entryFiles.set("entries/keep.md", existing);
+    git.commitError = "fatal: commit failed";
+
+    const result = createShelf(environment, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
+    assert.equal(result.exitCode, 4);
+    assert.equal(store.entriesFolderExists, true);
+    assert.equal(store.entryFiles.get("entries/keep.md"), existing);
+    assert.equal(store.tagsFileExists, false);
+    assert.equal(git.repository, false);
+    assert.equal(environment.registry.state.shelves.has("work"), false);
+  });
+
+  test("create names every part left when cleanup fails", () => {
+    const environment = new FakeEnvironment();
+    const { store, git } = newShelf(environment);
+    git.commitError = "fatal: commit failed";
+    store.removeStarterTagsError = "cannot remove tags";
+    store.removeEntriesFolderError = "cannot remove entries";
+    git.removeRepositoryError = "cannot remove repository";
+
+    const result = createShelf(environment, { name: "work", path: "/tmp/work", remote: "/srv/work.git" });
+    assert.equal(result.exitCode, 4);
+    assert.match(result.error?.message ?? "", /left behind: starter tags:/);
+    assert.match(result.error?.message ?? "", /entries folder:/);
+    assert.match(result.error?.message ?? "", /Git repository:/);
+    assert.equal(store.tagsFileExists, true);
+    assert.equal(store.entriesFolderExists, true);
+    assert.equal(git.repository, true);
+    assert.equal(git.origin, undefined);
+    assert.equal(environment.registry.state.shelves.has("work"), false);
+  });
+
   test("create warns when the first push fails, and the shelf stays registered", () => {
     const environment = new FakeEnvironment();
     const { git } = newShelf(environment);
