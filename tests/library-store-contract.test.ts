@@ -43,6 +43,24 @@ export function libraryStoreContract(name: string, open: StoreFactory): void {
       assert.deepEqual(store.readTags(), { text: "" });
     });
 
+    test("removes only the empty entries folder and starter tags", () => {
+      const store = open();
+      store.createEntriesFolder();
+      store.copyStarterTags();
+      assert.deepEqual(store.removeStarterTags(), {});
+      assert.deepEqual(store.readTags(), { text: "" });
+      assert.deepEqual(store.removeEntriesFolder(), {});
+      assert.deepEqual(store.createEntriesFolder(), { created: true });
+      assert.deepEqual(store.copyStarterTags(), { created: true });
+    });
+
+    test("reports when the entries folder is not empty and keeps its files", () => {
+      const store = open();
+      store.writeEntry("alpha", ENTRY);
+      assert.match(store.removeEntriesFolder().error ?? "", /could not remove entries/);
+      assert.equal(entryOf(store, "alpha").raw, ENTRY);
+    });
+
     test("creates the entries folder and starter tags once", () => {
       const store = open();
       assert.deepEqual(store.createEntriesFolder(), { created: true });

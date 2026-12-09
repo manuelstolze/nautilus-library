@@ -4,10 +4,12 @@ export class FakeGit implements GitRepository {
   isRepositoryCalls = 0;
   initCalls = 0;
   initError?: string;
+  removeRepositoryError?: string;
   commitError?: string | undefined;
   readonly commits: Array<{ file: string; message: string }> = [];
   /** Files with uncommitted changes, for example after a failed commit. */
   readonly dirty = new Set<string>();
+  readonly worktreeFiles = new Set<string>();
   /** The repository's `origin`, when it has one. */
   origin?: string;
   setRemoteError?: string;
@@ -31,6 +33,12 @@ export class FakeGit implements GitRepository {
     return this.repository;
   }
 
+  removeRepository(): { error?: string } {
+    if (this.removeRepositoryError) return { error: this.removeRepositoryError };
+    this.repository = false;
+    return {};
+  }
+
   init(): { created: boolean; error?: string } {
     this.initCalls += 1;
     if (this.repository) return { created: false };
@@ -47,6 +55,10 @@ export class FakeGit implements GitRepository {
     this.dirty.delete(relativeFile);
     this.commits.push({ file: relativeFile, message });
     return {};
+  }
+
+  hasFile(relativeFile: string): boolean {
+    return this.worktreeFiles.has(relativeFile);
   }
 
   hasUncommittedChanges(relativeFile: string): boolean {

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { GitRepository } from "../commands/ports.ts";
 import { isMissingFile } from "./files.ts";
@@ -159,6 +159,17 @@ export class GitCli implements GitRepository {
       clean = clean.split(path).join(`<shelf ${this.shelfName}>`);
     }
     return clean;
+  }
+
+  removeRepository(): { error?: string } {
+    try {
+      rmSync(resolve(this.shelfPath, ".git"), { recursive: true, force: true });
+      return {};
+    } catch (error) {
+      // Any other removal failure is reported without exposing the shelf path.
+      if (isMissingFile(error)) return {};
+      return { error: `could not remove the Git repository of shelf ${this.shelfName}` };
+    }
   }
 
   init(): { created: boolean; error?: string } {
