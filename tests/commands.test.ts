@@ -422,6 +422,27 @@ describe("shelf commands", () => {
     assert.equal(environment.registry.state.shelves.has("work"), false);
   });
 
+  test("create succeeds on the same arguments after a failed commit is fixed", () => {
+    const environment = new FakeEnvironment();
+    const { store, git } = newShelf(environment);
+    git.commitError = "fatal: commit failed";
+    const options = { name: "work", path: "/tmp/work", remote: "/srv/work.git" };
+
+    const failed = createShelf(environment, options);
+    assert.equal(failed.exitCode, 4);
+    assert.equal(environment.registry.state.shelves.has("work"), false);
+    assert.equal(git.origin, undefined);
+
+    git.commitError = undefined;
+    const retried = createShelf(environment, options);
+    assert.equal(retried.exitCode, 0);
+    assert.equal(store.tagsFileExists, true);
+    assert.deepEqual(git.commits, [{ file: "tags.toml", message: "🎉 chore(library): start shelf work" }]);
+    assert.equal(git.origin, "/srv/work.git");
+    assert.equal(environment.registry.state.shelves.get("work")?.remote, "/srv/work.git");
+    assert.equal(git.pushCalls, 1);
+  });
+
   test("create preserves a pre-existing entries folder and its files after a commit failure", () => {
     const environment = new FakeEnvironment();
     const { store, git } = newShelf(environment);
