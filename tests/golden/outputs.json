@@ -101,6 +101,82 @@
     ],
     "stderr": []
   },
+  "find-status-archived:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/old-spike · spike · archived · Old Spike summary.",
+      "work/replaced-spike · spike · archived · Replaced Spike summary."
+    ],
+    "stderr": []
+  },
+  "find-status-archived:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"old-spike\",\n      \"shelf\": \"work\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Old Spike summary.\",\n      \"title\": \"Old Spike\",\n      \"created\": null,\n      \"origin\": null\n    },\n    {\n      \"id\": \"replaced-spike\",\n      \"shelf\": \"work\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Replaced Spike summary.\",\n      \"title\": \"Replaced Spike\",\n      \"created\": null,\n      \"origin\": null\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "find-status-archived-all:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/old-spike · spike · archived · Old Spike summary.",
+      "work/replaced-spike · spike · archived · Replaced Spike summary."
+    ],
+    "stderr": []
+  },
+  "find-status-archived-all:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"old-spike\",\n      \"shelf\": \"work\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Old Spike summary.\",\n      \"title\": \"Old Spike\",\n      \"created\": null,\n      \"origin\": null\n    },\n    {\n      \"id\": \"replaced-spike\",\n      \"shelf\": \"work\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Replaced Spike summary.\",\n      \"title\": \"Replaced Spike\",\n      \"created\": null,\n      \"origin\": null\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "find-status-archived-words:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/replaced-spike · spike · archived · Replaced Spike summary."
+    ],
+    "stderr": []
+  },
+  "find-status-archived-words:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"replaced-spike\",\n      \"shelf\": \"work\",\n      \"type\": \"spike\",\n      \"status\": \"archived\",\n      \"summary\": \"Replaced Spike summary.\",\n      \"title\": \"Replaced Spike\",\n      \"created\": null,\n      \"origin\": null\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "find-status-draft:text": {
+    "exitCode": 0,
+    "stdout": [
+      "private/alpha-setup · reference · draft · Private Install Widget summary.",
+      "private/private-entry · reference · draft · Private Entry summary.",
+      "work/cache-concept · concept · draft · Understand Caching summary.",
+      "work/fix-troubleshooting · troubleshooting · draft · Fix a Problem summary."
+    ],
+    "stderr": []
+  },
+  "find-status-draft:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Install Widget summary.\",\n      \"title\": \"Private Install Widget\",\n      \"created\": null,\n      \"origin\": null\n    },\n    {\n      \"id\": \"private-entry\",\n      \"shelf\": \"private\",\n      \"type\": \"reference\",\n      \"status\": \"draft\",\n      \"summary\": \"Private Entry summary.\",\n      \"title\": \"Private Entry\",\n      \"created\": null,\n      \"origin\": null\n    },\n    {\n      \"id\": \"cache-concept\",\n      \"shelf\": \"work\",\n      \"type\": \"concept\",\n      \"status\": \"draft\",\n      \"summary\": \"Understand Caching summary.\",\n      \"title\": \"Understand Caching\",\n      \"created\": null,\n      \"origin\": null\n    },\n    {\n      \"id\": \"fix-troubleshooting\",\n      \"shelf\": \"work\",\n      \"type\": \"troubleshooting\",\n      \"status\": \"draft\",\n      \"summary\": \"Fix a Problem summary.\",\n      \"title\": \"Fix a Problem\",\n      \"created\": null,\n      \"origin\": null\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
+  "find-status-approved:text": {
+    "exitCode": 0,
+    "stdout": [
+      "work/alpha-setup · how-to · approved · Install Widget summary.",
+      "work/fresh-reference · reference · approved · Fresh Reference summary."
+    ],
+    "stderr": []
+  },
+  "find-status-approved:json": {
+    "exitCode": 0,
+    "stdout": [
+      "{\n  \"entries\": [\n    {\n      \"id\": \"alpha-setup\",\n      \"shelf\": \"work\",\n      \"type\": \"how-to\",\n      \"status\": \"approved\",\n      \"summary\": \"Install Widget summary.\",\n      \"title\": \"Install Widget\",\n      \"created\": null,\n      \"origin\": null\n    },\n    {\n      \"id\": \"fresh-reference\",\n      \"shelf\": \"work\",\n      \"type\": \"reference\",\n      \"status\": \"approved\",\n      \"summary\": \"Fresh Reference summary.\",\n      \"title\": \"Fresh Reference\",\n      \"created\": null,\n      \"origin\": null\n    }\n  ]\n}"
+    ],
+    "stderr": []
+  },
   "find-type:text": {
     "exitCode": 0,
     "stdout": [

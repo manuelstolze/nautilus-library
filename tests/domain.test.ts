@@ -591,6 +591,26 @@ describe("domain queries", () => {
     for (const text of ["", "   "]) assert.equal(matches(text), true, JSON.stringify(text));
   });
 
+  test("returns archived entries only with --all or --status archived", () => {
+    const fields = { type: "reference", summary: "Delegate with the Bridge" };
+    const draft = makeEntry("draft", { ...fields, status: "draft" });
+    const approved = makeEntry("approved", { ...fields, status: "approved" });
+    const archived = makeEntry("archived", { ...fields, status: "archived" });
+    const found = (options: { status?: string; all?: boolean; text?: string }): string[] =>
+      [draft, approved, archived]
+        .filter((entry) => filterEntry(entry, { command: "find", ...options }))
+        .map((entry) => entry.id);
+    assert.deepEqual(found({}), ["draft", "approved"]);
+    assert.deepEqual(found({ all: true }), ["draft", "approved", "archived"]);
+    for (const all of [false, true]) {
+      assert.deepEqual(found({ all, status: "archived" }), ["archived"]);
+      assert.deepEqual(found({ all, status: "draft" }), ["draft"]);
+      assert.deepEqual(found({ all, status: "approved" }), ["approved"]);
+    }
+    assert.deepEqual(found({ status: "archived", text: "bridge delegate" }), ["archived"]);
+    assert.deepEqual(found({ status: "archived", text: "delegate lookout" }), []);
+  });
+
   test("subtracts months across year and month ends", () => {
     assert.equal(subtractMonths(new Date("2026-03-31T12:00:00.000Z"), 1), "2026-02-28");
     assert.equal(subtractMonths(new Date("2024-03-31T12:00:00.000Z"), 1), "2024-02-29");
