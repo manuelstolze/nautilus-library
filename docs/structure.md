@@ -129,7 +129,7 @@ testing = "Testing software and systems."
 | --- | --- |
 | `draft` | Written by an agent and not yet confirmed. Findable, but marked as unconfirmed. |
 | `approved` | Confirmed by the owner on the `reviewed` date. |
-| `archived` | No longer valid. The file stays. `find` hides it unless `--all` is given. `replaced-by` points to a newer entry when there is one. |
+| `archived` | No longer valid. The file stays. `find` hides it unless `--all` or `--status archived` is given. `replaced-by` points to a newer entry when there is one. |
 
 ## Approval
 
@@ -156,7 +156,7 @@ Any change in meaning sets the entry back to `draft` and needs a new approval: `
 
 | Command | Purpose |
 | --- | --- |
-| `find [text]` | Find entries by text in the ID, title, and summary. Filters: `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, `--all`, and `--shelf <name>`. `--contact <id>` finds the entries whose `contacts` field names the ID. Prints `<shelf>/<id> · type · status · summary`. With `--json`, each entry has `id`, `shelf`, `type`, `status`, `summary`, `title`, `created`, and `origin`; `created` and `origin` are `null` when the entry has none. |
+| `find [text]` | Find entries by text in the ID, title, and summary: an entry matches when each word of the text occurs in one of them, in any order, ignoring case, also inside a longer word. Archived entries are left out unless `--all` or `--status archived` is given. Filters: `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, `--all`, and `--shelf <name>`. `--contact <id>` finds the entries whose `contacts` field names the ID. Prints `<shelf>/<id> · type · status · summary`. With `--json`, each entry has `id`, `shelf`, `type`, `status`, `summary`, `title`, `created`, and `origin`; `created` and `origin` are `null` when the entry has none. |
 | `show <id>` | Show an entry. A bare ID must be unique; use `<shelf>/<id>` when it is not. `--shelf <name>` narrows the search. `--section <name>` prints only that section and the frontmatter. |
 | `list` | List entries across shelves. `--status <status>` filters by status. `--stale [months]` lists stale approved entries. `--shelf <name>` narrows the list. `--origin agent` lists only agent-written drafts. `--sort created` puts entries without a date first, then sorts oldest first and breaks ties by qualified ID. With `--json`, each entry has the same fields as in `find`, including `created` and `origin`. |
 | `check` | Validate each shelf on its own. `--shelf <name>` narrows the check. [What check reports](#what-check-reports) lists the findings. |

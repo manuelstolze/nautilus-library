@@ -82,6 +82,7 @@ Or run the `library` command yourself, from any folder:
 
 ```bash
 library find [text] [--shelf <name>]   # filters: --type, --system, --repo, --external, --tag, --status, --contact, --all
+                                      # matches every word of text, in any order; archived only with --all or --status archived
 library show <id|shelf/id> [--section <name>] [--shelf <name>]
 library list [--status <status>] [--stale [months]] [--shelf <name>] [--origin agent] [--sort created]
 library check [--shelf <name>]

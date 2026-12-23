@@ -2,6 +2,13 @@
 
 Changes to the Library's contract: its commands, options, `--json` fields, and error codes. [CONTRIBUTING.md](CONTRIBUTING.md#versions) sets the version rules.
 
+## 0.1.5
+
+Changed:
+
+- `find <text>` returns an entry when each word of the text occurs in its ID, title, or summary, in any order, instead of only when the whole text occurs as one phrase.
+- `find --status archived` returns the archived entries without `--all`, instead of nothing.
+
 ## 0.1.4
 
 Changed:

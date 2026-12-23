@@ -40,7 +40,7 @@ Search all shelves before drafting or changing an entry:
 library find <text>
 ```
 
-Find searches all shelves by default. Each result names its shelf and uses a qualified ID such as `work/node-setup`. Narrow results with `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, or `--shelf <name>`. Use `--all` to include archived entries. Add `--json` when another tool must read the result.
+Find returns the entries whose ID, title, or summary contain every word of the text, in any order, also inside a longer word. It searches all shelves by default. Each result names its shelf and uses a qualified ID such as `work/node-setup`. Narrow results with `--type`, `--system`, `--repo`, `--external`, `--tag`, `--status`, `--contact <id>`, or `--shelf <name>`. Archived entries are left out unless you use `--all` or `--status archived`. Add `--json` when another tool must read the result.
 
 Read a result with `show <id>`. Use `<shelf>/<id>` if the bare ID is not unique. Read one section with `show <id> --section <section-name>`. Use the exact section name. Read the full entry only when its other sections are needed.
 

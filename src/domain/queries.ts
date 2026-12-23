@@ -17,7 +17,8 @@ export type EntryFilter = {
 
 export function filterEntry(entry: Entry, options: EntryFilter): boolean {
   const status = scalar(entry.frontmatter, "status");
-  if (!options.all && options.command === "find" && status === "archived") return false;
+  const hidesArchived = options.command === "find" && !options.all && options.status !== "archived";
+  if (hidesArchived && status === "archived") return false;
   if (options.type && scalar(entry.frontmatter, "type") !== options.type) return false;
   if (options.system && !stringList(entry.frontmatter, "systems").includes(options.system)) return false;
   if (options.repo && !stringList(entry.frontmatter, "repositories").includes(options.repo)) return false;
@@ -27,11 +28,11 @@ export function filterEntry(entry: Entry, options: EntryFilter): boolean {
   if (options.origin && scalar(entry.frontmatter, "origin") !== options.origin) return false;
   if (options.status && status !== options.status) return false;
   if (options.text) {
-    const text = options.text.toLowerCase();
+    const words = options.text.toLowerCase().split(/\s+/).filter(Boolean);
     const searchable = [entry.id, entry.title ?? "", scalar(entry.frontmatter, "summary") ?? ""]
       .join(" ")
       .toLowerCase();
-    if (!searchable.includes(text)) return false;
+    if (!words.every((word) => searchable.includes(word))) return false;
   }
   return true;
 }
