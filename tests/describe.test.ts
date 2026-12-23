@@ -86,6 +86,21 @@ describe("describe", () => {
     }
   });
 
+  test("says that find matches every word and that --status archived includes archived entries", () => {
+    const { commands } = JSON.parse(run(["describe", "--json"]).stdout) as {
+      commands: Array<{
+        name: string;
+        summary: string;
+        arguments: { prefixItems: Array<{ description: string }> };
+        options: { properties: Record<string, { description: string }> };
+      }>;
+    };
+    const find = commands.find(({ name }) => name === "find")!;
+    assert.match(find.summary, /every word of the text .* --status archived/);
+    assert.match(find.arguments.prefixItems[0]!.description, /must all occur .* in any order/);
+    assert.match(find.options.properties.status!.description, /archived includes archived entries/);
+  });
+
   test("prints the module and a prose list of commands without --json", () => {
     const result = run(["describe"]);
     assert.equal(result.status, 0, result.stderr);

@@ -249,17 +249,21 @@ export const COMMANDS: CommandSpec[] = [
     name: "find",
     usage:
       "[<text>] [--type <type>] [--system <id>] [--repo <id>] [--external <id>] [--tag <tag>] [--status <status>] [--contact <id>] [--all] [--shelf <name>]",
-    summary: "Finds entries by text and fields on all shelves; archived entries only with --all.",
-    arguments: positionalSchema([], [{ ...text("text to search for in the entries"), title: "text" }]),
+    summary:
+      "Finds entries by every word of the text and by fields on all shelves; archived entries only with --all or --status archived.",
+    arguments: positionalSchema(
+      [],
+      [{ ...text("words that must all occur in the ID, title, or summary, in any order"), title: "text" }],
+    ),
     options: optionsSchema({
       type: { ...TYPE_SCHEMA, description: "only entries of this type" },
       system: text("only entries about this system ID"),
       repo: text("only entries about this repository ID"),
       external: text("only entries about this external ID"),
       tag: text("only entries with this tag"),
-      status: STATUS_SCHEMA,
+      status: { ...STATUS_SCHEMA, description: "only entries with this status; archived includes archived entries" },
       contact: text("only entries that name this contact entry"),
-      all: flag("include archived entries"),
+      all: flag("include archived entries, which --status archived includes on its own"),
       shelf: SHELF_OPTION,
     }),
     output: { type: "object", fields: ENTRY_LIST_FIELDS },
